@@ -14,3 +14,5 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 QUARTO_PYTHON="$PROJECT_ROOT/.venv/bin/python" \
   quarto render "$PROJECT_ROOT/blog/" "$@"
+
+"$SCRIPT_DIR/build_dbt_docs.sh"

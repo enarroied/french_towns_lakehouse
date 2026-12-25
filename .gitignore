@@ -25,6 +25,9 @@ blog/data/*
 !blog/data/img/
 !blog/data/img/*
 
+# Generated dbt docs copied into the blog output for local previews
+blog/_site/docs/
+
 
 
 # Audit database (DuckDB file)
