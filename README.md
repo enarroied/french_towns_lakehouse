@@ -531,7 +531,8 @@ french_towns_lakehouse/
 │   │   └── build_movie.sh          # Timelapse MP4 from snapshots
 │   ├── init_duckdb.sql.template    # SQL template (secrets from .env)
 │   ├── refresh_lakehouse_views.sh  # Refresh .duckdb gold/silver views
-│   └── render_blog.sh              # Render Quarto blog
+│   ├── build_dbt_docs.sh           # Generate dbt docs into blog/_site/docs
+│   └── render_blog.sh              # Render Quarto blog + dbt docs
 ├── french_towns_dbt/               # dbt project
 │   └── models/
 │       ├── staging/                # Raw staging models
@@ -566,8 +567,8 @@ A self-contained Quarto dashboard (`blog/dashboards/visited-towns/`) that tracks
 the French communes visited in the field: an interactive folium map (clusters,
 photo/YouTube popups), a lightweight static France overview image, KPIs, badges,
 and per-department stats. Deployed to GitHub Pages: pushes to `master` touching
-`blog/_site/**` trigger the `blog.yml` workflow, which publishes `blog/_site/`
-to the `gh-pages` branch.
+`blog/_site/**` or `french_towns_dbt/**` trigger the `deploy_site.yml` workflow,
+which publishes the complete blog and dbt docs to the `gh-pages` branch.
 
 ### Refresh
 
@@ -658,6 +659,14 @@ Render locally:
 ```bash
 scripts/render_blog.sh
 ```
+
+This renders the site to `blog/_site/` and generates the dbt docs into
+`blog/_site/docs/` via `scripts/build_dbt_docs.sh`, so `/docs/` is available in
+local previews. The generated docs directory is gitignored.
+
+Deployment: pushes to `master` touching `blog/_site/**` or `french_towns_dbt/**`
+trigger the `deploy_site.yml` workflow, which rebuilds the dbt docs and publishes
+the complete site (blog + `/docs/`) to the `gh-pages` branch in a single commit.
 
 ## Query the LakeHouse
 

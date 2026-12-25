@@ -1,12 +1,21 @@
-name: Deploy dbt Docs
+name: Deploy GitHub Pages
 
 on:
   push:
     branches: [master]
+    paths:
+      - 'blog/_site/**'
+      - 'french_towns_dbt/**'
+      - 'scripts/build_dbt_docs.sh'
+      - '.github/workflows/deploy_site.yml'
   workflow_dispatch:
 
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: false
+
 jobs:
-  deploy-docs:
+  deploy:
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -24,14 +33,12 @@ jobs:
         working-directory: french_towns_dbt
         run: dbt deps
 
-      - name: Generate dbt docs
-        working-directory: french_towns_dbt
-        run: dbt docs generate --profiles-dir . --empty-catalog
+      - name: Generate dbt docs into blog site
+        run: scripts/build_dbt_docs.sh
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./french_towns_dbt/target
-          destination_dir: docs
-          keep_files: true
+          publish_dir: ./blog/_site
+          destination_dir: .
