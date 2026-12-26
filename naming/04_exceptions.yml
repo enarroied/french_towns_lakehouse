@@ -6,7 +6,7 @@ exceptions: []
 
 # Example entry:
 # - rule: assert_no_banned_measure_synonyms
-#   model: fct_legacy_sales
+#   model: fact_legacy_sales
 #   column: sales_nb
 #   reason: "Legacy table consumed by an external BI dashboard; rename scheduled Q3."
 #   added_by: owner

@@ -36,12 +36,19 @@ A one-big-table for an app is `mart_*`.
 
 ## 3. Primary key
 
-Every `dim_*`, `fact_*`, `bridge_*` has a column named exactly **`id`**.
-- `id` is the primary key. It may be a surrogate (auto-increment, UUID) or a
-  natural key that is unique by rule (e.g. INSEE code for communes).
-- `id` is `unique` + `not_null`.
-- `mart_*` has `id` if it has a stable row key; otherwise uniqueness is the
-  consumer's concern and `meta.grain` documents it.
+- `dim_*` and `bridge_*` have a column named exactly **`id`**.
+  - `id` is the primary key and is `unique` + `not_null`.
+  - `id` is either a natural key that is unique by rule (e.g. INSEE code for
+    communes) or a deterministic, idempotent surrogate derived from the natural
+    key (e.g. `dbt_utils.generate_surrogate_key`). Keys must be reproducible;
+    never generate them randomly.
+- `fact_*` has no mandatory `id` column. Its primary key is its declared grain
+  (`meta.grain`), tested with `not_null` on the grain columns and
+  `unique_combination_of_columns` on the grain key. Dimension FKs remain
+  `<entity>_id`.
+- `mart_*` favors `id`: include `id` (`unique` + `not_null`) whenever the model
+  has a stable row key. If it intentionally has no `id`, the model must declare
+  a non-empty `meta.no_id_reason` and document its granularity in `meta.grain`.
 - Banned key tokens: `_sk`, `_nk`, `_fk`, `fk_`, `pk_`, `_key`.
 
 ## 4. Foreign keys
@@ -91,18 +98,22 @@ Aggregates are `fact_*` at a coarser grain — same measure suffixes, no
 
 ## 8. Fact integrity
 
-- Each `fact_*` declares `meta.required_dimensions` (e.g. `[customer, date, product]`).
+- Each `fact_*` declares `meta.grain` as its grain columns (including the
+  required dimension FKs) and `meta.required_dimensions` (e.g.
+  `[customer, date, product]`).
 - Every required FK gets `not_null` + `relationships`.
 - A singular test asserts each required dimension column actually exists on
   the fact (catches "forgot to add the FK").
-- Grain uniqueness: `unique_combination_of_columns` on the grain key.
+- Grain uniqueness: grain columns are `not_null`, with
+  `unique_combination_of_columns` on `meta.grain` (no surrogate `id` required).
 
 ## 9. Bridge pattern — mandatory symmetric view
 
 A bridge stores **one canonical row per relationship**, with the model
 enforcing a canonical order (e.g. `town_id < twin_town_id`).
 
-- Surrogate PK: `id` (`unique` + `not_null`).
+- Surrogate PK: `id` (`unique` + `not_null`), deterministic and reproducible
+  from the canonical pair.
 - Business grain: **unordered** pair uniqueness — `least(a,b), greatest(a,b)`.
   This makes `(A,B)` and `(B,A)` impossible to both exist.
 - **Mandatory symmetric view**: every bridge gets a companion view that unions
@@ -118,7 +129,9 @@ non-Kimball:
 - No `meta.required_dimensions`.
 - No bridge "≥2 FKs / no measures" rule.
 - Measure suffixes and boolean prefixes still apply to its columns.
-- `id` optional; `meta.grain` documents the row key if present.
+- `id` is preferred and required whenever a stable row key exists. A mart
+  without `id` must declare a non-empty `meta.no_id_reason`. All marts must
+  declare `meta.grain` describing their granularity.
 
 ## 11. Exceptions
 

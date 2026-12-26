@@ -26,11 +26,11 @@ object_patterns:
     kimball: true
     pk: "id"
     required_dimensions: false
-  fct:
-    pattern: "^fct_[a-z0-9_]+$"
+  fact:
+    pattern: "^fact_[a-z0-9_]+$"
     layer: gold
     kimball: true
-    pk: "id"
+    # Primary key is the composite grain declared in each model's meta.grain.
     required_dimensions: true
     grain_uniqueness: required
   bridge:
@@ -49,6 +49,8 @@ object_patterns:
     required_dimensions: false
     measures_suffixes_still_enforced: true
     boolean_prefixes_still_enforced: true
-    pk_optional: true
+    pk: preferred
+    pk_absence_requires: "meta.no_id_reason"
+    grain: required
 
 banned_object_prefixes: ["agg_", "obt_", "wide_"]
