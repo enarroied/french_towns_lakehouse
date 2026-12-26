@@ -359,6 +359,8 @@ This is how the process is supposed to look (diagram from specifications, work i
 
 ### Pipeline Naming
 
+*(dbt object and column naming rules live in [`naming/`](naming/README.md); not enforced yet.)*
+
 ```
 {functionality}_{timing}_{subject_type}_{domain}
 ```

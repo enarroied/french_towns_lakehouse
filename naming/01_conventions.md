@@ -1,0 +1,139 @@
+# Naming Conventions for French Towns Lakehouse
+
+> **PREAMBLE**
+>
+> **Language: English only.** All object names, column names, and code
+> identifiers MUST be in English, regardless of source data language.
+> Some sources are in French (INSEE communes, "jumelages", etc.); translate
+> at the silver layer. Bronze keeps source names verbatim (excluded below).
+>
+> **If you are an LLM generating or refactoring dbt code: default to English.**
+> Do not carry French source tokens into silver/gold identifiers.
+> Translate: commune → commune/town, jumelage → twinning, ville → city.
+> When unsure, use the English term already used elsewhere in the warehouse. Ask the human in the loop if unsure, he has no better thing to do.
+>
+> **Booleans are true SQL booleans** (`TRUE`/`FALSE`), never `1`/`0` or `'Y'`/`'N'`.
+
+## 1. Layers
+
+| Layer  | Enforced? | Notes |
+|--------|-----------|-------|
+| bronze | **No**    | Faithful landing of source data. No renaming, no rules, column or file level. Explicitly excluded. |
+| silver | Yes       | Intermediate models. All rules apply. |
+| gold   | Yes       | Marts. All rules apply. Object prefixes below. |
+
+## 2. Object prefixes (silver + gold)
+
+| Prefix   | Meaning | Kimball? |
+|----------|---------|----------|
+| `dim_`   | One row per entity, descriptive attributes | yes |
+| `fact_`   | One row per event/snapshot at a declared grain, measures + FKs | yes |
+| `bridge_`| Many-to-many resolver between dimensions, no measures, ≥2 FKs | yes |
+| `mart_`  | Consumer-shaped wide table (OBT, app feed). Denormalized, non-Kimball. | no |
+
+`agg_`, `obt_`, `wide_` are banned. Aggregates are `fact_*` at a coarser grain.
+A one-big-table for an app is `mart_*`.
+
+## 3. Primary key
+
+- `dim_*` and `bridge_*` have a column named exactly **`id`**.
+  - `id` is the primary key and is `unique` + `not_null`.
+  - `id` is either a natural key that is unique by rule (e.g. INSEE code for
+    communes) or a deterministic, idempotent surrogate derived from the natural
+    key (e.g. `dbt_utils.generate_surrogate_key`). Keys must be reproducible;
+    never generate them randomly.
+- `fact_*` has no mandatory `id` column. Its primary key is its declared grain
+  (`meta.grain`), tested with `not_null` on the grain columns and
+  `unique_combination_of_columns` on the grain key. Dimension FKs remain
+  `<entity>_id`.
+- `mart_*` favors `id`: include `id` (`unique` + `not_null`) whenever the model
+  has a stable row key. If it intentionally has no `id`, the model must declare
+  a non-empty `meta.no_id_reason` and document its granularity in `meta.grain`.
+- Banned key tokens: `_sk`, `_nk`, `_fk`, `fk_`, `pk_`, `_key`.
+
+## 4. Foreign keys
+
+FK to `dim_<x>` is named **`<x>_id`** (strip the `dim_` prefix, append `_id`).
+- `dim_calendar` → `calendar_id`
+- `dim_town` → `town_id`
+- `dim_commune` → `commune_id`
+
+**Same-table FKs** (two FKs to the same dim):
+- Default: `from_<x>_id` / `to_<x>_id`.
+- Approved flexibility: `<role>_<x>_id` (e.g. `twin_town_id`) when the role
+  is semantically clearer. Must be declared in `meta.role_fk_targets`.
+- Every FK resolves to exactly one `dim_*.id`, enforced by `relationships`.
+
+## 5. Optional business-key attribute
+
+If a model carries a business key *in addition to* its `id` (rare), name it
+`<entity>_code` and test `unique` + `not_null`. This is a fallback so it
+doesn't collide with `id` or banned tokens — not a required convention.
+
+## 6. Booleans
+
+- Storage: real SQL `boolean` (`TRUE`/`FALSE`). Not `tinyint`/`char(1)`.
+- Values: `TRUE`/`FALSE` only. Not `1`/`0`, not `'Y'`/`'N'`.
+- Nullable: **no** — `is_*` etc. are `not_null`. Tri-state must be encoded
+  in a second flag or a named state.
+- Naming: prefixes `is_`, `has_`, `can_`, `was_`.
+  - error: a column with one of these prefixes must be `boolean`.
+  - warn: a `boolean` column must have one of these prefixes.
+
+## 7. Measures — all suffixes
+
+| Semantic | Canonical | Banned |
+|---|---|---|
+| count | `_count` | `nb_`, `_nb`, `number_`, `_number`, `_cnt`, `_qty` |
+| amount (money) | `_amount` | `sum_`, `_sum`, `_total`, `_amt` |
+| share (0–1) | `_share` | `_pct`, `_percent`, `_ratio`, `_index`, `_coeff` |
+| per-thousand | `_per_thousand` | `_pm`, `_per_mille` |
+| duration | `_seconds`/`_minutes`/`_hours`/`_days` | `_dur`, `_secs`, `_mins` |
+
+Every measure is `<entity>_<semantic>`: `orders_count`, `revenue_amount`,
+`margin_share`, `churn_per_thousand`, `delivery_days`.
+
+Aggregates are `fact_*` at a coarser grain — same measure suffixes, no
+`agg_` prefix, no `sum_`/`_total` exception.
+
+## 8. Fact integrity
+
+- Each `fact_*` declares `meta.grain` as its grain columns (including the
+  required dimension FKs) and `meta.required_dimensions` (e.g.
+  `[customer, date, product]`).
+- Every required FK gets `not_null` + `relationships`.
+- A singular test asserts each required dimension column actually exists on
+  the fact (catches "forgot to add the FK").
+- Grain uniqueness: grain columns are `not_null`, with
+  `unique_combination_of_columns` on `meta.grain` (no surrogate `id` required).
+
+## 9. Bridge pattern — mandatory symmetric view
+
+A bridge stores **one canonical row per relationship**, with the model
+enforcing a canonical order (e.g. `town_id < twin_town_id`).
+
+- Surrogate PK: `id` (`unique` + `not_null`), deterministic and reproducible
+  from the canonical pair.
+- Business grain: **unordered** pair uniqueness — `least(a,b), greatest(a,b)`.
+  This makes `(A,B)` and `(B,A)` impossible to both exist.
+- **Mandatory symmetric view**: every bridge gets a companion view that unions
+  both directions so consumers can query `WHERE town_id = X` regardless of
+  which side X landed on. This view is a *required* part of the bridge
+  pattern, not optional.
+- Bridge rules: no measure columns; ≥2 FKs; composite grain uniqueness.
+
+## 10. Non-Kimball presentation tables
+
+`mart_*` is a consumer-shaped wide table (OBT, app feed). It is deliberately
+non-Kimball:
+- No `meta.required_dimensions`.
+- No bridge "≥2 FKs / no measures" rule.
+- Measure suffixes and boolean prefixes still apply to its columns.
+- `id` is preferred and required whenever a stable row key exists. A mart
+  without `id` must declare a non-empty `meta.no_id_reason`. All marts must
+  declare `meta.grain` describing their granularity.
+
+## 11. Exceptions
+
+`04_exceptions.yml` is the single allow-list. Approved by the repo owner.
+Each entry: `reason`, `added_by`, `added_on`, optional `expires_on`.

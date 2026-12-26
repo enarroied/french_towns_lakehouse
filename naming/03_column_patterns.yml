@@ -1,0 +1,34 @@
+# Column-level naming patterns.
+
+booleans:
+  storage_type: boolean
+  allowed_values: [true, false]
+  nullable: false
+  allowed_prefixes: ["is_", "has_", "can_", "was_"]
+
+measure_patterns:
+  count:        { pattern: "_count$",        type: integer, range: ">= 0" }
+  amount:       { pattern: "_amount$",       type: numeric }
+  share:        { pattern: "_share$",        type: numeric, range: [0, 1] }
+  per_thousand: { pattern: "_per_thousand$", type: numeric, range: [0, 1000] }
+  duration:     { pattern: "_(seconds|minutes|hours|days)$", type: numeric }
+
+banned_synonyms:
+  count:    ["^nb_", "_nb$", "^number_", "_number$", "_cnt$", "_qty$"]
+  amount:   ["^sum_", "_sum$", "_total$", "_amt$"]
+  share:    ["_pct$", "_percent$", "_ratio$", "_index$", "_coeff$", "_coefficient$"]
+  permille: ["_pm$", "_per_mille$"]
+  duration: ["_dur$", "_secs$", "_mins$"]
+
+key_patterns:
+  primary_key: "id"
+  foreign_key: "^<dim_without_prefix>_id$"
+  same_table_fk_default: "^(from|to)_<dim_without_prefix>_id$"
+  same_table_fk_role: "^[a-z0-9_]+_<dim_without_prefix>_id$"   # via meta.role_fk_targets
+  optional_business_key_attribute: "^[a-z0-9_]+_code$"
+  banned_key_tokens: ["_sk$", "_nk$", "_fk$", "^fk_", "^pk_", "_key$"]
+
+bridge_grain:
+  ordered_pair_forbidden: false
+  unordered_pair_uniqueness: required
+  symmetric_view: required

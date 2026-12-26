@@ -1,0 +1,56 @@
+# Object-level naming patterns and layer enforcement.
+
+language:
+  required: english
+  applies_to_layers: [silver, gold]
+  rationale: "Sources are multilingual (FR); English standardizes for international readers and LLM agents."
+
+layers:
+  bronze:
+    enforced_column_rules: false
+    enforced_object_rules: false
+    rationale: "Faithful landing of source data; no renaming, no rules."
+  silver:
+    enforced_column_rules: true
+    enforced_object_rules: true
+  gold:
+    enforced_column_rules: true
+    enforced_object_rules: true
+
+enforced_schemas: [silver, gold]
+
+object_patterns:
+  dim:
+    pattern: "^dim_[a-z0-9_]+$"
+    layer: gold
+    kimball: true
+    pk: "id"
+    required_dimensions: false
+  fact:
+    pattern: "^fact_[a-z0-9_]+$"
+    layer: gold
+    kimball: true
+    # Primary key is the composite grain declared in each model's meta.grain.
+    required_dimensions: true
+    grain_uniqueness: required
+  bridge:
+    pattern: "^bridge_[a-z0-9_]+$"
+    layer: gold
+    kimball: true
+    pk: "id"
+    fk_min: 2
+    no_measures: true
+    grain: unordered_pair
+    symmetric_view: required
+  mart:
+    pattern: "^mart_[a-z0-9_]+$"
+    layer: gold
+    kimball: false
+    required_dimensions: false
+    measures_suffixes_still_enforced: true
+    boolean_prefixes_still_enforced: true
+    pk: preferred
+    pk_absence_requires: "meta.no_id_reason"
+    grain: required
+
+banned_object_prefixes: ["agg_", "obt_", "wide_"]
