@@ -22,6 +22,7 @@ A136,JURIDICTION ADMINISTRATIVE,A1,Services publics,A,Services pour les particul
 A137,TRIBUNAL CORRECTIONNEL,A1,Services publics,A,Services pour les particuliers
 A138,TRIBUNAL DE POLICE,A1,Services publics,A,Services pour les particuliers
 A139,TRIBUNAL POUR ENFANTS,A1,Services publics,A,Services pour les particuliers
+A140,POLICE,A1,Services publics,A,Services pour les particuliers
 A203,"BANQUE, CAISSE D'ÉPARGNE",A2,Services généraux,A,Services pour les particuliers
 A205,SERVICES FUNÉRAIRES,A2,Services généraux,A,Services pour les particuliers
 A206,BUREAU DE POSTE,A2,Services généraux,A,Services pour les particuliers
@@ -92,6 +93,7 @@ C401,"STS SECTION TECHNICIEN SUPÉRIEUR, CPGE CLASSE PRÉPARATOIRE AUX GRANDES �
 C403,FORMATION COMMERCE,C4,Enseignement supérieur non-universitaire,C,Enseignement
 C409,AUTRE FORMATION POST BAC NON UNIVERSITAIRE,C4,Enseignement supérieur non-universitaire,C,Enseignement
 C410,ÉCOLE DE FORMATION AUX PROFESSIONS SANITAIRES ET SOCIALES,C4,Enseignement supérieur non-universitaire,C,Enseignement
+C411,ÉCOLE DE FORMATION AUX MÉTIERS DE LA CULTURE,C4,Enseignement supérieur non-universitaire,C,Enseignement
 C501,UFR,C5,Enseignement supérieur universitaire,C,Enseignement
 C502,INSTITUT UNIVERSITAIRE,C5,Enseignement supérieur universitaire,C,Enseignement
 C503,ÉCOLE D'INGÉNIEURS,C5,Enseignement supérieur universitaire,C,Enseignement
@@ -120,6 +122,7 @@ D113,MAISON DE SANTÉ PLURIDISCIPLINAIRE,D1,Etablissements et services de santé
 D114,SERVICE DE PRISE EN CHARGE DES ADDICTIONS,D1,Etablissements et services de santé,D,Santé et action sociale
 D115,SERVICES DE SANTÉ MATERNELLE ET INFANTILE,D1,Etablissements et services de santé,D,Santé et action sociale
 D245,PROFESSIONNELS DE L'APPAREILLAGE,D2,Fonctions médicales et paramédicales (à titre libéral),D,Santé et action sociale
+D246,AUDIOPROTHÉSISTE,D2,Fonctions médicales et paramédicales (à titre libéral),D,Santé et action sociale
 D247,ERGOTHÉRAPEUTE,D2,Fonctions médicales et paramédicales (à titre libéral),D,Santé et action sociale
 D248,PSYCHOMOTRICIEN,D2,Fonctions médicales et paramédicales (à titre libéral),D,Santé et action sociale
 D249,DIÉTÉTICIEN,D2,Fonctions médicales et paramédicales (à titre libéral),D,Santé et action sociale
@@ -153,6 +156,8 @@ D278,SAGE-FEMME,D2,Fonctions médicales et paramédicales (à titre libéral),D,
 D279,MASSEUR KINÉSITHÉRAPEUTE,D2,Fonctions médicales et paramédicales (à titre libéral),D,Santé et action sociale
 D280,PÉDICURE-PODOLOGUE,D2,Fonctions médicales et paramédicales (à titre libéral),D,Santé et action sociale
 D281,INFIRMIER,D2,Fonctions médicales et paramédicales (à titre libéral),D,Santé et action sociale
+D282,ORTHOPHONISTE,D2,Fonctions médicales et paramédicales (à titre libéral),D,Santé et action sociale
+D283,ORTHOPTISTE,D2,Fonctions médicales et paramédicales (à titre libéral),D,Santé et action sociale
 D302,LABORATOIRE D ANALYSES ET DE BIOLOGIE MÉDICALE,D3,Autres établissements et services à caractère sanitaire,D,Santé et action sociale
 D303,AMBULANCE,D3,Autres établissements et services à caractère sanitaire,D,Santé et action sociale
 D304,TRANSFUSION SANGUINE,D3,Autres établissements et services à caractère sanitaire,D,Santé et action sociale
@@ -167,6 +172,8 @@ D504,RELAIS PETITE ENFANCE,D5,Action sociale pour enfants en bas-âge,D,Santé e
 D505,ACCUEIL DE LOISIR SANS HÉBERGEMENT,D5,Action sociale pour enfants en bas-âge,D,Santé et action sociale
 D506,CENTRES SOCIAUX,D5,Action sociale pour enfants en bas-âge,D,Santé et action sociale
 D507,MÉDIATION FAMILIALE,D5,Action sociale pour enfants en bas-âge,D,Santé et action sociale
+D508,ESPACES DE VIE SOCIALE,D5,Action sociale pour enfants en bas-âge,D,Santé et action sociale
+D509,MICRO-CRÈCHE,D5,Action sociale pour enfants en bas-âge,D,Santé et action sociale
 D601,ENFANTS HANDICAPÉS : HÉBERGEMENT,D6,Action sociale pour handicapés,D,Santé et action sociale
 D602,ENFANTS HANDICAPÉS : SERVICES À DOMICILE OU AMBULATOIRES,D6,Action sociale pour handicapés,D,Santé et action sociale
 D603,ADULTES HANDICAPÉS : ACCUEIL/HÉBERGEMENT,D6,Action sociale pour handicapés,D,Santé et action sociale
