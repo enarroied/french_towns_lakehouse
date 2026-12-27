@@ -14,7 +14,7 @@ naming checker in `ci/`, and humans.
 |------|---------|
 | `01_conventions.md` | Human-readable style guide. **Read the preamble first** (English-only, LLM reminder). |
 | `02_object_patterns.yml` | Layer enforcement (bronze excluded; target silver+gold, folder mapping TBD) and object prefixes (`dim_`, `fact_`, `bridge_`, `mart_`). |
-| `03_column_patterns.yml` | Column rules: booleans, measures, keys. |
+| `03_column_patterns.yml` | Column rules: booleans, measures, keys, SCD2, audit. |
 | `04_exceptions.yml` | Approved deviations. Owner-approved. Each entry has reason, added_by, added_on, optional expires_on. |
 
 ## How the rules will be enforced
@@ -34,6 +34,9 @@ naming checker in `ci/`, and humans.
      dims/bridges PK is `id`, fact grain uniqueness, marts have `id` or an
      explicit `meta.no_id_reason` + `meta.grain`, FK name matches target,
      bridge unordered-pair uniqueness, required dimensions exist).
+   - **Planned SCD dual-FK test:** `assert_scd_fact_has_dual_fk` — every fact
+     referencing an SCD2 dim carries both `<dim>_id` and `<dim>_entity_id`, both
+     not-null and relationship-tested.
 3. **Soft → hard** — new rules start as `warn`; promote to `error` once the
    backlog is cleared. Severity will live in the test config and the YAML.
 
