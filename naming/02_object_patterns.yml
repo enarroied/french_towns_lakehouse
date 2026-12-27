@@ -33,6 +33,7 @@ object_patterns:
     # Primary key is the composite grain declared in each model's meta.grain.
     required_dimensions: true
     grain_uniqueness: required
+    scd_dual_fk: required        # SCD2 target dimensions only; Type 1 dims keep single <dim>_id (e.g. NOT dim_calendar)
   bridge:
     pattern: "^bridge_[a-z0-9_]+$"
     layer: gold
@@ -54,3 +55,12 @@ object_patterns:
     grain: required
 
 banned_object_prefixes: ["agg_", "obt_", "wide_"]
+
+scd_reference:
+  applies_when: "target dim_* has meta.scd_type == 2 (or has valid_from/valid_to/is_current)"
+  required_fact_columns:
+    - "<dim_without_prefix>_id"
+    - "<dim_without_prefix>_entity_id"
+  both_not_null: true
+  both_relationships_tested: true
+  non_scd_behavior: "single <dim_without_prefix>_id FK only (no entity FK; e.g. dim_calendar)"

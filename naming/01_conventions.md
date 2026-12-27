@@ -137,3 +137,115 @@ non-Kimball:
 
 `04_exceptions.yml` is the single allow-list. Approved by the repo owner.
 Each entry: `reason`, `added_by`, `added_on`, optional `expires_on`.
+
+## 12. SCD Type 2 dimensions
+
+Slowly changing dimensions (Type 2) use these reserved columns:
+
+| Column | Rule | Purpose |
+|---|---|---|
+| `valid_from` | `DATE`, `not_null` | Start of the version's validity |
+| `valid_to` | `DATE`, `not_null`; sentinel `DATE '9999-12-31'` while current | End of validity |
+| `is_current` | `BOOLEAN`, `not_null`; follows §6 boolean rules | Current version flag |
+| `<entity>_entity_id` | natural/entity key matching `^[a-z0-9_]+_entity_id$` | Stable entity identity across versions |
+| `id` | PK per §3 | Version (surrogate) key |
+| `inserted_at` | audit timestamp | Row insertion time |
+
+`valid_to` uses the sentinel `DATE '9999-12-31'` for current rows, never `NULL`.
+
+Type 1 / reference dimensions (e.g. `dim_calendar`) do not carry these columns
+and are not SCD2.
+
+Audit columns: `inserted_at` is canonical; `created_at` and `updated_at` are
+banned.
+
+### Banned legacy names and migration
+
+| Current | Convention | Action |
+|---|---|---|
+| `surrogate_key` | `id` | rename (error) |
+| `effective_date` | `valid_from` | rename (error) |
+| `expiry_date` | `valid_to` | rename (error) |
+| natural key as-is | `<entity>_entity_id` | add alias |
+| `is_current` | `is_current` | keep |
+| `inserted_at` | `inserted_at` | keep; covered by audit rules |
+| `9999-12-31` sentinel | sentinel | keep; documented above (not `NULL`) |
+
+Additional banned patterns are defined in `03_column_patterns.yml` (`scd.banned`).
+
+### Invariants
+
+These invariants become dbt singular tests:
+
+```sql
+-- exactly one current row per entity
+select <entity>_entity_id
+from dim_x
+group by 1
+having sum(case when is_current then 1 else 0 end) <> 1;
+
+-- valid_to is sentinel iff is_current
+select *
+from dim_x
+where (is_current and valid_to <> DATE '9999-12-31')
+   or (not is_current and valid_to = DATE '9999-12-31');
+
+-- no duplicate valid_from per entity
+select <entity>_entity_id, valid_from, count(*)
+from dim_x
+group by 1, 2
+having count(*) > 1;
+
+-- valid_to > valid_from
+select * from dim_x where valid_to <= valid_from;
+```
+
+## 13. SCD2 dual foreign keys in facts
+
+When a `fct_*` references an SCD2 `dim_*`, it MUST carry **both** keys:
+
+| Fact column | Target | Purpose |
+|---|---|---|
+| `<dim_without_prefix>_id` | `dim_<dim>.id` (version key) | as-was / point-in-time join (equality) |
+| `<dim_without_prefix>_entity_id` | `dim_<dim>.<entity>_entity_id` | as-is / current-view join, and grouping versions |
+
+Both columns are `not_null` and each has a `relationships` test.
+
+Example for `dim_customer` (SCD2) referenced by `fct_orders`:
+
+    fct_orders
+      id
+      customer_id           -> dim_customer.id              (version at event time)
+      customer_entity_id    -> dim_customer.customer_entity_id  (stable entity)
+      order_date
+      ...
+
+Join patterns:
+
+- **As-was (point-in-time):** `join dim_customer d on f.customer_id = d.id`
+  (equality; cheapest). Alternatively range-join on
+  `f.customer_entity_id = d.customer_entity_id and f.order_date between d.valid_from and d.valid_to`.
+- **As-is (current):** `join dim_customer_current d on f.customer_entity_id = d.customer_entity_id`
+  where `dim_customer_current` is the view `select * from dim_customer where is_current`.
+
+The rule is evaluated per referenced dimension. A fact with both SCD2 and
+Type 1 dimensions carries both keys only for the SCD2 ones:
+
+    fact_sales
+      customer_id        -> dim_customer.id
+      customer_entity_id -> dim_customer.customer_entity_id
+      calendar_id        -> dim_calendar.id        # Type 1: single FK only
+
+Non-SCD (Type 1) dimensions are unchanged: a single FK `<dim>_id`, no
+`<dim>_entity_id` (e.g. `dim_calendar` has only `calendar_id`).
+
+### Which dimensions are SCD2
+
+A `dim_*` is SCD2 if it carries `valid_from`, `valid_to`, and `is_current`.
+Facts referencing such a dim must follow the dual-FK rule. Declare this in the
+dim's `meta` if it helps the tests:
+
+    models:
+      - name: dim_customer
+        meta:
+          scd_type: 2
