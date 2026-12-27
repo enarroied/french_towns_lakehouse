@@ -47,10 +47,12 @@ downloads:
     reference_url: "https://www.insee.fr/fr/information/2407785"
     license: "INSEE salary license"
     description: "Mean salary by sex and socio-professional category"
-    url: "https://api.insee.fr/melodi/file/DS_BTS_SAL_EQTP_SEX_PCS/DS_BTS_SAL_EQTP_SEX_PCS_2023_CSV_FR"
+    url: "https://api.insee.fr/melodi/file/DS_BTS_SAL_EQTP_SEX_PCS/DS_BTS_SAL_EQTP_SEX_PCS_2024_CSV_FR"
+    previous_urls:
+      - "https://api.insee.fr/melodi/file/DS_BTS_SAL_EQTP_SEX_PCS/DS_BTS_SAL_EQTP_SEX_PCS_2023_CSV_FR"
     filename: "salaries"
     source_file_patterns:
-      - DS_BTS_SAL_EQTP_SEX_PCS_2023_data.csv
+      - 'DS_BTS_SAL_EQTP_SEX_PCS_2024_data\.csv'
     file_targets:
       - historical_salaries
     extensions:
@@ -99,9 +101,11 @@ downloads:
     reference_url: "https://catalogue-donnees.insee.fr/fr/catalogue/recherche/DS_RP_FAMILLE_COMP"
     license: "INSEE RP license"
     description: "Family composition data from census"
-    url: "https://api.insee.fr/melodi/file/DS_RP_FAMILLE_COMP/DS_RP_FAMILLE_COMP_2022_CSV_FR"
+    url: "https://api.insee.fr/melodi/file/DS_RP_FAMILLE_COMP/DS_RP_FAMILLE_COMP_2023_CSV_FR"
+    previous_urls:
+      - "https://api.insee.fr/melodi/file/DS_RP_FAMILLE_COMP/DS_RP_FAMILLE_COMP_2022_CSV_FR"
     source_file_patterns:
-      - "DS_RP_FAMILLE_COMP_2022_data.csv"
+      - 'DS_RP_FAMILLE_COMP_2023_data\.csv'
     file_targets:
       - family
     extensions:
@@ -204,7 +208,9 @@ downloads:
     description: "Permanent database of local facilities and equipment"
     url: "https://www.insee.fr/fr/statistiques/fichier/8217527/DS_BPE_CSV_FR.zip"
     source_file_patterns:
-      - "DS_BPE_2024_data.csv"
+      - 'DS_BPE_\d{4}_data\.csv'
+    previous_source_file_patterns:
+      - 'DS_BPE_2024_data\.csv'
     file_targets:
       - bpe
     extensions:
