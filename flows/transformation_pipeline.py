@@ -8,6 +8,9 @@ from flows_transformation.transformation.transformation_current_dim_geography im
 from flows_transformation.transformation.transformation_current_fact_demographics import (
     transformation_current_fact_demographics,
 )
+from flows_transformation.transformation.transformation_current_fact_income import (
+    transformation_current_fact_income,
+)
 from flows_transformation.transformation.transformation_current_fact_unemployment import (
     transformation_current_fact_unemployment,
 )
@@ -27,6 +30,7 @@ def transformation_pipeline() -> None:
 
     log("=== DEMOGRAPHICS ===")
     transformation_current_fact_demographics()
+    transformation_current_fact_income()
     transformation_current_fact_unemployment()
 
     log("=== LABELS ===")

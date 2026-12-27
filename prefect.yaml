@@ -79,6 +79,13 @@ deployments:
   work_pool:
     name: local-dev-pool
 
+- name: transformation-fact-income
+  entrypoint: flows_transformation/transformation/transformation_current_fact_income.py:transformation_current_fact_income
+  tags: ["dbt", "income", "transformation"]
+  schedules: []
+  work_pool:
+    name: local-dev-pool
+
 - name: french-towns-pipeline
   entrypoint: flows/french_towns_pipeline.py:french_towns_pipeline
   tags: ["test", "all"]
