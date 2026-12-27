@@ -84,6 +84,9 @@ downloads:
     reference_url: "https://www.insee.fr/fr/statistiques/1893253"
     license: "INSEE EC license"
     description: "Deaths data from civil registry"
+    # DEPRECATED: INSEE DS_ETAT_CIVIL_DECES_COMMUNES endpoint removed — see issue #140.
+    enabled: false
+    deprecated_reason: "INSEE DS_ETAT_CIVIL_DECES_COMMUNES endpoint deprecated; kept for reference — see issue #140"
     url: "https://api.insee.fr/melodi/file/DS_ETAT_CIVIL_DECES_COMMUNES/DS_ETAT_CIVIL_DECES_COMMUNES_CSV_FR"
     source_file_patterns:
       - "DS_ETAT_CIVIL_DECES_COMMUNES_data.csv"

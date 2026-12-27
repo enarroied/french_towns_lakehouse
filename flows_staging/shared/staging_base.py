@@ -238,9 +238,26 @@ def _process_single_file(
 def run_staging_flow(params: StagingFlowParams) -> None:
     """Shared body for all download-based staging flows.
 
+    Downloads disabled with ``enabled: false`` in ``config.yaml`` are skipped
+    without network/audit side effects (used for deprecated sources).
+
     Args:
         params: StagingFlowParams containing domain, domain_download, and technical_type.
     """
+    all_config = get_config()
+    download_item = next(
+        (
+            item
+            for item in all_config.get("downloads", [])
+            if item["name"] == params.domain_download
+        ),
+        None,
+    )
+    if download_item is not None and not download_item.get("enabled", True):
+        reason = download_item.get("deprecated_reason", "disabled in config.yaml")
+        log(f"⏭️ Skipping disabled download '{params.domain_download}' — {reason}")
+        return
+
     preflight()
     run_id = init_run(domain=params.domain, technical_type=params.technical_type)
     try:
