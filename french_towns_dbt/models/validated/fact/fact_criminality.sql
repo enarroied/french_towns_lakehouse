@@ -3,9 +3,13 @@
     location='s3://validated/' ~ this.name ~ '.parquet'
 ) }}
 
+{% set codgeo_column = resolve_versioned_column(
+    source('french_towns', 'criminality'), 'CODGEO'
+) %}
+
 WITH raw AS (
     SELECT
-        CODGEO_2025::VARCHAR(5)   AS commune_id,
+        {{ codgeo_column }}::VARCHAR(5) AS commune_id,
         annee::INTEGER            AS annee,
         indicateur::VARCHAR(100)  AS indicateur,
         nombre::INTEGER           AS nombre,
