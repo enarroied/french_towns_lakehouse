@@ -90,16 +90,6 @@ def migrate() -> None:
         _put_conn(conn)
 
 
-def check_reachable() -> None:
-    """Verify the PostgreSQL server is reachable with a simple ``SELECT 1``."""
-    conn = _get_conn()
-    try:
-        with conn.cursor() as cur:
-            cur.execute("SELECT 1")
-    finally:
-        _put_conn(conn)
-
-
 ## ── Query helper (for callers like validation.py) ──────────────────────
 
 

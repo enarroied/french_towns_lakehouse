@@ -9,21 +9,12 @@ from flows_staging.shared.config import get_config
 from flows_staging.shared.config import get_downloads
 from flows_staging.shared.config import get_paths
 from flows_staging.shared.config import get_scrapers
-from flows_staging.shared.minio import create_metadata_sidecar
-from flows_staging.shared.minio import ensure_bucket_exists
 from flows_staging.shared.minio import get_minio_client
-from flows_staging.shared.minio import upload_directory_to_bucket
-from flows_staging.shared.minio import upload_directory_to_staging
-from flows_staging.shared.minio import upload_file_to_bucket
-from flows_staging.shared.minio import upload_to_staging
-from flows_staging.shared.minio import upload_to_staging_with_download_metadata
 
 
 __all__ = [
-    "create_metadata_sidecar",
     "DBT_PROFILES_ARGS",
     "DBT_PROJECT_DIR",
-    "ensure_bucket_exists",
     "finalize_run",
     "get_config",
     "get_downloads",
@@ -34,9 +25,4 @@ __all__ = [
     "init_run",
     "log_upload",
     "preflight",
-    "upload_directory_to_bucket",
-    "upload_directory_to_staging",
-    "upload_file_to_bucket",
-    "upload_to_staging",
-    "upload_to_staging_with_download_metadata",
 ]
