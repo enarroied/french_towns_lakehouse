@@ -178,10 +178,13 @@ downloads:
     source_id: 11
     source_label: "Base officielle des codes postaux"
     organization: LaPoste
-    reference_url: "https://datanova.laposte.fr/datasets/laposte-hexasmal"
+    reference_url: "https://data.laposte.fr/datasets/laposte-hexasmal"
     license: "Open License"
     description: "Official French postal codes from La Poste"
-    url: "https://datanova.laposte.fr/data-fair/api/v1/datasets/laposte-hexasmal/data-files/019HexaSmal.csv"
+    url: "https://data.laposte.fr/data-fair/api/v1/datasets/laposte-hexasmal/data-files/019HexaSmal.csv"
+    previous_urls:
+      - "https://datanova.laposte.fr/datasets/laposte-hexasmal"
+      - "https://datanova.laposte.fr/data-fair/api/v1/datasets/laposte-hexasmal/data-files/019HexaSmal.csv"
     filename: "zip_codes"
     source_file_patterns:
       - zip_codes
