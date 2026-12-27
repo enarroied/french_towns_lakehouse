@@ -3,11 +3,8 @@ from importlib import import_module
 
 from flows_staging.shared import get_config
 from flows_staging.shared.audit import finalize_run
-from flows_staging.shared.audit import get_latest_hashes
 from flows_staging.shared.audit import init_run
-from flows_staging.shared.audit import log_upload
 from flows_staging.shared.audit import preflight
-from flows_staging.shared.minio import STAGING_BUCKET
 from prefect import flow
 from prefect import task
 
@@ -15,23 +12,28 @@ from prefect import task
 logger = logging.getLogger(__name__)
 
 
-@task
-def run_single_parser(parser: dict, known_hashes: dict) -> tuple[str, str | None]:
-    """Run a single parser and return (parser_name, error_or_metadata)."""
+def _execute_parser(parser: dict, run_id: str) -> tuple[str, bool | str]:
+    """Run one custom parser module with its flow run id."""
     name = parser["name"]
     module = import_module(parser["module"])
     config = get_config()
 
     try:
-        metadata = module.run(config, known_hashes)
-        if metadata is None:
+        staged = module.run(config, run_id)
+        if staged:
+            logger.info("✅ %s staged", name)
+        else:
             logger.info("⏭️ %s skipped (no changes)", name)
-            return (name, None)
-        logger.info("✅ %s → %s", name, metadata.key)
-        return (name, metadata)
+        return (name, bool(staged))
     except Exception as exc:
         logger.error("❌ %s failed: %s", name, exc)
         return (name, str(exc))
+
+
+@task
+def run_single_parser(parser: dict, run_id: str) -> tuple[str, bool | str]:
+    """Run a single parser and return (parser_name, staged_bool_or_error)."""
+    return _execute_parser(parser, run_id)
 
 
 @flow(name="run_parser")
@@ -50,31 +52,14 @@ def run_parser(parser_name: str) -> dict:
             finalize_run(run_id=run_id, status="FAILED", number_files=0)
             return {"name": parser_name, "success": False, "error": "Not found"}
 
-        known_hashes = get_latest_hashes()
-        name, result = run_single_parser(parser, known_hashes)
-
-        if result is None:
-            logger.info("⏭️ %s skipped (no changes)", name)
-            finalize_run(run_id=run_id, status="SUCCESS", number_files=0)
-            return {"name": name, "success": True, "result": None}
-
-        if isinstance(result, Exception):
-            logger.error("❌ %s raised exception: %s", name, result)
-            finalize_run(run_id=run_id, status="FAILED", number_files=0)
-            return {"name": name, "success": False, "error": str(result)}
+        name, result = run_single_parser(parser, run_id)
 
         if isinstance(result, str):
             logger.error("❌ %s failed: %s", name, result)
             finalize_run(run_id=run_id, status="FAILED", number_files=0)
             return {"name": name, "success": False, "error": result}
 
-        log_upload(
-            run_id=run_id,
-            file_metadata=result,
-            bucket=STAGING_BUCKET,
-        )
-
-        finalize_run(run_id=run_id, status="SUCCESS", number_files=1)
+        finalize_run(run_id=run_id, status="SUCCESS", number_files=1 if result else 0)
         return {"name": name, "success": True, "result": result}
 
     except Exception as exc:
