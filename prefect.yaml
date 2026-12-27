@@ -30,20 +30,6 @@ deployments:
   work_pool:
     name: local-dev-pool
 
-- name: staging-arrondissements
-  entrypoint: flows_staging/staging/staging_arrondissements.py:staging_arrondissements
-  tags: ["downloader", "geography", "staging"]
-  schedules: []
-  work_pool:
-    name: local-dev-pool
-
-- name: staging-departements
-  entrypoint: flows_staging/staging/staging_departements.py:staging_departements
-  tags: ["downloader", "geography", "staging"]
-  schedules: []
-  work_pool:
-    name: local-dev-pool
-
 - name: staging-zip-codes
   entrypoint: flows_staging/staging/staging_zip_codes.py:staging_zip_codes
   tags: ["downloader", "geography", "staging"]

@@ -7,8 +7,6 @@ from prefect import task
 SOURCE_FOLDERS: dict[str, str] = {
     "french_communes": "geography",
     "cog_ensemble": "geography",
-    "arrondissements": "geography",
-    "departements": "geography",
     "zip_codes": "geography",
     "populations_historiques": "demographics",
     "salaries": "demographics",
@@ -38,8 +36,6 @@ SOURCE_FOLDERS: dict[str, str] = {
 SOURCE_PREFIXES: dict[str, str] = {
     "french_communes": "french_towns",
     "cog_ensemble": "v",
-    "arrondissements": "arrondissements",
-    "departements": "departements",
     "zip_codes": "zip_codes",
     "populations_historiques": "historical_population",
     "salaries": "historical_salaries",

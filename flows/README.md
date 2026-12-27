@@ -30,7 +30,8 @@ uv run python -m flows.french_towns_pipeline
 
 ```bash
 # Staging
-uv run python -m flows_staging.staging.staging_arrondissements
+uv run python -m flows_staging.staging.staging_french_communes
+uv run python -m flows_staging.staging.staging_cog_ensemble
 uv run python -m flows_staging.staging.staging_historical_population
 uv run python -m flows_staging.staging.staging_current_labels
 

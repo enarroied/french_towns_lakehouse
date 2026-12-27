@@ -425,7 +425,7 @@ uv run python -m flows.french_towns_pipeline
 ### Run Individual Flows
 
 ```bash
-uv run python -m flows_staging.staging.staging_arrondissements
+uv run python -m flows_staging.staging.staging_french_communes
 uv run python -m flows_transformation.transformation.transformation_current_dim_geography
 ```
 
@@ -438,8 +438,8 @@ uv run python -m flows_transformation.transformation.transformation_current_dim_
 Example of downloaded files:
 
 - `communes_france.geojson` (287 MB) — GeoJSON of all French communes
-- `arrondissements.csv` — INSEE arrondissement reference table
-- `departements.csv` — INSEE department reference table
+- `v_arrondissement_2026.csv` — INSEE arrondissement reference table
+- `v_departement_2026.csv` — INSEE department reference table
 - `historical_population.csv` — historical population per commune (from ZIP)
 - `historical_salaries.csv` — salary data by sex and employment category (from ZIP)
 
