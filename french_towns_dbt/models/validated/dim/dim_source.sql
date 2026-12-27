@@ -12,4 +12,4 @@ SELECT
     reference_url::VARCHAR(1024) AS reference_url,
     license::VARCHAR(255)       AS license,
     description::VARCHAR(4096)  AS description
-FROM {{ source('french_towns', 'sources') }}
+FROM read_csv_auto({{ latest_file(var('input_dir') ~ '/dim_source/sources_*.csv') }})

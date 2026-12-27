@@ -141,29 +141,65 @@ async def _stage_files(config: StageConfig) -> int:
     return number_files
 
 
-def _archive_old_version_if_exists(
+def _archive_old_versions_if_exists(
     minio_client: BaseClient,
     staging_bucket: str,
     evidence_bucket: str,
     target_folder: str,
-    full_name: str,
-) -> None:
-    """Archive the previous version of a file to the evidence bucket if one exists.
+    base_name: str,
+    extension: str,
+    keep_location: str | None = None,
+) -> list[str]:
+    """Archive all matching previous versions of a staged file.
 
-    Looks up the latest timestamped filename from the database. If found,
-    copies it to the evidence-archive bucket and deletes the staging copy.
+    Lists objects in the staging target folder matching ``base_name`` (the exact
+    name or timestamped/legacy ``base_name_*`` variants), copies each one to the
+    evidence-archive bucket, then removes it from staging. ``keep_location`` lets
+    callers preserve one active version.
 
     Args:
         minio_client: Initialized boto3 S3 client.
         staging_bucket: Current staging bucket name.
         evidence_bucket: Evidence archive bucket name.
         target_folder: Subfolder within the bucket.
-        full_name: Full filename (e.g., 'populations_historiques.csv').
+        base_name: File base name without extension.
+        extension: File extension including the dot.
+        keep_location: Optional staging key to leave untouched.
+
+    Returns:
+        List of archived staging object keys.
     """
-    old_timestamped = get_latest_filename_timestamp(full_name)
-    if old_timestamped:
-        old_location = f"{target_folder}/{old_timestamped}"
-        _archive_old_file(minio_client, staging_bucket, evidence_bucket, old_location)
+    prefix = f"{target_folder}/"
+    exact_name = f"{base_name}{extension}"
+    version_prefix = f"{base_name}_"
+    archived: list[str] = []
+    continuation_token: str | None = None
+
+    while True:
+        list_kwargs: dict[str, str] = {"Bucket": staging_bucket, "Prefix": prefix}
+        if continuation_token:
+            list_kwargs["ContinuationToken"] = continuation_token
+        response = minio_client.list_objects_v2(**list_kwargs)
+        for obj in response.get("Contents", []):
+            key = obj["Key"]
+            filename = key[len(prefix) :] if key.startswith(prefix) else key
+            if "/" in filename:
+                continue
+            is_match = filename == exact_name or (
+                filename.startswith(version_prefix) and filename.endswith(extension)
+            )
+            if not is_match or key == keep_location:
+                continue
+            _archive_old_file(minio_client, staging_bucket, evidence_bucket, key)
+            archived.append(key)
+
+        if not response.get("IsTruncated"):
+            break
+        continuation_token = response.get("NextContinuationToken")
+        if not continuation_token:
+            break
+
+    return archived
 
 
 def _process_single_file(
@@ -193,21 +229,33 @@ def _process_single_file(
 
     md5 = calculate_md5(file_path)
     known_hash = get_latest_hash(full_name)
+    latest_timestamped = get_latest_filename_timestamp(full_name)
 
     if md5 == known_hash:
         log(f"⏭️ Skipping {full_name} — hash unchanged")
+        if latest_timestamped:
+            _archive_old_versions_if_exists(
+                minio_client,
+                config.staging_bucket,
+                config.evidence_bucket,
+                config.target_folder,
+                base_name,
+                extension,
+                keep_location=f"{config.target_folder}/{latest_timestamped}",
+            )
         file_path.unlink()
         return False
 
     timestamped_filename = _add_timestamp_to_filename(base_name, extension)
     file_location = f"{config.target_folder}/{timestamped_filename}"
 
-    _archive_old_version_if_exists(
+    _archive_old_versions_if_exists(
         minio_client,
         config.staging_bucket,
         config.evidence_bucket,
         config.target_folder,
-        full_name,
+        base_name,
+        extension,
     )
 
     # measure size before upload while file still exists on disk
