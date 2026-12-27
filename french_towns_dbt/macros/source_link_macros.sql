@@ -1,7 +1,6 @@
 {% macro bridge_source_links_simple(model_name, target_key_expr, source_names) %}
 
 SELECT
-    ROW_NUMBER() OVER () AS source_link_id,
     '{{ model_name }}' AS target_table,
     {{ target_key_expr }} AS target_key,
     s.source_id
@@ -18,7 +17,6 @@ CROSS JOIN (
 {# mapping: dict of column_value → source_name #}
 
 SELECT
-    ROW_NUMBER() OVER () AS source_link_id,
     '{{ model_name }}' AS target_table,
     {{ target_key_expr }} AS target_key,
     m.source_id
