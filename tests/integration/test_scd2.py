@@ -2,17 +2,13 @@
 
 import duckdb
 import pytest
+from flows_integration.shared import scd2
 from flows_integration.shared.scd2 import GEOMETRY_TYPES
 from flows_integration.shared.scd2 import SCD_METADATA_COLS
 from flows_integration.shared.scd2 import SCHEMA
 from flows_integration.shared.scd2 import _map_columns
 from flows_integration.shared.scd2 import _parquet_columns
 from flows_integration.shared.scd2 import run_scd2_from_source
-
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -22,36 +18,35 @@ def conn():
     c.close()
 
 
-def _describe_columns(
-    conn: duckdb.DuckDBPyConnection, source: str
-) -> list[tuple[str, str]]:
-    """Helper: extract column names + base types via DESCRIBE (mirrors _parquet_columns logic)."""
-    result = conn.execute(f"DESCRIBE SELECT * FROM {source}").fetchall()
-    return [(row[0], row[1].split("(")[0].strip()) for row in result]
-
-
 # ---------------------------------------------------------------------------
-# Column extraction (mirrors _parquet_columns logic without S3 dependency)
+# Column extraction
 # ---------------------------------------------------------------------------
 
 
-class TestColumnExtraction:
-    def test_returns_column_names_and_types(self, conn):
+class TestParquetColumns:
+    def test_returns_column_names_and_types(self, conn, monkeypatch):
         conn.execute("CREATE TABLE raw_test (id INTEGER, label VARCHAR)")
-        conn.execute("INSERT INTO raw_test VALUES (1, 'x')")
-        result = _describe_columns(conn, "raw_test")
+        monkeypatch.setattr(scd2, "source_relation_sql", lambda _: "raw_test")
+
+        result = _parquet_columns(conn, "raw_test")
+
         assert ("id", "INTEGER") in result
         assert ("label", "VARCHAR") in result
 
-    def test_strips_type_parameters(self, conn):
+    def test_strips_type_parameters(self, conn, monkeypatch):
         conn.execute("CREATE TABLE typed_test (val DECIMAL(10,2))")
-        conn.execute("INSERT INTO typed_test VALUES (1.5)")
-        result = _describe_columns(conn, "typed_test")
+        monkeypatch.setattr(scd2, "source_relation_sql", lambda _: "typed_test")
+
+        result = _parquet_columns(conn, "typed_test")
+
         assert result == [("val", "DECIMAL")]
 
-    def test_empty_table_returns_columns(self, conn):
+    def test_empty_table_returns_columns(self, conn, monkeypatch):
         conn.execute("CREATE TABLE empty_test (x INTEGER)")
-        result = _describe_columns(conn, "empty_test")
+        monkeypatch.setattr(scd2, "source_relation_sql", lambda _: "empty_test")
+
+        result = _parquet_columns(conn, "empty_test")
+
         assert result == [("x", "INTEGER")]
 
     def test_parquet_columns_uses_s3_by_default(self):
@@ -139,277 +134,8 @@ class TestMapColumns:
 
 
 # ---------------------------------------------------------------------------
-# SCD2 merge logic (tested with real SQL operations using local tables)
+# SCD2 merge logic — execute the real functions against local DuckDB tables
 # ---------------------------------------------------------------------------
-
-
-class TestSCD2MergeLogic:
-    """Test SCD2 SQL pattern — same logic as run_scd2() but without S3 dependency."""
-
-    SCHEMA = "lakehouse"
-    META = [
-        "surrogate_key",
-        "effective_date",
-        "expiry_date",
-        "is_current",
-        "inserted_at",
-    ]
-
-    def _create_dim_table(self, conn, table_name, cols: list[str]):
-        meta_typed = [
-            "surrogate_key VARCHAR",
-            "effective_date DATE",
-            "expiry_date DATE",
-            "is_current BOOLEAN",
-            "inserted_at TIMESTAMP",
-        ]
-        business_cols = ", ".join(f"{c} VARCHAR" for c in cols)
-        all_cols = ", ".join(meta_typed) + (
-            ", " + business_cols if business_cols else ""
-        )
-        conn.execute(f"CREATE SCHEMA IF NOT EXISTS {self.SCHEMA}")
-        conn.execute(f"CREATE TABLE {self.SCHEMA}.{table_name} ({all_cols})")
-
-    def _load_incoming(self, conn, table_name, cols: list[str], rows: list[dict]):
-        conn.execute(f"DROP TABLE IF EXISTS {table_name}")
-        if not rows:
-            conn.execute(
-                f"CREATE TABLE {table_name} AS "
-                f"SELECT * FROM (VALUES (NULL::VARCHAR)) AS tmp({cols[0]}) WHERE false"
-            )
-            return
-        placeholders = ", ".join("?" for _ in rows[0])
-        col_list = ", ".join(rows[0].keys())
-        conn.execute(
-            f"CREATE TABLE {table_name} ({', '.join(f'{c} VARCHAR' for c in rows[0])})"
-        )
-        for row in rows:
-            conn.execute(
-                f"INSERT INTO {table_name} ({col_list}) VALUES ({placeholders})",
-                list(row.values()),
-            )
-
-    def test_new_row_inserted_when_empty(self, conn):
-        self._create_dim_table(conn, "dim_test", ["name", "dept"])
-        self._load_incoming(
-            conn,
-            "inc",
-            ["name", "dept"],
-            [
-                {"name": "ville_x", "dept": "99"},
-            ],
-        )
-        nk_join = "inc.name = cur.name"
-
-        conn.execute(
-            """
-            INSERT INTO lakehouse.dim_test
-            SELECT
-                gen_random_uuid()::VARCHAR AS surrogate_key,
-                CURRENT_DATE               AS effective_date,
-                DATE '9999-12-31'          AS expiry_date,
-                true                       AS is_current,
-                now()                      AS inserted_at,
-                inc.name, inc.dept
-            FROM inc
-            WHERE NOT EXISTS (
-                SELECT 1 FROM lakehouse.dim_test cur
-                WHERE cur.is_current = true AND """
-            + nk_join
-            + """
-            )
-        """
-        )
-
-        rows = conn.execute(
-            "SELECT name, dept, is_current FROM lakehouse.dim_test"
-        ).fetchall()
-        assert rows == [("ville_x", "99", True)]
-
-    def test_duplicate_not_inserted(self, conn):
-        self._create_dim_table(conn, "dim_test", ["name", "dept"])
-        self._load_incoming(
-            conn,
-            "inc",
-            ["name", "dept"],
-            [
-                {"name": "ville_y", "dept": "10"},
-            ],
-        )
-        nk_join = "inc.name = cur.name"
-
-        conn.execute(
-            """
-            INSERT INTO lakehouse.dim_test
-            SELECT
-                gen_random_uuid()::VARCHAR,
-                CURRENT_DATE,
-                DATE '9999-12-31',
-                true,
-                now(),
-                inc.name, inc.dept
-            FROM inc
-            WHERE NOT EXISTS (
-                SELECT 1 FROM lakehouse.dim_test cur
-                WHERE cur.is_current = true AND """
-            + nk_join
-            + """
-            )
-        """
-        )
-
-        inserted = conn.execute(
-            """
-            SELECT COUNT(*) FROM inc
-            WHERE NOT EXISTS (
-                SELECT 1 FROM lakehouse.dim_test cur
-                WHERE cur.is_current = true AND """
-            + nk_join
-            + """
-            )
-        """
-        ).fetchone()[0]
-        assert inserted == 0
-
-    def test_changed_row_expires_old_and_inserts_new(self, conn):
-        self._create_dim_table(conn, "dim_test", ["name", "dept", "population"])
-        self._load_incoming(
-            conn,
-            "inc",
-            ["name", "dept", "population"],
-            [
-                {"name": "ville_z", "dept": "20", "population": "700"},
-            ],
-        )
-
-        conn.execute("""
-            INSERT INTO lakehouse.dim_test
-            SELECT gen_random_uuid()::VARCHAR, CURRENT_DATE,
-                   DATE '9999-12-31', true, now(),
-                   inc.name, inc.dept, inc.population
-            FROM inc
-        """)
-
-        # Second run with changed data
-        conn.execute("DROP TABLE IF EXISTS inc")
-        self._load_incoming(
-            conn,
-            "inc",
-            ["name", "dept", "population"],
-            [
-                {"name": "ville_z", "dept": "20", "population": "999"},
-            ],
-        )
-
-        conn.execute("""
-            UPDATE lakehouse.dim_test AS existing
-            SET is_current = false, expiry_date = CURRENT_DATE
-            WHERE existing.is_current = true
-              AND EXISTS (
-                  SELECT 1 FROM inc
-                  WHERE inc.name = existing.name
-                    AND md5(CONCAT_WS('|', inc.name::VARCHAR, inc.dept::VARCHAR, inc.population::VARCHAR))
-                        != md5(CONCAT_WS('|', existing.name::VARCHAR, existing.dept::VARCHAR, CAST(existing.population AS VARCHAR)))
-              )
-        """)
-
-        conn.execute("""
-            INSERT INTO lakehouse.dim_test
-            SELECT gen_random_uuid()::VARCHAR, CURRENT_DATE,
-                   DATE '9999-12-31', true, now(),
-                   inc.name, inc.dept, inc.population
-            FROM inc
-            WHERE NOT EXISTS (
-                SELECT 1 FROM lakehouse.dim_test cur
-                WHERE cur.is_current = true AND inc.name = cur.name
-            )
-        """)
-
-        current = conn.execute(
-            "SELECT population, is_current FROM lakehouse.dim_test WHERE is_current = true"
-        ).fetchone()
-        assert current[0] == "999"
-
-        expired = conn.execute(
-            "SELECT population, is_current FROM lakehouse.dim_test WHERE is_current = false"
-        ).fetchone()
-        assert expired[0] == "700"
-
-    def test_removed_nk_expires(self, conn):
-        self._create_dim_table(conn, "dim_test", ["name", "dept"])
-        self._load_incoming(
-            conn,
-            "inc",
-            ["name", "dept"],
-            [
-                {"name": "ville_a", "dept": "01"},
-                {"name": "ville_b", "dept": "02"},
-            ],
-        )
-
-        conn.execute("""
-            INSERT INTO lakehouse.dim_test
-            SELECT gen_random_uuid()::VARCHAR, CURRENT_DATE,
-                   DATE '9999-12-31', true, now(),
-                   inc.name, inc.dept
-            FROM inc
-        """)
-
-        # Second run: only ville_a
-        conn.execute("DROP TABLE IF EXISTS inc")
-        self._load_incoming(
-            conn,
-            "inc",
-            ["name", "dept"],
-            [
-                {"name": "ville_a", "dept": "01"},
-            ],
-        )
-
-        conn.execute("""
-            UPDATE lakehouse.dim_test AS existing
-            SET is_current = false, expiry_date = CURRENT_DATE
-            WHERE existing.is_current = true
-              AND existing.name NOT IN (SELECT name FROM inc)
-        """)
-
-        ville_b = conn.execute(
-            "SELECT is_current FROM lakehouse.dim_test WHERE name = 'ville_b'"
-        ).fetchone()
-        assert ville_b[0] is False
-
-    def test_multi_column_natural_key(self, conn):
-        self._create_dim_table(conn, "dim_multi", ["col_a", "col_b", "val"])
-        self._load_incoming(
-            conn,
-            "inc",
-            ["col_a", "col_b", "val"],
-            [
-                {"col_a": "a1", "col_b": "b1", "val": "10"},
-            ],
-        )
-        nk_join = "inc.col_a = cur.col_a AND inc.col_b = cur.col_b"
-
-        conn.execute(
-            """
-            INSERT INTO lakehouse.dim_multi
-            SELECT gen_random_uuid()::VARCHAR, CURRENT_DATE,
-                   DATE '9999-12-31', true, now(),
-                   inc.col_a, inc.col_b, inc.val
-            FROM inc
-            WHERE NOT EXISTS (
-                SELECT 1 FROM lakehouse.dim_multi cur
-                WHERE cur.is_current = true AND """
-            + nk_join
-            + """
-            )
-        """
-        )
-
-        rows = conn.execute(
-            "SELECT col_a, col_b, val, is_current FROM lakehouse.dim_multi"
-        ).fetchall()
-        assert rows == [("a1", "b1", "10", True)]
 
 
 class TestConstants:
@@ -512,3 +238,55 @@ class TestRunSCD2FromSource:
             "SELECT COUNT(*) FROM lakehouse.dim_test WHERE is_current = true"
         ).fetchone()[0]
         assert current_count == 0
+
+    def test_multi_column_natural_key(self, conn):
+        raw_columns = [
+            ("name", "VARCHAR"),
+            ("dept", "VARCHAR"),
+            ("population", "VARCHAR"),
+        ]
+        natural_key = ["name", "dept"]
+        conn.execute("CREATE SCHEMA IF NOT EXISTS lakehouse")
+        conn.execute(
+            "CREATE TABLE source_data (name VARCHAR, dept VARCHAR, population VARCHAR)"
+        )
+        conn.execute(
+            "INSERT INTO source_data VALUES "
+            "('ville_a', '01', '100'), ('ville_a', '02', '200')"
+        )
+
+        assert (
+            run_scd2_from_source(
+                conn, "source_data", self.FULL_NAME, raw_columns, natural_key
+            )
+            == 2
+        )
+        # Same natural keys with unchanged values insert nothing.
+        assert (
+            run_scd2_from_source(
+                conn, "source_data", self.FULL_NAME, raw_columns, natural_key
+            )
+            == 0
+        )
+
+        conn.execute("DELETE FROM source_data")
+        conn.execute(
+            "INSERT INTO source_data VALUES "
+            "('ville_a', '01', '100'), ('ville_a', '02', '201')"
+        )
+        assert (
+            run_scd2_from_source(
+                conn, "source_data", self.FULL_NAME, raw_columns, natural_key
+            )
+            == 1
+        )
+
+        rows = conn.execute(
+            "SELECT name, dept, population, is_current "
+            "FROM lakehouse.dim_test ORDER BY dept, is_current DESC"
+        ).fetchall()
+        assert rows == [
+            ("ville_a", "01", "100", True),
+            ("ville_a", "02", "201", True),
+            ("ville_a", "02", "200", False),
+        ]

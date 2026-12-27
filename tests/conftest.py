@@ -1,40 +1,8 @@
-"""Shared pytest fixtures for mocking external dependencies."""
+"""Shared pytest fixtures."""
 
 import csv
-import zipfile
-from unittest.mock import MagicMock
-from unittest.mock import patch
 
 import pytest
-from flows_staging.shared.models import KnownFileHash
-
-
-# -----------------------------------------------------------------------------
-# MinIO / S3 Mock
-# -----------------------------------------------------------------------------
-
-
-@pytest.fixture
-def mock_minio_client():
-    """Mock MinIO client that tracks uploads without actually connecting."""
-    mock_client = MagicMock()
-    mock_client.head_bucket.return_value = {}
-    mock_client.create_bucket.return_value = {}
-    mock_client.upload_file.return_value = None
-    mock_client.put_object.return_value = None
-    mock_client.copy_object.return_value = None
-    mock_client.delete_object.return_value = None
-    mock_client.list_objects_v2.return_value = {"Contents": []}
-
-    with patch("flows_staging.shared.minio.get_minio_client", return_value=mock_client):
-        yield mock_client
-
-
-@pytest.fixture
-def mock_ensure_bucket_exists():
-    """Mock bucket existence check."""
-    with patch("flows_staging.shared.minio.ensure_bucket_exists"):
-        yield
 
 
 # -----------------------------------------------------------------------------
@@ -121,34 +89,6 @@ def sample_config():
 
 
 # -----------------------------------------------------------------------------
-# HTTP Mock
-# -----------------------------------------------------------------------------
-
-
-@pytest.fixture
-def mock_httpx_response():
-    """Factory for creating mock httpx responses."""
-
-    def _make_response(
-        status: int = 200,
-        json_data: dict | None = None,
-        content: bytes = b"",
-        headers: dict | None = None,
-    ):
-        mock_response = MagicMock()
-        mock_response.status_code = status
-        mock_response.json.return_value = json_data or {}
-        mock_response.content = content
-        mock_response.headers = headers or {}
-        mock_response.raise_for_status = MagicMock()
-        if status >= 400:
-            mock_response.raise_for_status.side_effect = Exception(f"HTTP {status}")
-        return mock_response
-
-    return _make_response
-
-
-# -----------------------------------------------------------------------------
 # File System Fixtures
 # -----------------------------------------------------------------------------
 
@@ -167,35 +107,3 @@ def temp_csv_file(tmp_path):
         writer.writerows(data)
 
     return csv_path
-
-
-@pytest.fixture
-def temp_zip_file(tmp_path):
-    """Create a temporary ZIP file with a CSV inside."""
-    zip_path = tmp_path / "test.zip"
-    with zipfile.ZipFile(zip_path, "w") as zf:
-        zf.writestr("data.csv", "id,value\n1,foo\n2,bar\n")
-
-    return zip_path
-
-
-# -----------------------------------------------------------------------------
-# Known Hashes Fixture
-# -----------------------------------------------------------------------------
-
-
-@pytest.fixture
-def sample_known_hashes():
-    """Sample known hashes for testing hash comparison."""
-    return {
-        "populations_historiques": KnownFileHash(
-            md5="abc123def456",
-            filename_timestamp="20240101_120000",
-            file_location="demographics/DS_POPULATIONS_HISTORIQUES_data.csv",
-        ),
-        "villes_fleuries": KnownFileHash(
-            md5="xyz789ghi012",
-            filename_timestamp="20240101_120000",
-            file_location="labels/villes_fleuries_20240101_120000.csv",
-        ),
-    }
