@@ -7,6 +7,7 @@ from flows_integration.shared.scd2 import SCD_METADATA_COLS
 from flows_integration.shared.scd2 import SCHEMA
 from flows_integration.shared.scd2 import _map_columns
 from flows_integration.shared.scd2 import _parquet_columns
+from flows_integration.shared.scd2 import run_scd2_from_source
 
 
 # ---------------------------------------------------------------------------
@@ -425,3 +426,89 @@ class TestConstants:
 
     def test_geometry_types(self):
         assert "GEOMETRY" in GEOMETRY_TYPES
+
+
+class TestRunSCD2FromSource:
+    """Execute the real SCD2 merge logic against a local DuckDB table."""
+
+    FULL_NAME = "lakehouse.dim_test"
+    RAW_COLUMNS = [("name", "VARCHAR"), ("dept", "VARCHAR")]
+    NATURAL_KEY = ["name"]
+
+    def _load_source(self, conn, rows: list[tuple[str, str]]) -> None:
+        conn.execute("CREATE SCHEMA IF NOT EXISTS lakehouse")
+        conn.execute("DROP TABLE IF EXISTS source_data")
+        conn.execute("CREATE TABLE source_data (name VARCHAR, dept VARCHAR)")
+        for name, dept in rows:
+            conn.execute("INSERT INTO source_data VALUES (?, ?)", [name, dept])
+
+    def _run(self, conn, rows: list[tuple[str, str]]) -> int:
+        self._load_source(conn, rows)
+        return run_scd2_from_source(
+            conn,
+            "source_data",
+            self.FULL_NAME,
+            self.RAW_COLUMNS,
+            self.NATURAL_KEY,
+        )
+
+    def test_inserts_new_version_with_metadata(self, conn):
+        inserted = self._run(conn, [("ville_x", "99")])
+
+        assert inserted == 1
+        row = conn.execute(
+            "SELECT name, dept, is_current, CAST(expiry_date AS VARCHAR) "
+            "FROM lakehouse.dim_test"
+        ).fetchone()
+        assert row == ("ville_x", "99", True, "9999-12-31")
+        meta = conn.execute(
+            "SELECT surrogate_key, effective_date, inserted_at FROM lakehouse.dim_test"
+        ).fetchone()
+        assert all(value is not None for value in meta)
+
+    def test_unchanged_source_is_skipped(self, conn):
+        assert self._run(conn, [("ville_x", "99")]) == 1
+        original_key = conn.execute(
+            "SELECT surrogate_key FROM lakehouse.dim_test"
+        ).fetchone()[0]
+
+        assert self._run(conn, [("ville_x", "99")]) == 0
+        rows = conn.execute(
+            "SELECT surrogate_key, is_current FROM lakehouse.dim_test"
+        ).fetchall()
+        assert rows == [(original_key, True)]
+
+    def test_changed_value_expires_old_and_inserts_new(self, conn):
+        assert self._run(conn, [("ville_x", "99")]) == 1
+        assert self._run(conn, [("ville_x", "100")]) == 1
+
+        rows = conn.execute(
+            "SELECT dept, is_current, CAST(expiry_date AS VARCHAR) "
+            "FROM lakehouse.dim_test ORDER BY dept"
+        ).fetchall()
+        assert rows == [
+            ("100", True, "9999-12-31"),
+            ("99", False, rows[1][2]),
+        ]
+        assert rows[1][2] != "9999-12-31"
+        current_count = conn.execute(
+            "SELECT COUNT(*) FROM lakehouse.dim_test WHERE is_current = true"
+        ).fetchone()[0]
+        assert current_count == 1
+
+    def test_removed_natural_key_is_expired(self, conn):
+        assert self._run(conn, [("ville_a", "10"), ("ville_b", "20")]) == 2
+        assert self._run(conn, [("ville_a", "10")]) == 0
+
+        rows = conn.execute(
+            "SELECT name, is_current FROM lakehouse.dim_test ORDER BY name"
+        ).fetchall()
+        assert rows == [("ville_a", True), ("ville_b", False)]
+
+    def test_empty_source_expires_all_current_rows(self, conn):
+        assert self._run(conn, [("ville_a", "10")]) == 1
+        assert self._run(conn, []) == 0
+        current_count = conn.execute(
+            "SELECT COUNT(*) FROM lakehouse.dim_test WHERE is_current = true"
+        ).fetchone()[0]
+        assert current_count == 0
