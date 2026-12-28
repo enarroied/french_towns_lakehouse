@@ -1,4 +1,4 @@
-from flows.shared import log
+from flows_bronze.shared.logging import log
 from flows_bronze.staging.staging_cog_ensemble import staging_cog_ensemble
 from flows_bronze.staging.staging_current_labels import staging_current_labels
 from flows_bronze.staging.staging_french_communes import staging_french_communes

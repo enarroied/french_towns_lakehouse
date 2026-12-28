@@ -9,6 +9,7 @@ from flows_bronze.shared.config import get_config
 from flows_bronze.shared.config import get_downloads
 from flows_bronze.shared.config import get_paths
 from flows_bronze.shared.config import get_scrapers
+from flows_bronze.shared.logging import log
 from flows_bronze.shared.minio import get_minio_client
 
 
@@ -23,6 +24,7 @@ __all__ = [
     "get_paths",
     "get_scrapers",
     "init_run",
+    "log",
     "log_upload",
     "preflight",
 ]

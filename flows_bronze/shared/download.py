@@ -19,7 +19,7 @@ from datetime import timezone
 from pathlib import Path
 
 import httpx
-from flows.shared import log
+from flows_bronze.shared.logging import log
 
 
 DOWNLOAD_TIMEOUT = httpx.Timeout(connect=30.0, read=120.0, write=30.0, pool=30.0)

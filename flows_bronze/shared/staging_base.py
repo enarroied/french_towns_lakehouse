@@ -13,7 +13,6 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from botocore.client import BaseClient
-from flows.shared import log
 from flows_bronze.shared.audit import RUN_STATUS_FAILED
 from flows_bronze.shared.audit import RUN_STATUS_SUCCESS
 from flows_bronze.shared.audit import _write_file_metadata
@@ -29,6 +28,7 @@ from flows_bronze.shared.download import _download_file
 from flows_bronze.shared.download import _get_file_size_mb
 from flows_bronze.shared.download import _rename_files
 from flows_bronze.shared.download import calculate_md5
+from flows_bronze.shared.logging import log
 from flows_bronze.shared.minio import _archive_old_file
 from flows_bronze.shared.minio import _upload_file_to_staging
 from flows_bronze.shared.minio import get_minio_client

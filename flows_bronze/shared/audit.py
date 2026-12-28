@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING
 from typing import Literal
 
 import httpx
-from flows.shared import log
 from flows_bronze.shared import audit_db
+from flows_bronze.shared.logging import log
 from flows_bronze.shared.models import FileMetadataRecord
 from flows_bronze.shared.models import KnownFileHash
 from flows_bronze.shared.models import StageConfig

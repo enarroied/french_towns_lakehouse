@@ -1,4 +1,4 @@
-from flows.shared import log
+from flows_bronze.shared.logging import log
 from flows_silver.transformation.transformation_current_cultural_heritage import (
     transformation_current_cultural_heritage,
 )

@@ -10,11 +10,11 @@ from pathlib import Path
 
 import httpx
 import pandas as pd
-from flows.shared import log
 from flows_bronze.shared.audit import finalize_run
 from flows_bronze.shared.audit import init_run
 from flows_bronze.shared.audit import preflight
 from flows_bronze.shared.config import get_config
+from flows_bronze.shared.logging import log
 from flows_bronze.shared.minio import get_minio_client
 from flows_bronze.shared.models import StageConfig
 from flows_bronze.shared.staging_base import _process_single_file

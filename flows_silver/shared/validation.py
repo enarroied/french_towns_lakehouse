@@ -1,5 +1,5 @@
-from flows.shared import log
 from flows_bronze.shared import audit_db as db
+from flows_bronze.shared.logging import log
 from flows_bronze.shared.minio import get_minio_client
 from prefect import task
 

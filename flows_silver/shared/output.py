@@ -1,9 +1,9 @@
 import hashlib
 from pathlib import Path
 
-from flows.shared import log
 from flows_bronze.scrapers.models import FileMetadata
 from flows_bronze.shared.audit import log_upload
+from flows_bronze.shared.logging import log
 from flows_bronze.shared.minio import get_minio_client
 from prefect import task
 

@@ -108,7 +108,7 @@ class TestCheckDB:
         """Should call audit_db.migrate."""
         with (
             patch("flows_bronze.shared.audit.audit_db.migrate") as mock_migrate,
-            patch("flows.shared.logging.get_run_logger") as mock_logger,
+            patch("flows_bronze.shared.logging.get_run_logger") as mock_logger,
         ):
             mock_logger.return_value = MagicMock()
             _check_db()
@@ -121,7 +121,7 @@ class TestCheckDB:
                 "flows_bronze.shared.audit.audit_db.migrate",
                 side_effect=Exception("DB Error"),
             ),
-            patch("flows.shared.logging.get_run_logger") as mock_logger,
+            patch("flows_bronze.shared.logging.get_run_logger") as mock_logger,
         ):
             mock_logger.return_value = MagicMock()
             with pytest.raises(RuntimeError, match="Metadata DB not reachable"):
@@ -139,7 +139,7 @@ class TestCheckMinIO:
                 "flows_bronze.shared.minio.get_minio_client",
                 return_value=mock_client,
             ),
-            patch("flows.shared.logging.get_run_logger") as mock_logger,
+            patch("flows_bronze.shared.logging.get_run_logger") as mock_logger,
         ):
             mock_logger.return_value = MagicMock()
             _check_minio()
@@ -152,7 +152,7 @@ class TestCheckMinIO:
                 "flows_bronze.shared.minio.get_minio_client",
                 side_effect=Exception("Connection refused"),
             ),
-            patch("flows.shared.logging.get_run_logger") as mock_logger,
+            patch("flows_bronze.shared.logging.get_run_logger") as mock_logger,
         ):
             mock_logger.return_value = MagicMock()
             with pytest.raises(RuntimeError, match="MinIO not reachable"):
@@ -166,7 +166,7 @@ class TestCheckInternetConnection:
         """Should use httpx to check internet connection."""
         with (
             patch("flows_bronze.shared.audit.httpx.head") as mock_head,
-            patch("flows.shared.logging.get_run_logger") as mock_logger,
+            patch("flows_bronze.shared.logging.get_run_logger") as mock_logger,
         ):
             mock_logger.return_value = MagicMock()
             _check_internet_connection()
@@ -179,7 +179,7 @@ class TestCheckInternetConnection:
                 "flows_bronze.shared.audit.httpx.head",
                 side_effect=Exception("Network unreachable"),
             ),
-            patch("flows.shared.logging.get_run_logger") as mock_logger,
+            patch("flows_bronze.shared.logging.get_run_logger") as mock_logger,
         ):
             mock_logger.return_value = MagicMock()
             with pytest.raises(RuntimeError, match="No internet connection"):
