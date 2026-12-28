@@ -2,7 +2,7 @@
 name = "flows-gold"
 version = "0.1.0"
 description = "Gold integration flows for Polaris/Iceberg and DuckDB"
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 dependencies = [
     "flows-bronze",
     "dbt-duckdb>=1.10.1",

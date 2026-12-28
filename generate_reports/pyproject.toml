@@ -2,7 +2,7 @@
 name = "generate-reports"
 version = "0.1.0"
 description = "PDF slide and report generation from lakehouse data"
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 dependencies = [
     "altair>=5.0.0",
     "click>=8.0.0",
