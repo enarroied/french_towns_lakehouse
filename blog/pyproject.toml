@@ -2,7 +2,7 @@
 name = "blog"
 version = "0.1.0"
 description = "Quarto blog and notebooks for the French Towns Lakehouse"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "duckdb>=1.4.4,<2",
     "folium>=0.20.0",

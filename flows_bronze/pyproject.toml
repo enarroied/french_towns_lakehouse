@@ -2,7 +2,7 @@
 name = "flows-bronze"
 version = "0.1.0"
 description = "Bronze staging flows, scrapers, custom parsers, and shared utilities"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "aiohttp>=3.13.3",
     "beautifulsoup4>=4.14.3",
