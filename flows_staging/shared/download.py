@@ -22,6 +22,9 @@ import httpx
 from flows.shared import log
 
 
+DOWNLOAD_TIMEOUT = httpx.Timeout(connect=30.0, read=120.0, write=30.0, pool=30.0)
+
+
 def calculate_md5(file_path: Path) -> str:
     """Calculate MD5 hash of a file using chunked reading for memory efficiency.
 
@@ -74,7 +77,7 @@ async def _download_file(url: str, dest: pathlib.Path, filename: str) -> None:
     """
     filepath = dest / filename
     async with (
-        httpx.AsyncClient(follow_redirects=True) as client,
+        httpx.AsyncClient(follow_redirects=True, timeout=DOWNLOAD_TIMEOUT) as client,
         client.stream("GET", url) as response,
     ):
         response.raise_for_status()

@@ -1,5 +1,6 @@
 """Tests for flows_staging.shared.download module."""
 
+import asyncio
 import time
 import zipfile
 from pathlib import Path
@@ -7,6 +8,7 @@ from pathlib import Path
 import pytest
 from flows_staging.shared.download import _add_timestamp_to_filename
 from flows_staging.shared.download import _delete_unmatched_files
+from flows_staging.shared.download import _download_file
 from flows_staging.shared.download import _get_file_size_mb
 from flows_staging.shared.download import _rename_files
 from flows_staging.shared.download import _unzip_file_if_needed
@@ -184,6 +186,52 @@ class TestUnzipFileIfNeeded:
         # Extracted file should exist
         assert extracted_file.exists()
         assert extracted_file.read_text() == "content here"
+
+
+class TestDownloadFile:
+    def test_uses_extended_timeouts(self, tmp_path, monkeypatch):
+        captured: dict = {}
+
+        class FakeResponse:
+            def raise_for_status(self):
+                return None
+
+            async def aiter_bytes(self, chunk_size):
+                yield b"hello"
+
+        class FakeStream:
+            async def __aenter__(self):
+                return FakeResponse()
+
+            async def __aexit__(self, *args):
+                return False
+
+        class FakeClient:
+            def __init__(self, **kwargs):
+                captured.update(kwargs)
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return False
+
+            def stream(self, method, url):
+                captured["method"] = method
+                captured["url"] = url
+                return FakeStream()
+
+        monkeypatch.setattr(
+            "flows_staging.shared.download.httpx.AsyncClient", FakeClient
+        )
+
+        asyncio.run(_download_file("https://example.test/data.csv", tmp_path, "data"))
+
+        assert (tmp_path / "data").read_bytes() == b"hello"
+        timeout = captured["timeout"]
+        assert timeout.connect == 30.0
+        assert timeout.read == 120.0
+        assert captured["follow_redirects"] is True
 
 
 class TestRenameFiles:
