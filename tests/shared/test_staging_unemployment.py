@@ -1,10 +1,10 @@
-"""Tests for flows_staging.staging.staging_unemployment helpers."""
+"""Tests for flows_bronze.staging.staging_unemployment helpers."""
 
 import asyncio
 from types import SimpleNamespace
 
 import pandas as pd
-from flows_staging.staging import staging_unemployment as unemp
+from flows_bronze.staging import staging_unemployment as unemp
 
 
 async def _no_sleep(_seconds):

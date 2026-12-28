@@ -1,14 +1,14 @@
-"""Tests for flows_staging.custom_parsers.parse_ville_sportive module."""
+"""Tests for flows_bronze.custom_parsers.parse_ville_sportive module."""
 
 from collections import defaultdict
 
 import pytest
-from flows_staging.custom_parsers.parse_ville_sportive import COL_BREAKS
-from flows_staging.custom_parsers.parse_ville_sportive import ENTRY_RE
-from flows_staging.custom_parsers.parse_ville_sportive import JUNK_RE
-from flows_staging.custom_parsers.parse_ville_sportive import _flush
-from flows_staging.custom_parsers.parse_ville_sportive import col_index
-from flows_staging.custom_parsers.parse_ville_sportive import parse_palmares
+from flows_bronze.custom_parsers.parse_ville_sportive import COL_BREAKS
+from flows_bronze.custom_parsers.parse_ville_sportive import ENTRY_RE
+from flows_bronze.custom_parsers.parse_ville_sportive import JUNK_RE
+from flows_bronze.custom_parsers.parse_ville_sportive import _flush
+from flows_bronze.custom_parsers.parse_ville_sportive import col_index
+from flows_bronze.custom_parsers.parse_ville_sportive import parse_palmares
 
 
 class TestColIndex:

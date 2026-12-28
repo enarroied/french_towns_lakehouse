@@ -1,8 +1,8 @@
 import asyncio
 from types import SimpleNamespace
 
-from flows_staging import custom_parsers
-from flows_staging import scrapers
+from flows_bronze import custom_parsers
+from flows_bronze import scrapers
 
 
 class _FakeAsyncScraper:

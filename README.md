@@ -78,7 +78,7 @@ The data model follows a star schema.
 | Compute | DuckDB |
 | Object Storage | MinIO (S3-compatible) |
 | Iceberg Catalog | Apache Polaris |
-| Iceberg Integration | DuckDB + Polaris (flows_integration) |
+| Iceberg Integration | DuckDB + Polaris (flows_gold) |
 | Package Manager | uv |
 | Metadata DB | PostgreSQL 16 |
 
@@ -95,7 +95,7 @@ uv sync
 uv pip install -e .
 
 # Install dbt packages
-cd french_towns_dbt && dbt deps && cd ..
+cd dbt && dbt deps && cd ..
 ```
 
 Create `.env` (see `.env.example` for required variables):
@@ -180,7 +180,7 @@ Iceberg REST catalog for managing Iceberg tables. Enables ACID transactions, tim
    > after any container restart.
 
 5. Configure DuckDB to use Polaris (done automatically by the integration flows via
-   `flows_integration/shared/connection.py`):
+   `flows_gold/shared/connection.py`):
    ```sql
    INSTALL iceberg;
    LOAD iceberg;
@@ -425,8 +425,8 @@ uv run python -m flows.french_towns_pipeline
 ### Run Individual Flows
 
 ```bash
-uv run python -m flows_staging.staging.staging_french_communes
-uv run python -m flows_transformation.transformation.transformation_current_dim_geography
+uv run python -m flows_bronze.staging.staging_french_communes
+uv run python -m flows_silver.transformation.transformation_current_dim_geography
 ```
 
 ### What the Pipeline Does
@@ -443,7 +443,7 @@ Example of downloaded files:
 - `historical_population.csv` — historical population per commune (from ZIP)
 - `historical_salaries.csv` — salary data by sex and employment category (from ZIP)
 
-**Step 3 — dbt run.** Prefect calls `dbt run` as a subprocess from inside `french_towns_dbt/`. dbt stages external sources (mounting the raw files as DuckDB views), then runs all three models in parallel across four threads. Each model writes a Parquet file to `data/processed/`.
+**Step 3 — dbt run.** Prefect calls `dbt run` as a subprocess from inside `dbt/`. dbt stages external sources (mounting the raw files as DuckDB views), then runs all three models in parallel across four threads. Each model writes a Parquet file to `data/processed/`.
 
 **Step 4 — Upload to MinIO.** All `*.parquet` files from `data/processed/` upload to the `validated` bucket.
 
@@ -452,7 +452,7 @@ Example of downloaded files:
 To iterate on models without re-downloading source files:
 
 ```bash
-cd french_towns_dbt
+cd dbt
 dbt run --profiles-dir .
 dbt test --profiles-dir .
 ```
@@ -496,7 +496,7 @@ Prefect auto-creates all required tables in the `prefect` database on first serv
 ```
 french_towns_lakehouse/
 ├── flows/                           # Main pipeline orchestration
-├── flows_staging/                   # Staging pipelines + scrapers
+├── flows_bronze/                   # Staging pipelines + scrapers
 │   ├── shared/                      # Shared utilities
 │   │   ├── config.py                # Config loader
 │   │   ├── minio.py                 # MinIO helpers
@@ -513,8 +513,8 @@ french_towns_lakehouse/
 │   ├── staging/                     # Staging flow definitions
 │   └── custom_parsers/              # PDF parsers
 │       └── parse_ville_sportive.py
-├── flows_transformation/           # Transformation pipelines
-├── flows_integration/               # Integration pipelines
+├── flows_silver/           # Transformation pipelines
+├── flows_gold/               # Integration pipelines
 │   ├── shared/                      # Shared utils (connection, validation, SCD2, fact_loader)
 │   └── integration/                 # Integration flow definitions
 ├── blog/                           # Quarto blog (deployed to GitHub Pages root)
@@ -535,7 +535,7 @@ french_towns_lakehouse/
 │   ├── refresh_lakehouse_views.sh  # Refresh .duckdb gold/silver views
 │   ├── build_dbt_docs.sh           # Generate dbt docs into blog/_site/docs
 │   └── render_blog.sh              # Render Quarto blog + dbt docs
-├── french_towns_dbt/               # dbt project
+├── dbt/               # dbt project
 │   └── models/
 │       ├── staging/                # Raw staging models
 │       ├── validated/              # Schema-enforced models
@@ -569,7 +569,7 @@ A self-contained Quarto dashboard (`blog/dashboards/visited-towns/`) that tracks
 the French communes visited in the field: an interactive folium map (clusters,
 photo/YouTube popups), a lightweight static France overview image, KPIs, badges,
 and per-department stats. Deployed to GitHub Pages: pushes to `master` touching
-`blog/_site/**` or `french_towns_dbt/**` trigger the `deploy_site.yml` workflow,
+`blog/_site/**` or `dbt/**` trigger the `deploy_site.yml` workflow,
 which publishes the complete blog and dbt docs to the `gh-pages` branch.
 
 ### Refresh
@@ -666,7 +666,7 @@ This renders the site to `blog/_site/` and generates the dbt docs into
 `blog/_site/docs/` via `scripts/build_dbt_docs.sh`, so `/docs/` is available in
 local previews. The generated docs directory is gitignored.
 
-Deployment: pushes to `master` touching `blog/_site/**` or `french_towns_dbt/**`
+Deployment: pushes to `master` touching `blog/_site/**` or `dbt/**`
 trigger the `deploy_site.yml` workflow, which rebuilds the dbt docs and publishes
 the complete site (blog + `/docs/`) to the `gh-pages` branch in a single commit.
 
@@ -800,8 +800,8 @@ source of truth. The only per-connection overhead is `LOAD iceberg;`
 
 - **Blog:** [https://enarroied.github.io/french_towns_lakehouse/](https://enarroied.github.io/french_towns_lakehouse/)
 - **dbt Docs:** [https://enarroied.github.io/french_towns_lakehouse/docs/](https://enarroied.github.io/french_towns_lakehouse/docs/)
-- **Custom Parsers:** [flows_staging/custom_parsers/README.md](flows_staging/custom_parsers/README.md)
-- **Integration Pipelines:** [flows_integration/integration/README.md](flows_integration/integration/README.md)
+- **Custom Parsers:** [flows_bronze/custom_parsers/README.md](flows_bronze/custom_parsers/README.md)
+- **Integration Pipelines:** [flows_gold/integration/README.md](flows_gold/integration/README.md)
 
 ---
 
@@ -853,18 +853,18 @@ uv run pytest tests/scrapers/test_scrape_villes_fleuries.py -v
 
 ```bash
 # Check linting
-ruff check flows_staging/ tests/
+ruff check flows_bronze/ tests/
 
 # Auto-fix linting issues
-ruff check flows_staging/ tests/ --fix
+ruff check flows_bronze/ tests/ --fix
 
 # Check for dead code
-vulture flows_staging --min-confidence 80
+vulture flows_bronze --min-confidence 80
 ```
 
 ### Adding a New Scraper
 
-1. Create scraper in `flows_staging/scrapers/scrape_<name>.py`
-2. Use `write_csv_for_staging()` (from `flows_staging.shared.download`) + `_process_single_file()` (from `flows_staging.shared.staging_base`) for CSV upload and staging
+1. Create scraper in `flows_bronze/scrapers/scrape_<name>.py`
+2. Use `write_csv_for_staging()` (from `flows_bronze.shared.download`) + `_process_single_file()` (from `flows_bronze.shared.staging_base`) for CSV upload and staging
 3. Add config entry in `config.yaml` under `scrapers`
 4. Add tests in `tests/scrapers/test_scrape_<name>.py`

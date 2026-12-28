@@ -10,77 +10,77 @@ pull:
 
 deployments:
 - name: staging-historical-population
-  entrypoint: flows_staging/staging/staging_historical_population.py:staging_historical_population
+  entrypoint: flows_bronze/staging/staging_historical_population.py:staging_historical_population
   tags: ["downloader", "demographics", "staging"]
   schedules: []
   work_pool:
     name: local-dev-pool
 
 - name: staging-salaries
-  entrypoint: flows_staging/staging/staging_salaries.py:staging_salaries
+  entrypoint: flows_bronze/staging/staging_salaries.py:staging_salaries
   tags: ["downloader", "demographics", "staging"]
   schedules: []
   work_pool:
     name: local-dev-pool
 
 - name: staging-french-communes
-  entrypoint: flows_staging/staging/staging_french_communes.py:staging_french_communes
+  entrypoint: flows_bronze/staging/staging_french_communes.py:staging_french_communes
   tags: ["downloader", "geography", "staging"]
   schedules: []
   work_pool:
     name: local-dev-pool
 
 - name: staging-zip-codes
-  entrypoint: flows_staging/staging/staging_zip_codes.py:staging_zip_codes
+  entrypoint: flows_bronze/staging/staging_zip_codes.py:staging_zip_codes
   tags: ["downloader", "geography", "staging"]
   schedules: []
   work_pool:
     name: local-dev-pool
 
 - name: staging-labels
-  entrypoint: flows_staging/staging/staging_current_labels.py:staging_current_labels
+  entrypoint: flows_bronze/staging/staging_current_labels.py:staging_current_labels
   tags: ["scraper", "labels", "staging"]
   schedules: []
   work_pool:
     name: local-dev-pool
 
 - name: staging-dim-calendar
-  entrypoint: flows_staging/staging/staging_dim_calendar.py:staging_dim_calendar
+  entrypoint: flows_bronze/staging/staging_dim_calendar.py:staging_dim_calendar
   tags: ["downloader", "calendar", "staging"]
   schedules: []
   work_pool:
     name: local-dev-pool
 
 - name: transformation-dim-calendar
-  entrypoint: flows_transformation/transformation/transformation_current_dim_calendar.py:transformation_current_dim_calendar
+  entrypoint: flows_silver/transformation/transformation_current_dim_calendar.py:transformation_current_dim_calendar
   tags: ["dbt", "calendar", "transformation"]
   schedules: []
   work_pool:
     name: local-dev-pool
 
 - name: transformation-dim-geography
-  entrypoint: flows_transformation/transformation/transformation_current_dim_geography.py:transformation_current_dim_geography
+  entrypoint: flows_silver/transformation/transformation_current_dim_geography.py:transformation_current_dim_geography
   tags: ["dbt", "geography", "transformation"]
   schedules: []
   work_pool:
     name: local-dev-pool
 
 - name: transformation-fact-demographics
-  entrypoint: flows_transformation/transformation/transformation_current_fact_demographics.py:transformation_current_fact_demographics
+  entrypoint: flows_silver/transformation/transformation_current_fact_demographics.py:transformation_current_fact_demographics
   tags: ["dbt", "demographics", "transformation"]
   schedules: []
   work_pool:
     name: local-dev-pool
 
 - name: transformation-labels
-  entrypoint: flows_transformation/transformation/transformation_current_labels.py:transformation_current_labels
+  entrypoint: flows_silver/transformation/transformation_current_labels.py:transformation_current_labels
   tags: ["dbt", "labels", "transformation"]
   schedules: []
   work_pool:
     name: local-dev-pool
 
 - name: transformation-fact-income
-  entrypoint: flows_transformation/transformation/transformation_current_fact_income.py:transformation_current_fact_income
+  entrypoint: flows_silver/transformation/transformation_current_fact_income.py:transformation_current_fact_income
   tags: ["dbt", "income", "transformation"]
   schedules: []
   work_pool:
@@ -102,7 +102,7 @@ deployments:
 
 # Individual scraper deployments
 - name: scraper-petites-cites
-  entrypoint: flows_staging/scrapers/__init__.py:run_scraper
+  entrypoint: flows_bronze/scrapers/__init__.py:run_scraper
   parameters:
     scraper_name: petites_cites
   tags: ["scraper", "labels", "staging"]
@@ -111,7 +111,7 @@ deployments:
     name: local-dev-pool
 
 - name: scraper-villes-fleuries
-  entrypoint: flows_staging/scrapers/__init__.py:run_scraper
+  entrypoint: flows_bronze/scrapers/__init__.py:run_scraper
   parameters:
     scraper_name: villes_fleuries
   tags: ["scraper", "labels", "staging"]
@@ -120,7 +120,7 @@ deployments:
     name: local-dev-pool
 
 - name: scraper-plus-beaux-villages
-  entrypoint: flows_staging/scrapers/__init__.py:run_scraper
+  entrypoint: flows_bronze/scrapers/__init__.py:run_scraper
   parameters:
     scraper_name: plus_beaux_villages
   tags: ["scraper", "labels", "staging"]
@@ -129,7 +129,7 @@ deployments:
     name: local-dev-pool
 
 - name: scraper-villes-prudentes
-  entrypoint: flows_staging/scrapers/__init__.py:run_scraper
+  entrypoint: flows_bronze/scrapers/__init__.py:run_scraper
   parameters:
     scraper_name: villes_prudentes
   tags: ["scraper", "labels", "staging"]
@@ -138,7 +138,7 @@ deployments:
     name: local-dev-pool
 
 - name: scraper-village-etape
-  entrypoint: flows_staging/scrapers/__init__.py:run_scraper
+  entrypoint: flows_bronze/scrapers/__init__.py:run_scraper
   parameters:
     scraper_name: village_etape
   tags: ["scraper", "labels", "staging"]
@@ -147,7 +147,7 @@ deployments:
     name: local-dev-pool
 
 - name: scraper-famille-plus
-  entrypoint: flows_staging/scrapers/__init__.py:run_scraper
+  entrypoint: flows_bronze/scrapers/__init__.py:run_scraper
   parameters:
     scraper_name: famille_plus
   tags: ["scraper", "labels", "staging"]
@@ -157,7 +157,7 @@ deployments:
 
 # Custom parser deployments
 - name: parser-ville-sportive
-  entrypoint: flows_staging/custom_parsers/__init__.py:run_parser
+  entrypoint: flows_bronze/custom_parsers/__init__.py:run_parser
   parameters:
     parser_name: ville_sportive
   tags: ["parser", "labels", "staging"]
@@ -166,21 +166,21 @@ deployments:
     name: local-dev-pool
 
 - name: integration-dim-calendar
-  entrypoint: flows_integration/integration/integration_current_dim_calendar.py:integration_current_dim_calendar
+  entrypoint: flows_gold/integration/integration_current_dim_calendar.py:integration_current_dim_calendar
   tags: ["iceberg", "calendar", "integration"]
   schedules: []
   work_pool:
     name: local-dev-pool
 
 - name: integration-dim-geography
-  entrypoint: flows_integration/integration/integration_current_dim_geography.py:integration_current_dim_geography
+  entrypoint: flows_gold/integration/integration_current_dim_geography.py:integration_current_dim_geography
   tags: ["iceberg", "geography", "integration"]
   schedules: []
   work_pool:
     name: local-dev-pool
 
 - name: integration-fact-demographics
-  entrypoint: flows_integration/integration/integration_current_fact_demographics.py:integration_current_fact_demographics
+  entrypoint: flows_gold/integration/integration_current_fact_demographics.py:integration_current_fact_demographics
   tags: ["iceberg", "demographics", "integration"]
   schedules: []
   work_pool:

@@ -1,12 +1,12 @@
-"""Tests for flows_integration.shared.validation — validated parquet checks."""
+"""Tests for flows_gold.shared.validation — validated parquet checks."""
 
 from unittest.mock import MagicMock
 from unittest.mock import patch
 
 import duckdb
 import pytest
-from flows_integration.shared.validation import _table_path
-from flows_integration.shared.validation import assert_validated_exists
+from flows_gold.shared.validation import _table_path
+from flows_gold.shared.validation import assert_validated_exists
 
 
 class TestAssertValidatedExists:
@@ -15,7 +15,7 @@ class TestAssertValidatedExists:
         parquet_path = tmp_path / "real_test.parquet"
         conn.execute("COPY (SELECT 1 AS x) TO '" + str(parquet_path) + "'")
         with patch(
-            "flows_integration.shared.validation._table_path",
+            "flows_gold.shared.validation._table_path",
             return_value=str(parquet_path),
         ):
             assert_validated_exists(conn, "real_test")
@@ -31,7 +31,7 @@ class TestAssertValidatedExists:
         )
         with (
             patch(
-                "flows_integration.shared.validation._table_path",
+                "flows_gold.shared.validation._table_path",
                 return_value=str(parquet_path),
             ),
             pytest.raises(RuntimeError, match="empty"),
@@ -44,7 +44,7 @@ class TestAssertValidatedExists:
         mock_conn = MagicMock(spec=duckdb.DuckDBPyConnection)
         mock_conn.execute.return_value.fetchone.return_value = [5]
         with patch(
-            "flows_integration.shared.validation._table_path",
+            "flows_gold.shared.validation._table_path",
             return_value="s3://validated/dummy.parquet",
         ):
             assert_validated_exists(mock_conn, "dummy")
@@ -55,7 +55,7 @@ class TestAssertValidatedExists:
         mock_conn.execute.return_value.fetchone.return_value = [0]
         with (
             patch(
-                "flows_integration.shared.validation._table_path",
+                "flows_gold.shared.validation._table_path",
                 return_value="s3://validated/empty.parquet",
             ),
             pytest.raises(RuntimeError, match="empty"),
@@ -66,7 +66,7 @@ class TestAssertValidatedExists:
         conn = duckdb.connect()
         with (
             patch(
-                "flows_integration.shared.validation._table_path",
+                "flows_gold.shared.validation._table_path",
                 return_value="nonexistent",
             ),
             pytest.raises(RuntimeError, match="does not exist"),

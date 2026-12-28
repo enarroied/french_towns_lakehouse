@@ -1,7 +1,7 @@
-"""Tests for flows_staging.scrapers.scrape_petites_cites module."""
+"""Tests for flows_bronze.scrapers.scrape_petites_cites module."""
 
-from flows_staging.scrapers.scrape_petites_cites import parse_city_page
-from flows_staging.scrapers.scrape_petites_cites import parse_sitemap
+from flows_bronze.scrapers.scrape_petites_cites import parse_city_page
+from flows_bronze.scrapers.scrape_petites_cites import parse_sitemap
 
 
 class TestParseSitemap:

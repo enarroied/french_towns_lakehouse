@@ -1,19 +1,19 @@
-"""Tests for flows_staging.shared.audit module."""
+"""Tests for flows_bronze.shared.audit module."""
 
 from datetime import datetime
 from unittest.mock import MagicMock
 from unittest.mock import patch
 
 import pytest
-from flows_staging.shared.audit import _check_db
-from flows_staging.shared.audit import _check_internet_connection
-from flows_staging.shared.audit import _check_minio
-from flows_staging.shared.audit import _write_file_metadata
-from flows_staging.shared.audit import get_latest_hashes
-from flows_staging.shared.audit_db import _update_latest_run
-from flows_staging.shared.audit_db import _update_run_status
-from flows_staging.shared.models import FileMetadataRecord
-from flows_staging.shared.models import StageConfig
+from flows_bronze.shared.audit import _check_db
+from flows_bronze.shared.audit import _check_internet_connection
+from flows_bronze.shared.audit import _check_minio
+from flows_bronze.shared.audit import _write_file_metadata
+from flows_bronze.shared.audit import get_latest_hashes
+from flows_bronze.shared.audit_db import _update_latest_run
+from flows_bronze.shared.audit_db import _update_run_status
+from flows_bronze.shared.models import FileMetadataRecord
+from flows_bronze.shared.models import StageConfig
 
 
 class TestGetLatestHashes:
@@ -24,7 +24,7 @@ class TestGetLatestHashes:
         """Should return empty dict when no hashes exist."""
         pytest.skip("Requires Prefect API at http://127.0.0.1:4200")
 
-        with patch("flows_staging.shared.audit_db.get_latest_hashes", return_value={}):
+        with patch("flows_bronze.shared.audit_db.get_latest_hashes", return_value={}):
             result = get_latest_hashes()
 
         assert result == {}
@@ -48,9 +48,7 @@ class TestWriteFileMetadata:
         )
         now = datetime.now()
 
-        with patch(
-            "flows_staging.shared.audit.audit_db.write_file_metadata"
-        ) as mock_fn:
+        with patch("flows_bronze.shared.audit.audit_db.write_file_metadata") as mock_fn:
             _write_file_metadata(config, record, now)
 
         mock_fn.assert_called_once_with(config, record, now)
@@ -109,7 +107,7 @@ class TestCheckDB:
     def test_calls_migrate(self):
         """Should call audit_db.migrate."""
         with (
-            patch("flows_staging.shared.audit.audit_db.migrate") as mock_migrate,
+            patch("flows_bronze.shared.audit.audit_db.migrate") as mock_migrate,
             patch("flows.shared.logging.get_run_logger") as mock_logger,
         ):
             mock_logger.return_value = MagicMock()
@@ -120,7 +118,7 @@ class TestCheckDB:
         """Should raise RuntimeError when migration fails."""
         with (
             patch(
-                "flows_staging.shared.audit.audit_db.migrate",
+                "flows_bronze.shared.audit.audit_db.migrate",
                 side_effect=Exception("DB Error"),
             ),
             patch("flows.shared.logging.get_run_logger") as mock_logger,
@@ -138,7 +136,7 @@ class TestCheckMinIO:
         mock_client = MagicMock()
         with (
             patch(
-                "flows_staging.shared.minio.get_minio_client",
+                "flows_bronze.shared.minio.get_minio_client",
                 return_value=mock_client,
             ),
             patch("flows.shared.logging.get_run_logger") as mock_logger,
@@ -151,7 +149,7 @@ class TestCheckMinIO:
         """Should raise RuntimeError when MinIO fails."""
         with (
             patch(
-                "flows_staging.shared.minio.get_minio_client",
+                "flows_bronze.shared.minio.get_minio_client",
                 side_effect=Exception("Connection refused"),
             ),
             patch("flows.shared.logging.get_run_logger") as mock_logger,
@@ -167,7 +165,7 @@ class TestCheckInternetConnection:
     def test_checks_internet_with_httpx(self):
         """Should use httpx to check internet connection."""
         with (
-            patch("flows_staging.shared.audit.httpx.head") as mock_head,
+            patch("flows_bronze.shared.audit.httpx.head") as mock_head,
             patch("flows.shared.logging.get_run_logger") as mock_logger,
         ):
             mock_logger.return_value = MagicMock()
@@ -178,7 +176,7 @@ class TestCheckInternetConnection:
         """Should raise RuntimeError when no internet."""
         with (
             patch(
-                "flows_staging.shared.audit.httpx.head",
+                "flows_bronze.shared.audit.httpx.head",
                 side_effect=Exception("Network unreachable"),
             ),
             patch("flows.shared.logging.get_run_logger") as mock_logger,

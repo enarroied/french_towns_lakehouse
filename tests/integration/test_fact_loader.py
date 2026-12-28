@@ -1,11 +1,11 @@
-"""Tests for flows_integration.shared.fact_loader — constants and append logic."""
+"""Tests for flows_gold.shared.fact_loader — constants and append logic."""
 
 import duckdb
 import pytest
-from flows_integration.shared.fact_loader import SCHEMA
-from flows_integration.shared.fact_loader import VALIDATED_BUCKET
-from flows_integration.shared.fact_loader import append_new_rows
-from flows_integration.shared.fact_loader import append_new_rows_from_source
+from flows_gold.shared.fact_loader import SCHEMA
+from flows_gold.shared.fact_loader import VALIDATED_BUCKET
+from flows_gold.shared.fact_loader import append_new_rows
+from flows_gold.shared.fact_loader import append_new_rows_from_source
 
 
 class TestConstants:

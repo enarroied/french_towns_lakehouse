@@ -1,10 +1,10 @@
-"""Tests for flows_staging.scrapers.scrape_famille_plus module."""
+"""Tests for flows_bronze.scrapers.scrape_famille_plus module."""
 
 from bs4 import BeautifulSoup
-from flows_staging.scrapers.scrape_famille_plus import _DESTINATION_TYPES
-from flows_staging.scrapers.scrape_famille_plus import _parse_department_code
-from flows_staging.scrapers.scrape_famille_plus import _parse_destination_type
-from flows_staging.scrapers.scrape_famille_plus import parse_destinations
+from flows_bronze.scrapers.scrape_famille_plus import _DESTINATION_TYPES
+from flows_bronze.scrapers.scrape_famille_plus import _parse_department_code
+from flows_bronze.scrapers.scrape_famille_plus import _parse_destination_type
+from flows_bronze.scrapers.scrape_famille_plus import parse_destinations
 
 
 class TestParseDestinationType:

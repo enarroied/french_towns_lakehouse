@@ -25,4 +25,4 @@ jobs:
         run: uv run ruff check .
 
       - name: Vulture (Dead code)
-        run: uv run vulture flows_staging flows_transformation --min-confidence 80
+        run: uv run vulture flows_bronze flows_silver --min-confidence 80

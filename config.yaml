@@ -280,7 +280,7 @@ scrapers:
     reference_url: "https://www.petitescitesdecaractere.com/"
     license: "Public (scraped)"
     description: "Label: Petites Cités de Caractère"
-    module: "flows_staging.scrapers.scrape_petites_cites"
+    module: "flows_bronze.scrapers.scrape_petites_cites"
     enabled: true
     domain: "labels"
     target_folder: "labels"
@@ -295,7 +295,7 @@ scrapers:
     reference_url: "https://villes-et-villages-fleuris.com/"
     license: "Public (scraped)"
     description: "Label: Villes et Villages Fleuris"
-    module: "flows_staging.scrapers.scrape_villes_fleuries"
+    module: "flows_bronze.scrapers.scrape_villes_fleuries"
     enabled: true
     domain: "labels"
     target_folder: "labels"
@@ -312,7 +312,7 @@ scrapers:
     reference_url: "https://www.les-plus-beaux-villages-de-france.org/"
     license: "Public (scraped)"
     description: "Label: Les Plus Beaux Villages de France"
-    module: "flows_staging.scrapers.scrape_plus_beaux_villages"
+    module: "flows_bronze.scrapers.scrape_plus_beaux_villages"
     enabled: true
     domain: "labels"
     target_folder: "labels"
@@ -326,7 +326,7 @@ scrapers:
     reference_url: "https://www.villeprudente.fr/"
     license: "Public (scraped)"
     description: "Label: Ville Prudente"
-    module: "flows_staging.scrapers.scrape_villes_prudentes"
+    module: "flows_bronze.scrapers.scrape_villes_prudentes"
     enabled: true
     domain: "labels"
     target_folder: "labels"
@@ -340,7 +340,7 @@ scrapers:
     reference_url: "https://village-etape.fr/"
     license: "Public (scraped)"
     description: "Label: Village Étape"
-    module: "flows_staging.scrapers.scrape_village_etape"
+    module: "flows_bronze.scrapers.scrape_village_etape"
     enabled: true
     domain: "labels"
     target_folder: "labels"
@@ -355,7 +355,7 @@ scrapers:
     reference_url: "https://www.familleplus.fr/"
     license: "Public (scraped)"
     description: "Label: Famille Plus"
-    module: "flows_staging.scrapers.scrape_famille_plus"
+    module: "flows_bronze.scrapers.scrape_famille_plus"
     enabled: true
     domain: "labels"
     target_folder: "labels"
@@ -370,7 +370,7 @@ custom_parsers:
     reference_url: "https://www.ville-active-et-sportive.com/"
     license: "Public (PDF parsed)"
     description: "Label: Ville Active et Sportive"
-    module: "flows_staging.custom_parsers.parse_ville_sportive"
+    module: "flows_bronze.custom_parsers.parse_ville_sportive"
     enabled: true
     domain: "labels"
     target_folder: "labels"

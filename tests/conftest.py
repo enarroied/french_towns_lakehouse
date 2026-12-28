@@ -53,7 +53,7 @@ def sample_config():
         "scrapers": [
             {
                 "name": "villes_fleuries",
-                "module": "flows_staging.scrapers.scrape_villes_fleuries",
+                "module": "flows_bronze.scrapers.scrape_villes_fleuries",
                 "enabled": True,
                 "domain": "labels",
                 "target_folder": "labels",
@@ -65,7 +65,7 @@ def sample_config():
             },
             {
                 "name": "petites_cites",
-                "module": "flows_staging.scrapers.scrape_petites_cites",
+                "module": "flows_bronze.scrapers.scrape_petites_cites",
                 "enabled": True,
                 "domain": "labels",
                 "target_folder": "labels",
@@ -77,7 +77,7 @@ def sample_config():
         "custom_parsers": [
             {
                 "name": "ville_sportive",
-                "module": "flows_staging.custom_parsers.parse_ville_sportive",
+                "module": "flows_bronze.custom_parsers.parse_ville_sportive",
                 "enabled": True,
                 "domain": "labels",
                 "target_folder": "labels",

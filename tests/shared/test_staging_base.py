@@ -1,5 +1,5 @@
-from flows_staging.shared import staging_base
-from flows_staging.shared.models import StagingFlowParams
+from flows_bronze.shared import staging_base
+from flows_bronze.shared.models import StagingFlowParams
 
 
 def test_run_staging_flow_skips_disabled_download(monkeypatch):

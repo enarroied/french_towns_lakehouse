@@ -1,10 +1,10 @@
-"""Tests for flows_staging.scrapers.scrape_villes_fleuries module."""
+"""Tests for flows_bronze.scrapers.scrape_villes_fleuries module."""
 
-from flows_staging.scrapers.scrape_villes_fleuries import _extract_flower_count
-from flows_staging.scrapers.scrape_villes_fleuries import _extract_text
-from flows_staging.scrapers.scrape_villes_fleuries import build_search_payload
-from flows_staging.scrapers.scrape_villes_fleuries import build_xhr_headers
-from flows_staging.scrapers.scrape_villes_fleuries import parse_row
+from flows_bronze.scrapers.scrape_villes_fleuries import _extract_flower_count
+from flows_bronze.scrapers.scrape_villes_fleuries import _extract_text
+from flows_bronze.scrapers.scrape_villes_fleuries import build_search_payload
+from flows_bronze.scrapers.scrape_villes_fleuries import build_xhr_headers
+from flows_bronze.scrapers.scrape_villes_fleuries import parse_row
 
 
 class TestExtractText:

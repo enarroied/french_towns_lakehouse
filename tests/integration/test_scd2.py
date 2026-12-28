@@ -1,14 +1,14 @@
-"""Tests for flows_integration.shared.scd2 — column mapping and SCD2 merge logic."""
+"""Tests for flows_gold.shared.scd2 — column mapping and SCD2 merge logic."""
 
 import duckdb
 import pytest
-from flows_integration.shared import scd2
-from flows_integration.shared.scd2 import GEOMETRY_TYPES
-from flows_integration.shared.scd2 import SCD_METADATA_COLS
-from flows_integration.shared.scd2 import SCHEMA
-from flows_integration.shared.scd2 import _map_columns
-from flows_integration.shared.scd2 import _parquet_columns
-from flows_integration.shared.scd2 import run_scd2_from_source
+from flows_gold.shared import scd2
+from flows_gold.shared.scd2 import GEOMETRY_TYPES
+from flows_gold.shared.scd2 import SCD_METADATA_COLS
+from flows_gold.shared.scd2 import SCHEMA
+from flows_gold.shared.scd2 import _map_columns
+from flows_gold.shared.scd2 import _parquet_columns
+from flows_gold.shared.scd2 import run_scd2_from_source
 
 
 @pytest.fixture

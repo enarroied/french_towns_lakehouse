@@ -1,7 +1,7 @@
-"""Tests for flows_staging.scrapers.utils module."""
+"""Tests for flows_bronze.scrapers.utils module."""
 
 import pytest
-from flows_staging.scrapers.utils import get_scraper_config
+from flows_bronze.scrapers.utils import get_scraper_config
 
 
 class TestGetScraperConfig:
@@ -11,11 +11,11 @@ class TestGetScraperConfig:
         """Should return the scraper config matching the module path."""
         result = get_scraper_config(
             config=sample_config,
-            module="flows_staging.scrapers.scrape_villes_fleuries",
+            module="flows_bronze.scrapers.scrape_villes_fleuries",
         )
 
         assert result.name == "villes_fleuries"
-        assert result.module == "flows_staging.scrapers.scrape_villes_fleuries"
+        assert result.module == "flows_bronze.scrapers.scrape_villes_fleuries"
 
     def test_raises_stop_iteration_when_not_found(self, sample_config):
         """Should raise StopIteration when no matching scraper found."""
@@ -29,7 +29,7 @@ class TestGetScraperConfig:
         """Should return a ScraperConfig with all fields."""
         result = get_scraper_config(
             config=sample_config,
-            module="flows_staging.scrapers.scrape_petites_cites",
+            module="flows_bronze.scrapers.scrape_petites_cites",
         )
 
         assert result.name == "petites_cites"
@@ -42,7 +42,7 @@ class TestGetScraperConfig:
         """Scrapers with extra fields should have them in extra dict."""
         result = get_scraper_config(
             config=sample_config,
-            module="flows_staging.scrapers.scrape_villes_fleuries",
+            module="flows_bronze.scrapers.scrape_villes_fleuries",
         )
 
         assert "endpoint" in result.extra

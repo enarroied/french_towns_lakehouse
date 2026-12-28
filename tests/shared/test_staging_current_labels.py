@@ -1,7 +1,7 @@
 import asyncio
 from types import SimpleNamespace
 
-from flows_staging.staging import staging_current_labels as labels
+from flows_bronze.staging import staging_current_labels as labels
 
 
 class _FakeModule:

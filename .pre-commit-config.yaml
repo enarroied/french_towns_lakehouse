@@ -15,7 +15,7 @@ repos:
 
       - id: vulture
         name: vulture
-        entry: uv run vulture flows_staging flows_transformation --min-confidence 80
+        entry: uv run vulture flows_bronze flows_silver --min-confidence 80
         language: system
         pass_filenames: false
         always_run: true
