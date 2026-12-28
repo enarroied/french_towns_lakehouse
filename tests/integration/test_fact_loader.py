@@ -112,6 +112,6 @@ class TestAppendNewRowsRequiresS3:
 
     def test_raises_without_s3(self):
         conn = duckdb.connect()
-        with pytest.raises(Exception, match="HTTP GET error|HTTP error"):
+        with pytest.raises(Exception, match="HTTP.*error"):
             append_new_rows(conn, "nonexistent_table", ["id"])
         conn.close()

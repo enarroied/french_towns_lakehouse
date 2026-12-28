@@ -180,8 +180,12 @@ def main():
     if with_vals:
         means = [r[3] for r in with_vals if r[3] is not None]
         print(f"  Mean altitude (across communes): {np.mean(means):.0f}m")
-        print(f"  Min altitude overall: {min(r[1] for r in with_vals)}m")
-        print(f"  Max altitude overall: {max(r[2] for r in with_vals)}m")
+        min_values = [r[1] for r in with_vals if r[1] is not None]
+        max_values = [r[2] for r in with_vals if r[2] is not None]
+        if min_values:
+            print(f"  Min altitude overall: {min(min_values)}m")
+        if max_values:
+            print(f"  Max altitude overall: {max(max_values)}m")
 
 
 if __name__ == "__main__":

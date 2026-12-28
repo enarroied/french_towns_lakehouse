@@ -23,3 +23,4 @@ vars:
 
 on-run-start:
   - "{{ create_minio_secret() }}"
+  - "SET geometry_always_xy = true"

@@ -51,7 +51,7 @@ class TestParquetColumns:
 
     def test_parquet_columns_uses_s3_by_default(self):
         conn = duckdb.connect()
-        with pytest.raises(duckdb.HTTPException, match="HTTP GET error"):
+        with pytest.raises(duckdb.HTTPException, match="HTTP.*error"):
             _parquet_columns(conn, "nonexistent_table")
         conn.close()
 

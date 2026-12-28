@@ -23,7 +23,7 @@ EXTENSION = ".csv"
 def _urls_from_json_attributes(soup: BeautifulSoup) -> list[str]:
     """Strategy 1: extract URLs from ``data-ha-element-link`` JSON attributes."""
     links = []
-    for element in soup.find_all(attrs={"data-ha-element-link": True}):
+    for element in soup.select("[data-ha-element-link]"):
         try:
             raw = element.get("data-ha-element-link")
             if not isinstance(raw, str):
@@ -188,7 +188,12 @@ async def fetch_village_urls(
         await asyncio.sleep(1)
 
     seen: set[str] = set()
-    return [u for u in all_urls if not (u in seen or seen.add(u))]
+    unique_urls: list[str] = []
+    for url in all_urls:
+        if url not in seen:
+            seen.add(url)
+            unique_urls.append(url)
+    return unique_urls
 
 
 async def fetch_village(

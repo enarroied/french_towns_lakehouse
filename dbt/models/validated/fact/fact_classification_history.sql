@@ -17,11 +17,12 @@ WITH source AS (
 exploded AS (
     SELECT
         monument_reference,
-        trim(e) AS event
+        trim(e) AS event,
+        event_order
     FROM source,
     LATERAL UNNEST(
         string_split(raw_history, ';')
-    ) AS t(e)
+    ) WITH ORDINALITY AS t(e, event_order)
     WHERE trim(e) != ''
 ),
 
@@ -43,7 +44,8 @@ parsed AS (
             WHEN lower(split_part(event, ' : ', 2)) LIKE '%partiellement%'
                 THEN 'partiellement'
             ELSE NULL
-        END AS new_protection_scope
+        END AS new_protection_scope,
+        event_order
     FROM exploded
     WHERE split_part(event, ' : ', 1) ~ '^\d{4}/\d{2}/\d{2}$'
 ),
@@ -55,10 +57,10 @@ with_previous AS (
         new_protection_level,
         new_protection_scope,
         LAG(new_protection_level) OVER (
-            PARTITION BY monument_reference ORDER BY event_date
+            PARTITION BY monument_reference ORDER BY event_date, event_order
         ) AS previous_protection_level,
         LAG(new_protection_scope) OVER (
-            PARTITION BY monument_reference ORDER BY event_date
+            PARTITION BY monument_reference ORDER BY event_date, event_order
         ) AS previous_protection_scope
     FROM parsed
     WHERE event_date IS NOT NULL
