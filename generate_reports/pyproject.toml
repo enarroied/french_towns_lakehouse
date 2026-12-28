@@ -1,0 +1,21 @@
+[project]
+name = "generate-reports"
+version = "0.1.0"
+description = "PDF slide and report generation from lakehouse data"
+requires-python = ">=3.11"
+dependencies = [
+    "altair>=5.0.0",
+    "click>=8.0.0",
+    "duckdb>=1.4.4",
+    "great-tables>=0.21.0",
+    "pandas>=3.0.0",
+    "pdf2image>=1.17.0",
+    "python-dotenv>=1.0.0",
+    "requests>=2.32.5",
+    "tqdm>=4.66.0",
+    "vl-convert-python>=1.0.0",
+    "weasyprint>=60.0",
+]
+
+[tool.uv]
+package = false

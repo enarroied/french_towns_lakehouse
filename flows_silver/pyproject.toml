@@ -1,0 +1,18 @@
+[project]
+name = "flows-silver"
+version = "0.1.0"
+description = "Silver transformation flows powered by dbt and DuckDB"
+requires-python = ">=3.11"
+dependencies = [
+    "flows-bronze",
+    "dbt-core>=1.11.6",
+    "dbt-duckdb>=1.10.1",
+    "duckdb>=1.4.4",
+    "prefect>=3.6.17",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+flows-bronze = { workspace = true }
