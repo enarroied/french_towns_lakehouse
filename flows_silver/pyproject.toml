@@ -2,7 +2,7 @@
 name = "flows-silver"
 version = "0.1.0"
 description = "Silver transformation flows powered by dbt and DuckDB"
-requires-python = ">=3.13"
+requires-python = ">=3.14"
 dependencies = [
     "flows-bronze",
     "dbt-core>=1.11.6",
