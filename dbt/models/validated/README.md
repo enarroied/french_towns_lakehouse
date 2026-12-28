@@ -16,7 +16,7 @@ Validated models implement the schema-enforced star schema:
 validated/
 ├── dim/              # Dimension models
 ├── fact/             # Fact models
-└── bridge_*.sql     # Bridge tables
+└── bridge/           # Bridge tables
 ```
 
 ## Models

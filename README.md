@@ -496,7 +496,7 @@ Prefect auto-creates all required tables in the `prefect` database on first serv
 ```
 french_towns_lakehouse/
 ├── flows/                           # Main pipeline orchestration
-├── flows_bronze/                   # Staging pipelines + scrapers
+├── flows_bronze/                    # Bronze staging pipelines + scrapers
 │   ├── shared/                      # Shared utilities
 │   │   ├── config.py                # Config loader
 │   │   ├── minio.py                 # MinIO helpers
@@ -513,8 +513,8 @@ french_towns_lakehouse/
 │   ├── staging/                     # Staging flow definitions
 │   └── custom_parsers/              # PDF parsers
 │       └── parse_ville_sportive.py
-├── flows_silver/           # Transformation pipelines
-├── flows_gold/               # Integration pipelines
+├── flows_silver/                    # Silver transformation pipelines
+├── flows_gold/                      # Gold integration pipelines
 │   ├── shared/                      # Shared utils (connection, validation, SCD2, fact_loader)
 │   └── integration/                 # Integration flow definitions
 ├── blog/                           # Quarto blog (deployed to GitHub Pages root)
@@ -535,12 +535,13 @@ french_towns_lakehouse/
 │   ├── refresh_lakehouse_views.sh  # Refresh .duckdb gold/silver views
 │   ├── build_dbt_docs.sh           # Generate dbt docs into blog/_site/docs
 │   └── render_blog.sh              # Render Quarto blog + dbt docs
-├── dbt/               # dbt project
+├── dbt/                            # dbt project
 │   └── models/
 │       ├── staging/                # Raw staging models
 │       ├── validated/              # Schema-enforced models
 │       │   ├── dim/
-│       │   └── fact/
+│       │   ├── fact/
+│       │   └── bridge/
 │       └── lakehouse/              # SCD Type 2 models
 ├── tests/                          # Test suite (281 tests)
 │   ├── conftest.py
