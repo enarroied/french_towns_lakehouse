@@ -89,9 +89,11 @@ async def _process_seed_row(
 
     download_name = f"unemp_{year}_{scope}.zip"
     log(f"Downloading {url}")
+    data_path: Path | None = None
     for attempt in range(3):
         try:
             await _download_file(url, temp_path, download_name)
+            data_path = _find_data_file(temp_path)
             break
         except Exception as exc:
             logger.warning("Attempt %d failed for %s: %s", attempt + 1, url, exc)
@@ -99,7 +101,8 @@ async def _process_seed_row(
                 raise
             await asyncio.sleep(5)
 
-    data_path = _find_data_file(temp_path)
+    if data_path is None:
+        raise FileNotFoundError(f"No data file extracted from {url}")
 
     if fmt == "csv":
         df = pd.read_csv(data_path, sep=";", dtype_backend="pyarrow")

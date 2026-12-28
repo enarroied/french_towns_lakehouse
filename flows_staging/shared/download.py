@@ -81,13 +81,22 @@ async def _download_file(url: str, dest: pathlib.Path, filename: str) -> None:
         client.stream("GET", url) as response,
     ):
         response.raise_for_status()
+        content_type = response.headers.get("content-type", "").lower()
         with filepath.open("wb") as f:
             async for chunk in response.aiter_bytes(chunk_size=8192):
                 f.write(chunk)
-    _unzip_file_if_needed(filepath)
+
+    if filepath.stat().st_size == 0:
+        raise ValueError(f"Empty download from {url}")
+
+    extracted = _unzip_file_if_needed(filepath)
+    if not extracted and (
+        "zip" in content_type or url.lower().split("?")[0].endswith(".zip")
+    ):
+        raise ValueError(f"Expected ZIP archive from {url}")
 
 
-def _unzip_file_if_needed(path: pathlib.Path) -> None:
+def _unzip_file_if_needed(path: pathlib.Path) -> bool:
     """Extract a ZIP file in-place and remove the archive, if the file is a ZIP.
 
     Uses magic bytes rather than file extension to detect ZIP files reliably,
@@ -95,12 +104,23 @@ def _unzip_file_if_needed(path: pathlib.Path) -> None:
 
     Args:
         path: Path to a file that may be a ZIP archive.
+
+    Returns:
+        True if the file was a ZIP and got extracted, False otherwise.
+
+    Raises:
+        zipfile.BadZipFile: If the file starts with ZIP magic bytes but is corrupt.
     """
     if not zipfile.is_zipfile(path):
-        return
+        with path.open("rb") as f:
+            magic = f.read(4)
+        if magic.startswith(b"PK"):
+            raise zipfile.BadZipFile(f"Corrupt ZIP archive: {path}")
+        return False
     with zipfile.ZipFile(path) as zf:
         zf.extractall(path.parent)
     path.unlink()
+    return True
 
 
 def _rename_files(

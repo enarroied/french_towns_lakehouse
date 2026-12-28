@@ -187,12 +187,21 @@ class TestUnzipFileIfNeeded:
         assert extracted_file.exists()
         assert extracted_file.read_text() == "content here"
 
+    def test_raises_for_corrupt_zip_magic(self, tmp_path):
+        bad_zip = tmp_path / "broken.zip"
+        bad_zip.write_bytes(b"PK\x03\x04truncated")
+
+        with pytest.raises(zipfile.BadZipFile, match="Corrupt ZIP archive"):
+            _unzip_file_if_needed(bad_zip)
+
 
 class TestDownloadFile:
     def test_uses_extended_timeouts(self, tmp_path, monkeypatch):
         captured: dict = {}
 
         class FakeResponse:
+            headers = {"content-type": "text/plain"}
+
             def raise_for_status(self):
                 return None
 
@@ -232,6 +241,45 @@ class TestDownloadFile:
         assert timeout.connect == 30.0
         assert timeout.read == 120.0
         assert captured["follow_redirects"] is True
+
+    def test_rejects_non_zip_when_zip_expected(self, tmp_path, monkeypatch):
+        class FakeResponse:
+            headers = {"content-type": "application/zip"}
+
+            def raise_for_status(self):
+                return None
+
+            async def aiter_bytes(self, chunk_size):
+                yield b"<html>maintenance</html>"
+
+        class FakeStream:
+            async def __aenter__(self):
+                return FakeResponse()
+
+            async def __aexit__(self, *args):
+                return False
+
+        class FakeClient:
+            def __init__(self, **kwargs):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return False
+
+            def stream(self, method, url):
+                return FakeStream()
+
+        monkeypatch.setattr(
+            "flows_staging.shared.download.httpx.AsyncClient", FakeClient
+        )
+
+        with pytest.raises(ValueError, match="Expected ZIP archive"):
+            asyncio.run(
+                _download_file("https://example.test/archive.zip", tmp_path, "a.zip")
+            )
 
 
 class TestRenameFiles:
