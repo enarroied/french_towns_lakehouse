@@ -104,4 +104,4 @@ WHERE e.commune_id = '01001' AND e.year = 2022
 LIMIT 5;
 ```
 
-See [dbt documentation](https://enarroied.github.io/french_towns_lakehouse/docs/) for full lineage.
+See [dbt documentation](https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview) for full lineage.

@@ -20,7 +20,7 @@ Check out the [visited-towns dashboard](../../dashboards/visited-towns/)
 for field trips and the [About](../../about.qmd) page for the project
 overview.
 
-The [dbt documentation](https://enarroied.github.io/french_towns_lakehouse/docs/) shows the full data
+The [dbt documentation](https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview) shows the full data
 lineage and model definitions.
 
 All source code is on GitHub:

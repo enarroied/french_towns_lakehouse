@@ -18,7 +18,7 @@ website:
         href: about.qmd
     right:
       - text: "dbt Docs"
-        href: "https://enarroied.github.io/french_towns_lakehouse/docs/"
+        href: "https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview"
         target: _blank
   page-footer:
     left: "French Towns Lakehouse"
