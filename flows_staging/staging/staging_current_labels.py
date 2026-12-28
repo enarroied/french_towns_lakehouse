@@ -40,10 +40,26 @@ async def _staging_current_labels_impl() -> None:
             return
 
         number_files = 0
+        failed_scrapers: list[str] = []
         for scraper in enabled:
-            module = import_module(scraper["module"])
-            if await module.run(config, run_id):
+            try:
+                module = import_module(scraper["module"])
+                staged = await module.run(config, run_id)
+            except Exception as exc:
+                logger.error("❌ %s failed: %s", scraper["name"], exc)
+                failed_scrapers.append(scraper["name"])
+                continue
+            if staged:
                 number_files += 1
+
+        if failed_scrapers:
+            logger.warning("Scrapers failed: %s", ", ".join(failed_scrapers))
+            finalize_run(
+                run_id=run_id,
+                status=RUN_STATUS_FAILED,
+                number_files=number_files,
+            )
+            return
 
         finalize_run(
             run_id=run_id, status=RUN_STATUS_SUCCESS, number_files=number_files
