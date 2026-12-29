@@ -8,35 +8,55 @@ WITH source AS (
         CODGEO::CHAR(5)                                            AS commune_code,
         year::INTEGER                                               AS year,
 
-        ACT1564::DECIMAL                                            AS labor_force_count_total_15_64,
-        HACT1564::DECIMAL                                           AS labor_force_count_men_15_64,
-        FACT1564::DECIMAL                                           AS labor_force_count_women_15_64,
-        ACT1524::DECIMAL                                            AS labor_force_count_total_15_24,
-        HACT1524::DECIMAL                                           AS labor_force_count_men_15_24,
-        FACT1524::DECIMAL                                           AS labor_force_count_women_15_24,
-        ACT2554::DECIMAL                                            AS labor_force_count_total_25_54,
-        HACT2554::DECIMAL                                           AS labor_force_count_men_25_54,
-        FACT2554::DECIMAL                                           AS labor_force_count_women_25_54,
-        ACT5564::DECIMAL                                            AS labor_force_count_total_55_64,
-        HACT5564::DECIMAL                                           AS labor_force_count_men_55_64,
-        FACT5564::DECIMAL                                           AS labor_force_count_women_55_64,
+        {{ legacy_decimal_18_3('ACT1564') }}                        AS labor_force_count_total_15_64,
+        {{ legacy_decimal_18_3('HACT1564') }}                       AS labor_force_count_men_15_64,
+        {{ legacy_decimal_18_3('FACT1564') }}                       AS labor_force_count_women_15_64,
+        {{ legacy_decimal_18_3('ACT1524') }}                        AS labor_force_count_total_15_24,
+        {{ legacy_decimal_18_3('HACT1524') }}                       AS labor_force_count_men_15_24,
+        {{ legacy_decimal_18_3('FACT1524') }}                       AS labor_force_count_women_15_24,
+        {{ legacy_decimal_18_3('ACT2554') }}                        AS labor_force_count_total_25_54,
+        {{ legacy_decimal_18_3('HACT2554') }}                       AS labor_force_count_men_25_54,
+        {{ legacy_decimal_18_3('FACT2554') }}                       AS labor_force_count_women_25_54,
+        {{ legacy_decimal_18_3('ACT5564') }}                        AS labor_force_count_total_55_64,
+        {{ legacy_decimal_18_3('HACT5564') }}                       AS labor_force_count_men_55_64,
+        {{ legacy_decimal_18_3('FACT5564') }}                       AS labor_force_count_women_55_64,
 
-        COALESCE(CHOM1564::DECIMAL, HCHOM1564::DECIMAL + FCHOM1564::DECIMAL)
-                                                                    AS unemployed_count_total_15_64,
-        HCHOM1564::DECIMAL                                          AS unemployed_count_men_15_64,
-        FCHOM1564::DECIMAL                                          AS unemployed_count_women_15_64,
-        COALESCE(CHOM1524::DECIMAL, HCHOM1524::DECIMAL + FCHOM1524::DECIMAL)
-                                                                    AS unemployed_count_total_15_24,
-        HCHOM1524::DECIMAL                                          AS unemployed_count_men_15_24,
-        FCHOM1524::DECIMAL                                          AS unemployed_count_women_15_24,
-        COALESCE(CHOM2554::DECIMAL, HCHOM2554::DECIMAL + FCHOM2554::DECIMAL)
-                                                                    AS unemployed_count_total_25_54,
-        HCHOM2554::DECIMAL                                          AS unemployed_count_men_25_54,
-        FCHOM2554::DECIMAL                                          AS unemployed_count_women_25_54,
-        COALESCE(CHOM5564::DECIMAL, HCHOM5564::DECIMAL + FCHOM5564::DECIMAL)
-                                                                    AS unemployed_count_total_55_64,
-        HCHOM5564::DECIMAL                                          AS unemployed_count_men_55_64,
-        FCHOM5564::DECIMAL                                          AS unemployed_count_women_55_64
+        CAST(
+            COALESCE(
+                {{ legacy_decimal_18_3('CHOM1564') }},
+                {{ legacy_decimal_18_3('HCHOM1564') }}
+                    + {{ legacy_decimal_18_3('FCHOM1564') }}
+            ) AS DECIMAL(18,3)
+        )                                                           AS unemployed_count_total_15_64,
+        {{ legacy_decimal_18_3('HCHOM1564') }}                      AS unemployed_count_men_15_64,
+        {{ legacy_decimal_18_3('FCHOM1564') }}                      AS unemployed_count_women_15_64,
+        CAST(
+            COALESCE(
+                {{ legacy_decimal_18_3('CHOM1524') }},
+                {{ legacy_decimal_18_3('HCHOM1524') }}
+                    + {{ legacy_decimal_18_3('FCHOM1524') }}
+            ) AS DECIMAL(18,3)
+        )                                                           AS unemployed_count_total_15_24,
+        {{ legacy_decimal_18_3('HCHOM1524') }}                      AS unemployed_count_men_15_24,
+        {{ legacy_decimal_18_3('FCHOM1524') }}                      AS unemployed_count_women_15_24,
+        CAST(
+            COALESCE(
+                {{ legacy_decimal_18_3('CHOM2554') }},
+                {{ legacy_decimal_18_3('HCHOM2554') }}
+                    + {{ legacy_decimal_18_3('FCHOM2554') }}
+            ) AS DECIMAL(18,3)
+        )                                                           AS unemployed_count_total_25_54,
+        {{ legacy_decimal_18_3('HCHOM2554') }}                      AS unemployed_count_men_25_54,
+        {{ legacy_decimal_18_3('FCHOM2554') }}                      AS unemployed_count_women_25_54,
+        CAST(
+            COALESCE(
+                {{ legacy_decimal_18_3('CHOM5564') }},
+                {{ legacy_decimal_18_3('HCHOM5564') }}
+                    + {{ legacy_decimal_18_3('FCHOM5564') }}
+            ) AS DECIMAL(18,3)
+        )                                                           AS unemployed_count_total_55_64,
+        {{ legacy_decimal_18_3('HCHOM5564') }}                      AS unemployed_count_men_55_64,
+        {{ legacy_decimal_18_3('FCHOM5564') }}                      AS unemployed_count_women_55_64
 
     FROM {{ source('french_towns', 'unemployment') }}
 ),
@@ -147,10 +167,14 @@ SELECT
     p.unemployed_count_total_15_64   AS prev_unemployed_count_total_15_64,
     p.unemployment_rate_total_15_64  AS prev_unemployment_rate_total_15_64,
 
-    c.labor_force_count_total_15_64 - p.labor_force_count_total_15_64
-        AS labor_force_evolution_total_15_64,
-    c.unemployed_count_total_15_64 - p.unemployed_count_total_15_64
-        AS unemployed_evolution_total_15_64,
+    CAST(
+        c.labor_force_count_total_15_64 - p.labor_force_count_total_15_64
+        AS DECIMAL(18,3)
+    ) AS labor_force_evolution_total_15_64,
+    CAST(
+        c.unemployed_count_total_15_64 - p.unemployed_count_total_15_64
+        AS DECIMAL(18,3)
+    ) AS unemployed_evolution_total_15_64,
     c.unemployment_rate_total_15_64 - p.unemployment_rate_total_15_64
         AS unemployment_rate_evolution_total_15_64
 

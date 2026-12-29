@@ -79,7 +79,7 @@ def connect_to_polaris() -> duckdb.DuckDBPyConnection:
             TYPE iceberg,
             CLIENT_ID $client_id,
             CLIENT_SECRET $client_secret,
-            ENDPOINT $endpoint
+            URI $endpoint
         )
         """,
         {
@@ -92,7 +92,7 @@ def connect_to_polaris() -> duckdb.DuckDBPyConnection:
         f"""
         ATTACH '{POLARIS_CATALOG_NAME}' AS polaris (
             TYPE iceberg,
-            ENDPOINT '{POLARIS_CATALOG_URL}',
+            URI '{POLARIS_CATALOG_URL}',
             SECRET 'polaris_secret'
         )
         """

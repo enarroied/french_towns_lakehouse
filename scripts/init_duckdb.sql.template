@@ -16,12 +16,12 @@ CREATE SECRET IF NOT EXISTS polaris_secret (
     TYPE iceberg,
     CLIENT_ID '{{POLARIS_CLIENT_ID}}',
     CLIENT_SECRET '{{POLARIS_CLIENT_SECRET}}',
-    ENDPOINT 'http://localhost:8181/api/catalog'
+    URI 'http://localhost:8181/api/catalog'
 );
 
 ATTACH IF NOT EXISTS 'french_towns' AS polaris (
     TYPE iceberg,
-    ENDPOINT 'http://localhost:8181/api/catalog',
+    URI 'http://localhost:8181/api/catalog',
     SECRET 'polaris_secret'
 );
 

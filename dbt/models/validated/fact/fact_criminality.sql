@@ -39,19 +39,23 @@ aggregated AS (
         commune_id_mapped                            AS commune_id,
         annee,
         indicateur,
-        SUM(nombre)                                  AS nombre,
-        ROUND(SUM(nombre) * 1000.0 / NULLIF(SUM(insee_pop), 0), 2)
-                                                     AS taux_pour_mille,
+        CAST(SUM(nombre) AS DOUBLE)                  AS nombre,
+        {# DuckDB 2.0 changed ROUND(DOUBLE, 2) tie behavior; preserve the
+           pre-2.0 floor-based half-up rounding used in the baseline. #}
+        FLOOR(
+            SUM(nombre) * 1000.0 / NULLIF(SUM(insee_pop), 0) * 100 + 0.5
+        ) / 100                                      AS taux_pour_mille,
         CASE
             WHEN MAX(CASE WHEN est_diffuse = 'diff' THEN 1 ELSE 0 END) = 1
             THEN 'diff'
             ELSE 'ndiff'
         END                                          AS est_diffuse,
-        SUM(complement_info_nombre)                  AS complement_info_nombre,
-        ROUND(SUM(complement_info_nombre) * 1000.0 / NULLIF(SUM(insee_pop), 0), 2)
-                                                     AS complement_info_taux,
-        SUM(insee_pop)                               AS insee_pop,
-        SUM(insee_log)                               AS insee_log
+        CAST(SUM(complement_info_nombre) AS DOUBLE)  AS complement_info_nombre,
+        FLOOR(
+            SUM(complement_info_nombre) * 1000.0 / NULLIF(SUM(insee_pop), 0) * 100 + 0.5
+        ) / 100                                      AS complement_info_taux,
+        CAST(SUM(insee_pop) AS DOUBLE)               AS insee_pop,
+        CAST(SUM(insee_log) AS DOUBLE)               AS insee_log
     FROM mapped
     GROUP BY commune_id_mapped, annee, indicateur
 )

@@ -67,9 +67,9 @@ The data model follows a star schema (dimensions, facts, and many-to-many bridge
 | Orchestration | Prefect 3 |
 | Ingestion | httpx, aiohttp, BeautifulSoup, pdfplumber |
 | Transformation | dbt-core + dbt-duckdb |
-| Compute | DuckDB |
+| Compute | DuckDB 2.0.1 |
 | Object Storage | MinIO (S3-compatible) |
-| Iceberg Catalog | Apache Polaris |
+| Iceberg Catalog | Apache Polaris 1.10.0 (pinned) |
 | Gold Integration | DuckDB Iceberg extension + Polaris (`flows_gold`) |
 | Metadata & Audit | PostgreSQL 16 |
 | Presentation | Quarto, Altair, Great Tables, WeasyPrint |
@@ -195,6 +195,11 @@ Polaris uses **relational JDBC persistence** backed by the Docker PostgreSQL
 service (`polaris_meta` database), so catalog metadata survives container restarts
 as long as the PostgreSQL volume is preserved.
 
+The compose image is pinned to `apache/polaris:1.10.0`. Polaris 1.9+ requires
+JDBC schema **v6** and does not apply schema migrations automatically; see
+[docs/duckdb-polaris-upgrade.md](docs/duckdb-polaris-upgrade.md) for the schema
+migration, backup/rollback procedure, and the legacy Iceberg manifest repair.
+
 #### Setup
 
 1. Start MinIO and PostgreSQL first (see [Setup](#setup)).
@@ -204,9 +209,9 @@ as long as the PostgreSQL volume is preserved.
    ```
 3. Verify Polaris is running:
    ```bash
-   curl http://localhost:8181/api.catalog/v1/health
+   docker exec polaris-lakehouse curl -s http://localhost:8182/q/health
    ```
-   Expected response: `{"failures":[],"healthy":true}`
+   Expected response starts with `"status": "UP"`.
 4. Run the idempotent bootstrap — creates the `french_towns` catalog, `lakehouse`
    namespace, and RBAC:
    ```bash
@@ -233,12 +238,12 @@ as long as the PostgreSQL volume is preserved.
        TYPE iceberg,
        CLIENT_ID 'your_client_id',
        CLIENT_SECRET 'your_client_secret',
-       ENDPOINT 'http://localhost:8181/api/catalog'
+       URI 'http://localhost:8181/api/catalog'
    );
 
    ATTACH 'french_towns' AS polaris (
        TYPE iceberg,
-       ENDPOINT 'http://localhost:8181/api/catalog',
+       URI 'http://localhost:8181/api/catalog',
        SECRET 'polaris_secret'
    );
    ```
@@ -788,6 +793,12 @@ Create/refresh the views with `bash scripts/refresh_lakehouse_views.sh` (uses
 `scripts/init_duckdb.sql.template`, `.env`, and the DuckDB CLI; override the target
 with `LAKEHOUSE_DB=/path/to/file.duckdb`).
 
+**DuckDB version:** use DuckDB **2.0.1** for the local CLI and the DBeaver DuckDB
+JDBC driver. DBeaver bundles its own driver and does not use the system `duckdb`
+CLI; update it in DBeaver's **Driver Manager** if it is older. The
+`~/Documents/lakehouse.duckdb` view file can be refreshed with the upgraded CLI
+via `scripts/refresh_lakehouse_views.sh`.
+
 **Open in DBeaver:**
 
 1. **Database → New Database Connection → DuckDB**
@@ -799,10 +810,10 @@ with `LAKEHOUSE_DB=/path/to/file.duckdb`).
 LOAD iceberg;
 CREATE SECRET IF NOT EXISTS polaris_secret (
     TYPE iceberg, CLIENT_ID 'your_polaris_client_id', CLIENT_SECRET 'your_polaris_client_secret',
-    ENDPOINT 'http://localhost:8181/api/catalog'
+    URI 'http://localhost:8181/api/catalog'
 );
 ATTACH IF NOT EXISTS 'french_towns' AS polaris (
-    TYPE iceberg, ENDPOINT 'http://localhost:8181/api/catalog',
+    TYPE iceberg, URI 'http://localhost:8181/api/catalog',
     SECRET 'polaris_secret'
 );
 ```
@@ -839,10 +850,10 @@ CREATE SECRET IF NOT EXISTS polaris_secret (
     TYPE iceberg,
     CLIENT_ID 'your_polaris_client_id',
     CLIENT_SECRET 'your_polaris_client_secret',
-    ENDPOINT 'http://localhost:8181/api/catalog'
+    URI 'http://localhost:8181/api/catalog'
 );
 ATTACH IF NOT EXISTS 'french_towns' AS polaris (
-    TYPE iceberg, ENDPOINT 'http://localhost:8181/api/catalog',
+    TYPE iceberg, URI 'http://localhost:8181/api/catalog',
     SECRET 'polaris_secret'
 );
 
@@ -940,6 +951,7 @@ so MinIO and a valid `.env` must be available.
 - **Custom Parsers:** [flows_bronze/custom_parsers/README.md](flows_bronze/custom_parsers/README.md)
 - **Integration Pipelines:** [flows_gold/integration/README.md](flows_gold/integration/README.md)
 - **Naming conventions:** [naming/README.md](naming/README.md)
+- **DuckDB/Polaris upgrade & Iceberg repair:** [docs/duckdb-polaris-upgrade.md](docs/duckdb-polaris-upgrade.md)
 
 ---
 

@@ -40,13 +40,13 @@ def _connect() -> duckdb.DuckDBPyConnection:
             TYPE iceberg,
             CLIENT_ID '{os.environ["POLARIS_CLIENT_ID"]}',
             CLIENT_SECRET '{os.environ["POLARIS_CLIENT_SECRET"]}',
-            ENDPOINT 'http://localhost:8181/api/catalog'
+            URI 'http://localhost:8181/api/catalog'
         )
     """)
     conn.execute("""
         ATTACH 'french_towns' AS polaris (
             TYPE iceberg,
-            ENDPOINT 'http://localhost:8181/api/catalog',
+            URI 'http://localhost:8181/api/catalog',
             SECRET 'polaris_secret'
         )
     """)
