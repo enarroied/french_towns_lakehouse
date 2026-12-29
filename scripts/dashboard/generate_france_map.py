@@ -599,14 +599,14 @@ def connect_polaris() -> duckdb.DuckDBPyConnection:
         "CREATE SECRET polaris_secret (TYPE iceberg, "
         f"CLIENT_ID '{os.environ['POLARIS_CLIENT_ID']}', "
         f"CLIENT_SECRET '{os.environ['POLARIS_CLIENT_SECRET']}', "
-        "ENDPOINT "
+        "URI "
         "'http://localhost:8181/api/catalog')"
     )
 
     conn.execute(
         "ATTACH 'french_towns' AS polaris "
         "(TYPE iceberg, "
-        "ENDPOINT "
+        "URI "
         "'http://localhost:8181/api/catalog', "
         "SECRET 'polaris_secret')"
     )

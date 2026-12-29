@@ -354,7 +354,7 @@ def main() -> None:
     print()
     print("    ATTACH 'french_towns' AS polaris (")
     print("        TYPE iceberg,")
-    print("        ENDPOINT 'http://localhost:8181/api/catalog',")
+    print("        URI 'http://localhost:8181/api/catalog',")
     print("        SECRET 'polaris_secret'")
     print("    );")
     print("    SELECT * FROM polaris.lakehouse.dim_communes;")

@@ -1,6 +1,7 @@
 services:
   polaris:
-    image: apache/polaris:latest
+    # Requires Polaris JDBC schema v6; see docs/duckdb-polaris-upgrade.md
+    image: apache/polaris:1.10.0
     container_name: polaris-lakehouse
     ports:
       - "8181:8181"

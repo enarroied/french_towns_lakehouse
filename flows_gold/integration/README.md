@@ -60,7 +60,7 @@ CREATE SECRET polaris_secret (
 
 ATTACH 'french_towns' AS polaris (
     TYPE iceberg,
-    ENDPOINT 'http://localhost:8181/api/catalog',
+    URI 'http://localhost:8181/api/catalog',
     SECRET 'polaris_secret'
 );
 
@@ -105,7 +105,7 @@ conn.execute("""
 conn.execute("""
     ATTACH 'french_towns' AS polaris (
         TYPE iceberg,
-        ENDPOINT 'http://localhost:8181/api/catalog',
+        URI 'http://localhost:8181/api/catalog',
         SECRET 'polaris_secret'
     )
 """)
