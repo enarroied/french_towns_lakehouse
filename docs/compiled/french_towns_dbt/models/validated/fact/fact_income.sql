@@ -6,7 +6,7 @@ WITH income_base AS (
         year::INTEGER                   AS year,
         methodology_version::VARCHAR    AS methodology_version,
         nb_tax_households::INTEGER      AS nb_tax_households,
-        nb_persons::INTEGER             AS nb_persons,
+        CAST(ROUND_EVEN(nb_persons, 0) AS INTEGER) AS nb_persons,
         median_income::FLOAT            AS median_income,
         poverty_rate::FLOAT             AS poverty_rate,
         decile1::FLOAT                  AS decile1,
