@@ -8,3 +8,8 @@ french_towns_dbt:
       extensions:
         - spatial
         - httpfs
+      settings:
+        # Preserve pre-DuckDB-2.0 axis-order output for deterministic baseline
+        # compatibility. Enabling this changes geometry areas/centroids and
+        # should be tracked as a separate data-fix change.
+        geometry_always_xy: false
