@@ -96,9 +96,8 @@ cp .env.example .env
 cd dbt && uv run dbt deps && cd ..
 ```
 
-`.env.example` currently uses the legacy host PostgreSQL port `5432`. If you use
-the Docker PostgreSQL container, change the database URLs in `.env` to port
-`5433` (see the PostgreSQL endpoint note below and #139).
+`.env.example` points all project database URLs at the single Docker PostgreSQL
+instance on `127.0.0.1:5433` (see [PostgreSQL](#postgresql)).
 
 `.env` variables are read by Prefect flows via `python-dotenv`; shell commands
 (Prefect server/worker, Docker Compose, scripts) should source and export them:
@@ -143,27 +142,23 @@ is needed by Polaris, and Polaris reads/writes its metadata in PostgreSQL:
 # 1. MinIO (creates the shared docker_lakehouse-net network and buckets)
 docker compose -f docker/docker-compose-minio.yml up -d
 
-# 2. PostgreSQL (host port 5433; initializes prefect and polaris_meta databases)
+# 2. PostgreSQL (host port 5433; initializes metadata, prefect and polaris_meta)
 docker compose -f docker/docker-compose-postgres.yml --env-file .env up -d
 
-# 3. Create the audit database once (init script creates prefect + polaris_meta;
-#    skip if it already exists)
-docker compose -f docker/docker-compose-postgres.yml --env-file .env \
-  exec postgres psql -U french_towns -d postgres -c "CREATE DATABASE metadata;"
-
-# 4. Polaris (Iceberg catalog; needs PostgreSQL and S3 credentials)
+# 3. Polaris (Iceberg catalog; needs PostgreSQL and S3 credentials)
 docker compose -f docker/docker-compose-polaris.yml --env-file .env up -d
 
-# 5. One-time Polaris bootstrap (idempotent)
+# 4. One-time Polaris bootstrap (idempotent)
 set -a; source .env; set +a
 uv run python setup_polaris.py
 ```
 
 > **PostgreSQL endpoint note:** The Docker PostgreSQL container maps host port
-> **5433** (`5433:5432`). Use `localhost:5433` in `AUDIT_DATABASE_URL` and
-> `PREFECT_API_DATABASE_CONNECTION_URL` when running the Docker setup.
-> A separate legacy host PostgreSQL instance on `5432` is tracked for consolidation
-> in issue #139.
+> **5433** to container port **5432** (`5433:5432`). Host-side tools (Prefect,
+> audit flows, scripts) use `127.0.0.1:5433` in `AUDIT_DATABASE_URL` and
+> `PREFECT_API_DATABASE_CONNECTION_URL`; containers on `docker_lakehouse-net`
+> (such as Polaris) use `postgres-lakehouse:5432`. All project metadata lives
+> in this single PostgreSQL instance.
 
 ---
 
@@ -282,64 +277,26 @@ is idempotent).
 
 ### PostgreSQL
 
-PostgreSQL 16 stores Prefect orchestration state, the audit database, and Polaris
-catalog metadata.
+PostgreSQL 16 is the single metadata store for Prefect orchestration state, the
+audit database, and Polaris catalog metadata. All project-owned databases live in
+the Docker `postgres-lakehouse` container; no host PostgreSQL service is required.
 
 | Access Point | URL / Database |
 |--------------|----------------|
-| Connection (Docker) | `localhost:5433` |
+| Host connection (Docker) | `127.0.0.1:5433` (maps to container port `5432`) |
+| Docker network | `postgres-lakehouse:5432` |
 | Audit Database | `metadata` (schema: `audit`) |
 | Prefect Database | `prefect` (auto-managed) |
 | Polaris Metadata | `polaris_meta` |
 | User | `french_towns` |
 
-`docker/init-postgres.sh` creates the `prefect` and `polaris_meta` databases on
-first startup. Create `metadata` once using the command in [Setup](#setup), or
-create it manually as described below.
-
-> **PostgreSQL 15+:** The `french_towns` user needs `CREATE` privilege on the
-> `public` schema of the `prefect` database. If you get
-> `permission denied for schema public`, run:
-> ```bash
-> docker compose -f docker/docker-compose-postgres.yml --env-file .env \
->   exec postgres psql -U french_towns -d prefect -c \
->   "GRANT ALL ON SCHEMA public TO french_towns;"
-> ```
+`docker/init-postgres.sh` creates `metadata`, `prefect`, and `polaris_meta` on
+first startup of a fresh `docker_pgdata` volume. No manual `CREATE DATABASE` step
+is needed.
 
 #### Credentials
 
 Set in `.env`:
-
-```env
-PG_PASSWORD=your_secure_password
-POLARIS_DB_PASSWORD=your_secure_password
-```
-
-#### Manual Setup (without Docker)
-
-If you use a local PostgreSQL instance, create the databases and user manually:
-
-```bash
-# Create databases
-psql -U postgres -c "CREATE DATABASE metadata;"
-psql -U postgres -c "CREATE DATABASE prefect;"
-psql -U postgres -c "CREATE DATABASE polaris_meta;"
-
-# Create user (if not exists)
-psql -U postgres -c "CREATE USER french_towns WITH PASSWORD 'your_password';"
-
-# Grant database privileges
-psql -U postgres -c "GRANT ALL PRIVILEGES ON DATABASE metadata TO french_towns;"
-psql -U postgres -c "GRANT ALL PRIVILEGES ON DATABASE prefect TO french_towns;"
-psql -U postgres -c "GRANT ALL PRIVILEGES ON DATABASE polaris_meta TO french_towns;"
-
-# Grant schema permissions (PostgreSQL 15+)
-psql -U postgres -d prefect -c "GRANT ALL ON SCHEMA public TO french_towns;"
-psql -U postgres -d metadata -c "GRANT ALL ON SCHEMA public TO french_towns;"
-psql -U postgres -d polaris_meta -c "GRANT ALL ON SCHEMA public TO french_towns;"
-```
-
-Then set the connection URLs in `.env` (use the actual host/port of your instance):
 
 ```env
 PG_PASSWORD=your_password
@@ -351,9 +308,60 @@ PREFECT_API_DATABASE_CONNECTION_URL=postgresql+asyncpg://french_towns:your_passw
 #### Connecting
 
 ```bash
-# Docker PostgreSQL
 docker compose -f docker/docker-compose-postgres.yml --env-file .env \
-  exec postgres psql -U french_towns -d metadata `# or -d prefect / polaris_meta`
+  exec postgres psql -U french_towns -d metadata  # or -d prefect / polaris_meta
+```
+
+#### Backup and Restore
+
+All three databases share the single Docker PostgreSQL instance and
+`docker_pgdata` volume. Take logical backups of each database:
+
+```bash
+set -a; source .env; set +a
+BACKUP=/path/to/lakehouse_backups/$(date +%F)_postgres
+mkdir -p "$BACKUP"
+
+for db in metadata prefect polaris_meta; do
+  docker compose -f docker/docker-compose-postgres.yml --env-file .env \
+    exec -T postgres pg_dump --username french_towns --format=custom \
+    --no-owner --no-privileges --dbname "$db" > "$BACKUP/$db.dump"
+done
+sha256sum "$BACKUP"/*.dump > "$BACKUP/SHA256SUMS"
+```
+
+Verify backups by restoring them into temporary databases or a throwaway
+container before relying on them.
+
+To restore into a fresh PostgreSQL volume:
+
+```bash
+# Stop writers before replacing the volume (Prefect server and Polaris).
+docker compose -f docker/docker-compose-polaris.yml --env-file .env stop
+docker compose -f docker/docker-compose-postgres.yml --env-file .env down
+docker volume rm docker_pgdata   # destructive: only for a restore to fresh volume
+
+# Fresh init creates metadata, prefect, and polaris_meta.
+docker compose -f docker/docker-compose-postgres.yml --env-file .env up -d
+# Wait for the container to report healthy, then restore each database:
+for db in metadata prefect polaris_meta; do
+  docker compose -f docker/docker-compose-postgres.yml --env-file .env \
+    exec -T postgres pg_restore --username french_towns --dbname "$db" \
+    --no-owner --no-privileges --exit-on-error < "$BACKUP/$db.dump"
+done
+
+# Bring Polaris back up, then restart the Prefect server.
+docker compose -f docker/docker-compose-polaris.yml --env-file .env up -d
+```
+
+For a cold volume snapshot, stop the Prefect server, stop Polaris, and stop
+PostgreSQL before archiving the `docker_pgdata` volume:
+
+```bash
+docker compose -f docker/docker-compose-polaris.yml --env-file .env stop
+docker compose -f docker/docker-compose-postgres.yml --env-file .env stop
+docker run --rm -v docker_pgdata:/data:ro -v "$BACKUP":/backup alpine \
+  tar -cf /backup/pgdata.tar -C /data .
 ```
 
 #### Start / Stop
