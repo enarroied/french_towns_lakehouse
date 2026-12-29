@@ -790,10 +790,11 @@ or `data_sources/` rather than duplicating the source catalogue.
 
 `scripts/build_dbt_docs.sh` runs `dbt docs generate` and then `dbterd` (pinned
 version) against `dbt/target/manifest.json` to build
-`/docs/star-schema.html`. The page includes the relationship diagram, model
-cards, and relationship table, and is linked from the Technical Notes data-model
-page. Adding/updating dbt models, descriptions, or `relationships` tests updates
-it automatically on regeneration.
+`/docs/star-schema.html`. The page includes a standard Mermaid ER diagram with
+key/join columns, zoom/pan controls, and a focus selector for individual fact or
+bridge stars, plus model cards and a relationship table. It is linked from the
+Technical Notes data-model page. Adding/updating dbt models, descriptions, or
+`relationships` tests updates it automatically on regeneration.
 
 Render locally:
 

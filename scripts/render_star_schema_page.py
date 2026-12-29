@@ -1,8 +1,9 @@
 """Render a polished star-schema reference page from dbt + dbterd artifacts.
 
 The relationship extraction and model/column metadata come from ``dbterd`` JSON
-output generated from dbt's ``manifest.json``. This module only presents that
-data as a static HTML page published under ``/docs/star-schema.html``.
+output generated from dbt's ``manifest.json``. This module presents that data as
+a standard Mermaid ER diagram (key/join columns + focus views) with detail cards,
+published under ``/docs/star-schema.html``.
 """
 
 from __future__ import annotations
@@ -10,7 +11,6 @@ from __future__ import annotations
 import argparse
 import html
 import json
-import math
 import re
 from collections import Counter
 from collections import defaultdict
@@ -25,12 +25,16 @@ GROUP_DEFS = (
     ("other", "Other models", "other-models", "other"),
 )
 
-NODE_WIDTH = 220.0
-NODE_HEIGHT = 58.0
-COL_GAP = 26.0
-ROW_GAP = 22.0
-GROUP_GAP = 58.0
-MARGIN = 24.0
+TYPE_ALIASES = {
+    "character varying": "varchar",
+    "character": "char",
+    "double precision": "double",
+    "timestamp without time zone": "timestamp",
+    "timestamp with time zone": "timestamp",
+    "time without time zone": "time",
+    "time with time zone": "time",
+    "bit varying": "varbit",
+}
 
 
 def _safe_id(name: str) -> str:
@@ -65,6 +69,14 @@ def _cardinality_label(value: str | None) -> str:
     return {"n1": "many → one", "1n": "one → many", "11": "one → one"}.get(
         value or "", value or "—"
     )
+
+
+def _normalize_type(data_type: str | None) -> str:
+    raw = (data_type or "unknown").strip().lower()
+    base = raw.split("(", 1)[0].strip()
+    base = TYPE_ALIASES.get(base, base)
+    safe = re.sub(r"[^a-z0-9_]", "_", base.replace(" ", "_"))
+    return safe or "unknown"
 
 
 def _normalize(
@@ -105,265 +117,197 @@ def _normalize(
     return nodes, edges
 
 
-def _layout_nodes(
-    nodes: dict[str, dict[str, Any]], edges: list[dict[str, Any]]
-) -> tuple[dict[str, dict[str, Any]], float, float]:
-    incoming_counts = Counter(edge["to_id"] for edge in edges)
-    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for node in nodes.values():
-        grouped[node["group"]].append(node)
-
-    group_layouts: list[tuple[str, list[dict[str, Any]], int, float, float]] = []
-    inner_width = 0.0
-    for key, _label, _anchor, _ in GROUP_DEFS:
-        items = grouped.get(key)
-        if not items:
-            continue
-        if key == "dim":
-            items = sorted(
-                items,
-                key=lambda node: (incoming_counts.get(node["id"], 0), node["name"]),
-            )
-        else:
-            items = sorted(items, key=lambda node: node["name"])
-        columns = min(4, len(items))
-        rows = math.ceil(len(items) / columns)
-        width = columns * NODE_WIDTH + (columns - 1) * COL_GAP
-        height = rows * NODE_HEIGHT + (rows - 1) * ROW_GAP
-        group_layouts.append((key, items, columns, width, height))
-        inner_width = max(inner_width, width)
-
-    svg_width = inner_width + 2 * MARGIN
-    layout: dict[str, dict[str, Any]] = {}
-    y_cursor = MARGIN
-    for _key, items, columns, _width, height in group_layouts:
-        for index, node in enumerate(items):
-            row, column = divmod(index, columns)
-            row_count = min(columns, len(items) - row * columns)
-            row_width = row_count * NODE_WIDTH + (row_count - 1) * COL_GAP
-            row_start = MARGIN + (inner_width - row_width) / 2
-            x = row_start + column * (NODE_WIDTH + COL_GAP)
-            y = y_cursor + row * (NODE_HEIGHT + ROW_GAP)
-            layout[node["id"]] = {
-                **node,
-                "x": x,
-                "y": y,
-                "cx": x + NODE_WIDTH / 2,
-                "cy": y + NODE_HEIGHT / 2,
-                "right": x + NODE_WIDTH,
-                "bottom": y + NODE_HEIGHT,
-            }
-        y_cursor += height + GROUP_GAP
-    svg_height = y_cursor - GROUP_GAP + MARGIN
-    return layout, svg_width, svg_height
-
-
-def _assign_side_points(
-    groups: dict[tuple[str, str], list[tuple[int, float, str]]],
-    layout: dict[str, dict[str, Any]],
-    points: list[dict[str, tuple[float, float]]],
-) -> None:
-    for (node_id, side), entries in groups.items():
-        node = layout[node_id]
-        ordered = sorted(entries, key=lambda item: item[1])
-        count = len(ordered)
-        for index, (edge_index, _other, end_name) in enumerate(ordered, start=1):
-            fraction = index / (count + 1)
-            if side in ("top", "bottom"):
-                px = node["x"] + NODE_WIDTH * fraction
-                py = node["y"] if side == "top" else node["bottom"]
-            else:
-                px = node["right"] if side == "right" else node["x"]
-                py = node["y"] + NODE_HEIGHT * fraction
-            points[edge_index][end_name] = (px, py)
-
-
-def _bezier_point(
-    start: tuple[float, float],
-    control1: tuple[float, float],
-    control2: tuple[float, float],
-    end: tuple[float, float],
-    t: float,
-) -> tuple[float, float]:
-    one_minus_t = 1 - t
-    x = (
-        one_minus_t**3 * start[0]
-        + 3 * one_minus_t**2 * t * control1[0]
-        + 3 * one_minus_t * t**2 * control2[0]
-        + t**3 * end[0]
-    )
-    y = (
-        one_minus_t**3 * start[1]
-        + 3 * one_minus_t**2 * t * control1[1]
-        + 3 * one_minus_t * t**2 * control2[1]
-        + t**3 * end[1]
-    )
-    return x, y
-
-
-def _build_edge_paths(
-    layout: dict[str, dict[str, Any]], edges: list[dict[str, Any]]
-) -> list[dict[str, Any]]:
-    geometries: list[dict[str, Any]] = []
-    start_groups: dict[tuple[str, str], list[tuple[int, float, str]]] = defaultdict(
-        list
-    )
-    end_groups: dict[tuple[str, str], list[tuple[int, float, str]]] = defaultdict(list)
+def _key_columns(
+    nodes: dict[str, dict[str, Any]],
+    edges: list[dict[str, Any]],
+    manifest: dict[str, Any],
+) -> dict[str, list[dict[str, Any]]]:
+    """Select key/join columns shown in ER entity tables."""
+    join_columns: dict[str, set[str]] = defaultdict(set)
+    pk_columns: dict[str, set[str]] = defaultdict(set)
+    fk_columns: dict[str, set[str]] = defaultdict(set)
 
     for edge in edges:
-        child = layout.get(edge["from_id"])
-        parent = layout.get(edge["to_id"])
-        if not child or not parent:
-            continue
-        if parent["cy"] < child["cy"] - 3:
-            direction, start_side, end_side = "up", "top", "bottom"
-            start_other, end_other = parent["cx"], child["cx"]
-        elif parent["cy"] > child["cy"] + 3:
-            direction, start_side, end_side = "down", "bottom", "top"
-            start_other, end_other = parent["cx"], child["cx"]
-        elif parent["cx"] >= child["cx"]:
-            direction, start_side, end_side = "right", "right", "left"
-            start_other, end_other = parent["cy"], child["cy"]
-        else:
-            direction, start_side, end_side = "left", "left", "right"
-            start_other, end_other = parent["cy"], child["cy"]
-        edge_index = len(geometries)
-        geometries.append(
-            {
-                "edge": edge,
-                "direction": direction,
-                "child": child,
-                "parent": parent,
-            }
-        )
-        start_groups[(child["id"], start_side)].append(
-            (edge_index, start_other, "start")
-        )
-        end_groups[(parent["id"], end_side)].append((edge_index, end_other, "end"))
+        join_columns[edge["from_id"]].update(edge["from_columns"])
+        join_columns[edge["to_id"]].update(edge["to_columns"])
+        fk_columns[edge["from_id"]].update(edge["from_columns"])
 
-    points: list[dict[str, tuple[float, float]]] = [{} for _ in geometries]
-    _assign_side_points(start_groups, layout, points)
-    _assign_side_points(end_groups, layout, points)
+    for unique_id, node in nodes.items():
+        for column in node["columns"]:
+            name = str(column.get("name") or "")
+            if not name:
+                continue
+            if column.get("is_primary_key"):
+                pk_columns[unique_id].add(name)
+            if column.get("is_foreign_key"):
+                fk_columns[unique_id].add(name)
+        manifest_node = manifest.get("nodes", {}).get(unique_id, {})
+        primary_key = manifest_node.get("primary_key") or []
+        if isinstance(primary_key, str):
+            primary_key = [primary_key]
+        pk_columns[unique_id].update(str(name) for name in primary_key)
 
-    result: list[dict[str, Any]] = []
-    for index, geometry in enumerate(geometries):
-        edge = geometry["edge"]
-        direction = geometry["direction"]
-        start = points[index]["start"]
-        end = points[index]["end"]
-        if direction in ("up", "down"):
-            delta = abs(end[1] - start[1])
-            bend = max(28.0, delta * 0.42)
-            sign = -1 if direction == "up" else 1
-            control1 = (start[0], start[1] + sign * bend)
-            control2 = (end[0], end[1] - sign * bend)
-        else:
-            delta = abs(end[0] - start[0])
-            bend = max(24.0, delta * 0.42)
-            sign = 1 if direction == "right" else -1
-            control1 = (start[0] + sign * bend, start[1])
-            control2 = (end[0] - sign * bend, end[1])
-        path = (
-            f"M {start[0]:.1f} {start[1]:.1f} "
-            f"C {control1[0]:.1f} {control1[1]:.1f} "
-            f"{control2[0]:.1f} {control2[1]:.1f} "
-            f"{end[0]:.1f} {end[1]:.1f}"
+    selected: dict[str, list[dict[str, Any]]] = {}
+    for unique_id, node in nodes.items():
+        key_names = (
+            pk_columns[unique_id] | fk_columns[unique_id] | join_columns[unique_id]
         )
-        mid_x, mid_y = _bezier_point(start, control1, control2, end, 0.5)
-        result.append(
-            {
-                "edge": edge,
-                "path": path,
-                "label_x": mid_x,
-                "label_y": mid_y,
-            }
-        )
-    return result
+        columns: list[dict[str, Any]] = []
+        for column in node["columns"]:
+            name = str(column.get("name") or "")
+            if not name or name == "unknown":
+                continue
+            if name not in key_names:
+                continue
+            columns.append(
+                {
+                    "name": name,
+                    "type": _normalize_type(str(column.get("data_type") or "")),
+                    "pk": name in pk_columns[unique_id],
+                    "fk": name in fk_columns[unique_id],
+                }
+            )
+        selected[unique_id] = columns
+    return selected
 
 
-def _render_svg_diagram(
-    nodes: dict[str, dict[str, Any]], edges: list[dict[str, Any]]
+def _relationship_syntax(edge: dict[str, Any]) -> str:
+    parent = _safe_id(edge["to_name"])
+    child = _safe_id(edge["from_name"])
+    cardinality = edge.get("cardinality") or "n1"
+    connector = "||--o{" if cardinality == "n1" else "||--||"
+    label = edge["label"].replace('"', "'")
+    return f'  {parent} {connector} {child} : "{label}"'
+
+
+def _build_er_syntax(
+    model_ids: set[str],
+    nodes: dict[str, dict[str, Any]],
+    edges: list[dict[str, Any]],
+    key_columns: dict[str, list[dict[str, Any]]],
 ) -> str:
-    if not nodes:
-        return '<p class="empty-note">No dbt models found in the manifest.</p>'
-    layout, svg_width, svg_height = _layout_nodes(nodes, edges)
-    edge_paths = _build_edge_paths(layout, edges)
-
-    parts: list[str] = [
-        f'<svg class="schema-svg" viewBox="0 0 {svg_width:.0f} {svg_height:.0f}" '
-        'role="img" aria-label="Star schema entity relationship diagram">',
-        "<defs>",
-        '<marker id="schema-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" '
-        'markerWidth="7" markerHeight="7" orient="auto-start-reverse">',
-        '<path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"></path>',
-        "</marker>",
-        "</defs>",
-        '<g class="schema-edges">',
-    ]
-    for item in edge_paths:
-        edge = item["edge"]
-        tooltip = f"{edge['from_name']}.{edge['label']} ({edge['to_name']})"
-        parts.append(
-            f'<path class="schema-edge" d="{item["path"]}" '
-            f'data-from="{html.escape(edge["from_name"], quote=True)}" '
-            f'data-to="{html.escape(edge["to_name"], quote=True)}" '
-            f'marker-end="url(#schema-arrow)">'
-            f"<title>{html.escape(tooltip)}</title></path>"
-        )
-    parts.append("</g>")
-
-    parts.append('<g class="schema-nodes">')
-    ordered_nodes = sorted(
-        layout.values(), key=lambda node: (node["cy"], node["cx"], node["name"])
+    ordered_groups = {key: index for index, (key, *_rest) in enumerate(GROUP_DEFS)}
+    selected_nodes = sorted(
+        (nodes[model_id] for model_id in model_ids if model_id in nodes),
+        key=lambda node: (ordered_groups.get(node["group"], 99), node["name"]),
     )
-    for node in ordered_nodes:
-        count = len(node["columns"])
-        count_label = "1 column" if count == 1 else f"{count} columns"
-        tooltip = node["description"] or node["name"]
-        parts.append(
-            f'<a class="schema-node {node["group"]}" '
-            f'href="#{html.escape(node["anchor"], quote=True)}" '
-            f'data-model="{html.escape(node["name"], quote=True)}">'
-            f"<title>{html.escape(tooltip)}</title>"
-            f'<rect class="node-rect" x="{node["x"]:.1f}" y="{node["y"]:.1f}" '
-            f'width="{NODE_WIDTH:.0f}" height="{NODE_HEIGHT:.0f}" rx="12"></rect>'
-            f'<text class="node-name" x="{node["cx"]:.1f}" y="{node["y"] + 25:.1f}" '
-            f'text-anchor="middle">{html.escape(node["name"])}</text>'
-            f'<text class="node-meta" x="{node["cx"]:.1f}" y="{node["y"] + 43:.1f}" '
-            f'text-anchor="middle">{count_label}</text>'
-            "</a>"
-        )
-    parts.append("</g>")
-
-    parts.append('<g class="schema-edge-labels">')
-    for item in edge_paths:
-        edge = item["edge"]
-        label = f"{edge['from_name']}.{edge['label']}"
-        parts.append(
-            f'<text class="schema-edge-label" '
-            f'data-from="{html.escape(edge["from_name"], quote=True)}" '
-            f'data-to="{html.escape(edge["to_name"], quote=True)}" '
-            f'x="{item["label_x"]:.1f}" y="{item["label_y"]:.1f}" '
-            f'text-anchor="middle">{html.escape(label)}</text>'
-        )
-    parts.append("</g>")
-    parts.append("</svg>")
-    return "".join(parts)
-
-
-def _render_legend(nodes: dict[str, dict[str, Any]]) -> str:
-    counts = Counter(node["group"] for node in nodes.values())
-    items = []
-    for key, label, _anchor, _ in GROUP_DEFS:
-        count = counts.get(key, 0)
-        if not count:
+    lines = ["erDiagram"]
+    for node in selected_nodes:
+        entity = _safe_id(node["name"])
+        columns = key_columns.get(node["id"], [])
+        if not columns:
+            lines.append(f"  {entity} {{")
+            lines.append("  }")
             continue
-        items.append(
-            f'<span class="legend-item">'
-            f'<span class="legend-dot {key}"></span>'
-            f"{html.escape(label)} ({count})</span>"
+        lines.append(f"  {entity} {{")
+        for column in columns:
+            keys = []
+            if column["pk"]:
+                keys.append("PK")
+            if column["fk"]:
+                keys.append("FK")
+            suffix = f" {', '.join(keys)}" if keys else ""
+            lines.append(f"    {column['type']} {_safe_id(column['name'])}{suffix}")
+        lines.append("  }")
+    selected_edges = [
+        edge
+        for edge in edges
+        if edge["from_id"] in model_ids and edge["to_id"] in model_ids
+    ]
+    for edge in selected_edges:
+        lines.append(_relationship_syntax(edge))
+    return "\n".join(lines)
+
+
+def _build_er_views(
+    nodes: dict[str, dict[str, Any]],
+    edges: list[dict[str, Any]],
+    manifest: dict[str, Any],
+) -> tuple[dict[str, dict[str, Any]], dict[str, list[dict[str, Any]]]]:
+    key_columns = _key_columns(nodes, edges, manifest)
+    all_ids = set(nodes)
+    views: dict[str, dict[str, Any]] = {
+        "all": {
+            "label": "All models",
+            "group": "all",
+            "models": len(all_ids),
+            "relationships": len(edges),
+            "syntax": _build_er_syntax(all_ids, nodes, edges, key_columns),
+        }
+    }
+
+    focus_candidates = sorted(
+        (node for node in nodes.values() if node["group"] in {"fact", "bridge"}),
+        key=lambda node: (node["group"] != "fact", node["name"]),
+    )
+    for node in focus_candidates:
+        neighbor_ids = {node["id"]}
+        for edge in edges:
+            if edge["from_id"] == node["id"]:
+                neighbor_ids.add(edge["to_id"])
+            elif edge["to_id"] == node["id"]:
+                neighbor_ids.add(edge["from_id"])
+        subset_edges = [
+            edge
+            for edge in edges
+            if edge["from_id"] in neighbor_ids and edge["to_id"] in neighbor_ids
+        ]
+        linked = len(neighbor_ids) - 1
+        linked_label = (
+            f"{linked} linked model" if linked == 1 else f"{linked} linked models"
         )
-    return "".join(items)
+        views[node["name"]] = {
+            "label": f"{node['name']} · {linked_label}",
+            "group": node["group"],
+            "models": len(neighbor_ids),
+            "relationships": len(subset_edges),
+            "syntax": _build_er_syntax(neighbor_ids, nodes, subset_edges, key_columns),
+        }
+    return views, key_columns
+
+
+def _default_er_view(views: dict[str, dict[str, Any]]) -> str:
+    candidates = [(key, view) for key, view in views.items() if key != "all"]
+    if not candidates:
+        return "all"
+    key, _view = max(
+        candidates,
+        key=lambda item: (
+            item[1]["relationships"],
+            item[1]["models"],
+            item[1]["group"] == "fact",
+            item[0],
+        ),
+    )
+    return key
+
+
+def _render_focus_select(views: dict[str, dict[str, Any]], default_key: str) -> str:
+    selected_all = " selected" if default_key == "all" else ""
+    options = [
+        f'<option value="all"{selected_all}>All models (overview)</option>',
+    ]
+    facts = [(key, view) for key, view in views.items() if view["group"] == "fact"]
+    bridges = [(key, view) for key, view in views.items() if view["group"] == "bridge"]
+    if facts:
+        options.append('<optgroup label="Fact stars">')
+        for key, view in facts:
+            selected = " selected" if key == default_key else ""
+            options.append(
+                f'<option value="{html.escape(key, quote=True)}"{selected}>'
+                f"{html.escape(view['label'])}</option>"
+            )
+        options.append("</optgroup>")
+    if bridges:
+        options.append('<optgroup label="Bridge stars">')
+        for key, view in bridges:
+            selected = " selected" if key == default_key else ""
+            options.append(
+                f'<option value="{html.escape(key, quote=True)}"{selected}>'
+                f"{html.escape(view['label'])}</option>"
+            )
+        options.append("</optgroup>")
+    return "".join(options)
 
 
 def _render_relationship_chips(
@@ -626,51 +570,51 @@ main { padding: 1.5rem 1rem 4rem; }
   padding: 1.25rem;
   margin-top: 1.5rem;
 }
-.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.85rem; }
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.85rem; }
 .section-head h2 { margin: 0; font-size: 1.28rem; }
 .hint { color: var(--muted); font-size: 0.84rem; }
-.diagram-legend { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-bottom: 0.75rem; color: var(--muted); font-size: 0.82rem; }
-.legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
-.legend-dot { width: 0.7rem; height: 0.7rem; border-radius: 3px; display: inline-block; border: 1px solid; }
-.legend-dot.dim { background: #e8f1ff; border-color: #2563eb; }
-.legend-dot.fact { background: #fff3e6; border-color: #ea580c; }
-.legend-dot.bridge { background: #f3e8ff; border-color: #7c3aed; }
-.legend-dot.other { background: #f1f5f9; border-color: #64748b; }
-.diagram-scroll { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff; padding: 0.75rem; }
-.schema-svg { display: block; width: 100%; height: auto; min-width: 780px; }
-.schema-edge {
-  fill: none;
-  stroke: #64748b;
-  stroke-width: 1.5;
-  opacity: 0.62;
-  transition: opacity 120ms ease, stroke 120ms ease, stroke-width 120ms ease;
+.focus-control { display: flex; align-items: center; gap: 0.45rem; color: var(--muted); font-size: 0.8rem; font-weight: 650; }
+select#erd-focus {
+  padding: 0.42rem 0.55rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.82rem;
+  max-width: 280px;
 }
-.schema-edge.is-active { stroke: #2563eb; stroke-width: 2.5; opacity: 1; }
-.schema-edge.is-dimmed { opacity: 0.1; }
-.schema-node { cursor: pointer; outline: none; }
-.schema-node .node-rect { stroke-width: 1.6; transition: stroke-width 120ms ease; }
-.schema-node.dim .node-rect { fill: #e8f1ff; stroke: #2563eb; }
-.schema-node.fact .node-rect { fill: #fff3e6; stroke: #ea580c; }
-.schema-node.bridge .node-rect { fill: #f3e8ff; stroke: #7c3aed; }
-.schema-node.other .node-rect { fill: #f1f5f9; stroke: #64748b; }
-.schema-node:hover .node-rect, .schema-node:focus .node-rect, .schema-node.is-active .node-rect { stroke-width: 2.8; }
-.schema-node.is-dimmed { opacity: 0.28; transition: opacity 120ms ease; }
-.node-name { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; font-size: 11.5px; font-weight: 700; fill: #0f172a; }
-.node-meta { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 10px; fill: #475569; }
-.schema-edge-label {
-  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
-  font-size: 10.5px;
-  font-weight: 650;
-  fill: #0f172a;
-  paint-order: stroke;
-  stroke: #ffffff;
-  stroke-width: 4px;
-  stroke-linejoin: round;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms ease;
+.diagram-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+.diagram-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.diagram-pill { font-size: 0.76rem; font-weight: 700; background: var(--surface-soft); border: 1px solid var(--border); padding: 0.22rem 0.55rem; border-radius: 999px; }
+.diagram-count { color: var(--muted); font-size: 0.8rem; }
+.zoom-controls { display: flex; align-items: center; gap: 0.3rem; }
+.zoom-controls button {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 0.35rem 0.55rem;
+  cursor: pointer;
+  font-size: 0.8rem;
 }
-.schema-edge-label.is-active { opacity: 1; }
+.zoom-controls button:hover { border-color: var(--accent); }
+#zoom-level { min-width: 3.2rem; text-align: center; color: var(--muted); font-size: 0.78rem; }
+.diagram-scroll {
+  overflow: auto;
+  max-height: 700px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 1rem;
+  cursor: grab;
+}
+.diagram-scroll.dragging { cursor: grabbing; user-select: none; }
+.erd-diagram { display: inline-block; min-width: 100%; text-align: center; }
+.erd-diagram svg { display: block; margin: 0 auto; max-width: none !important; }
+.diagram-error { color: #b45309; background: #fffbeb; border: 1px solid #fde68a; padding: 0.75rem; border-radius: 10px; margin: 0.75rem 0 0; }
+.diagram-note { color: var(--muted); font-size: 0.78rem; margin: 0.6rem 0 0; }
+.diagram-panel:fullscreen { display: flex; flex-direction: column; background: var(--surface); padding: 1rem 1.25rem; }
+.diagram-panel:fullscreen .diagram-scroll { flex: 1; max-height: none; }
 .models-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 1.75rem 0 0.5rem; }
 .models-toolbar h2 { margin: 0 auto 0 0; font-size: 1.35rem; }
 input#model-search {
@@ -752,8 +696,9 @@ tbody tr:last-child td { border-bottom: none; }
   .stats-grid { margin-top: -1.5rem; }
 }
 @media print {
-  .hero-links, .models-toolbar input, .models-toolbar button { display: none; }
+  .hero-links, .models-toolbar input, .models-toolbar button, .zoom-controls, .focus-control { display: none; }
   .panel, .model-card, .stat-card { box-shadow: none; }
+  .diagram-scroll { max-height: none; }
 }
 """
 
@@ -807,66 +752,198 @@ def _page_js() -> str:
     });
   }
 
-  var svg = document.querySelector(".schema-svg");
-  if (svg) {
-    var nodes = Array.prototype.slice.call(svg.querySelectorAll(".schema-node"));
-    var edges = Array.prototype.slice.call(svg.querySelectorAll(".schema-edge"));
-    var labels = Array.prototype.slice.call(svg.querySelectorAll(".schema-edge-label"));
+  var views = typeof ER_VIEWS !== "undefined" ? ER_VIEWS : {};
+  var focusSelect = document.getElementById("erd-focus");
+  var diagramEl = document.getElementById("erd-diagram");
+  var viewport = document.getElementById("erd-viewport");
+  var panel = document.getElementById("erd-panel");
+  var errorEl = document.getElementById("erd-error");
+  var zoomLabel = document.getElementById("zoom-level");
+  var viewLabel = document.getElementById("erd-view-label");
+  var viewCount = document.getElementById("erd-view-count");
+  var zoom = 1;
+  var renderSeq = 0;
+  var renderToken = 0;
 
-    function clearActive() {
-      svg.classList.remove("has-active");
-      nodes.forEach(function (node) {
-        node.classList.remove("is-active", "is-dimmed");
-      });
-      edges.forEach(function (edge) {
-        edge.classList.remove("is-active", "is-dimmed");
-      });
-      labels.forEach(function (label) {
-        label.classList.remove("is-active");
-      });
+  function getSvg() {
+    return diagramEl ? diagramEl.querySelector("svg") : null;
+  }
+
+  function updateMeta(view) {
+    if (viewLabel) { viewLabel.textContent = view.label; }
+    if (viewCount) {
+      var modelLabel = view.models === 1 ? "model" : "models";
+      var relLabel = view.relationships === 1 ? "relationship" : "relationships";
+      viewCount.textContent = view.models + " " + modelLabel + " · " +
+        view.relationships + " " + relLabel;
     }
+  }
 
-    function activate(model) {
-      var neighbors = {};
-      neighbors[model] = true;
-      edges.forEach(function (edge) {
-        if (edge.dataset.from === model || edge.dataset.to === model) {
-          neighbors[edge.dataset.from] = true;
-          neighbors[edge.dataset.to] = true;
-        }
-      });
-      svg.classList.add("has-active");
-      nodes.forEach(function (node) {
-        node.classList.toggle("is-active", node.dataset.model === model);
-        node.classList.toggle("is-dimmed", !neighbors[node.dataset.model]);
-      });
-      edges.forEach(function (edge) {
-        var connected = edge.dataset.from === model || edge.dataset.to === model;
-        edge.classList.toggle("is-active", connected);
-        edge.classList.toggle("is-dimmed", !connected);
-      });
-      labels.forEach(function (label) {
-        var connected = label.dataset.from === model || label.dataset.to === model;
-        label.classList.toggle("is-active", connected);
-      });
+  function applyZoom() {
+    var svg = getSvg();
+    if (!svg) { return; }
+    var box = svg.viewBox && svg.viewBox.baseVal;
+    var width = box && box.width ? box.width : svg.getBoundingClientRect().width;
+    var height = box && box.height ? box.height : svg.getBoundingClientRect().height;
+    if (!width || !height) { return; }
+    svg.style.width = Math.max(220, width * zoom) + "px";
+    svg.style.height = Math.max(120, height * zoom) + "px";
+    svg.style.maxWidth = "none";
+    if (zoomLabel) { zoomLabel.textContent = Math.round(zoom * 100) + "%"; }
+  }
+
+  function setZoom(next) {
+    zoom = Math.min(3, Math.max(0.25, next));
+    applyZoom();
+  }
+
+  function fitZoom() {
+    var svg = getSvg();
+    if (!svg || !viewport) { return; }
+    var box = svg.viewBox && svg.viewBox.baseVal;
+    var width = box && box.width ? box.width : svg.getBoundingClientRect().width;
+    var available = Math.max(280, viewport.clientWidth - 32);
+    if (width > 0) {
+      zoom = Math.min(1.15, Math.max(0.25, available / width));
+    } else {
+      zoom = 1;
     }
+    applyZoom();
+    viewport.scrollLeft = 0;
+    viewport.scrollTop = 0;
+  }
 
-    nodes.forEach(function (node) {
-      var model = node.dataset.model;
-      node.addEventListener("mouseenter", function () { activate(model); });
-      node.addEventListener("mouseleave", clearActive);
-      node.addEventListener("focus", function () { activate(model); });
-      node.addEventListener("blur", clearActive);
-      node.addEventListener("click", function () {
-        var href = node.getAttribute("href") || "";
-        var target = href ? document.querySelector(href) : null;
-        if (target) {
-          var details = target.querySelector("details");
-          if (details) { details.open = true; }
-        }
-      });
+  function showDiagramError(message) {
+    if (errorEl) {
+      errorEl.textContent = message;
+      errorEl.hidden = false;
+    }
+  }
+
+  function updateHash(key) {
+    try {
+      var defaultView = typeof DEFAULT_ER_VIEW !== "undefined" ? DEFAULT_ER_VIEW : "all";
+      var hash = key === defaultView ? "" : "#focus=" + encodeURIComponent(key);
+      window.history.replaceState(null, "", window.location.pathname + window.location.search + hash);
+    } catch (_err) {
+      /* Ignore history restrictions (e.g. file:// preview). */
+    }
+  }
+
+  async function renderView(key) {
+    if (!views[key]) { key = "all"; }
+    var view = views[key];
+    if (focusSelect) { focusSelect.value = key; }
+    updateHash(key);
+    updateMeta(view);
+    if (!diagramEl) { return; }
+    if (!window.mermaid) {
+      showDiagramError("The Mermaid renderer could not be loaded. The model cards and relationship table below contain the same information.");
+      return;
+    }
+    var token = ++renderToken;
+    try {
+      var result = await window.mermaid.render("erd-svg-" + (++renderSeq), view.syntax);
+      if (token !== renderToken) { return; }
+      diagramEl.innerHTML = typeof result === "string" ? result : result.svg;
+      if (errorEl) { errorEl.hidden = true; }
+      var svg = getSvg();
+      if (svg) {
+        svg.removeAttribute("height");
+        svg.style.maxWidth = "none";
+      }
+      fitZoom();
+    } catch (err) {
+      if (token === renderToken) {
+        showDiagramError("Unable to render this ER view: " + (err && err.message ? err.message : "unknown error"));
+      }
+    }
+  }
+
+  if (window.mermaid) {
+    window.mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: "loose",
+      theme: "base",
+      themeVariables: {
+        fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+        primaryColor: "#eff6ff",
+        primaryBorderColor: "#2563eb",
+        primaryTextColor: "#0f172a",
+        lineColor: "#64748b",
+        secondaryColor: "#fff7ed",
+        tertiaryColor: "#f8fafc"
+      },
+      er: { useMaxWidth: false }
     });
   }
+
+  if (focusSelect) {
+    focusSelect.addEventListener("change", function () {
+      renderView(focusSelect.value);
+    });
+  }
+
+  var zoomIn = document.getElementById("zoom-in");
+  var zoomOut = document.getElementById("zoom-out");
+  var zoomFit = document.getElementById("zoom-fit");
+  var fullscreenBtn = document.getElementById("fullscreen");
+  if (zoomIn) { zoomIn.addEventListener("click", function () { setZoom(zoom + 0.15); }); }
+  if (zoomOut) { zoomOut.addEventListener("click", function () { setZoom(zoom - 0.15); }); }
+  if (zoomFit) { zoomFit.addEventListener("click", fitZoom); }
+  if (fullscreenBtn && panel) {
+    fullscreenBtn.addEventListener("click", function () {
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+      } else if (panel.requestFullscreen) {
+        panel.requestFullscreen();
+      }
+    });
+    document.addEventListener("fullscreenchange", function () {
+      fullscreenBtn.textContent = document.fullscreenElement ? "Exit fullscreen" : "Fullscreen";
+      window.setTimeout(fitZoom, 100);
+    });
+  }
+
+  if (viewport) {
+    var dragging = false;
+    var dragStartX = 0;
+    var dragStartY = 0;
+    var dragScrollLeft = 0;
+    var dragScrollTop = 0;
+    viewport.addEventListener("pointerdown", function (event) {
+      if (event.button !== 0) { return; }
+      dragging = true;
+      viewport.classList.add("dragging");
+      dragStartX = event.clientX;
+      dragStartY = event.clientY;
+      dragScrollLeft = viewport.scrollLeft;
+      dragScrollTop = viewport.scrollTop;
+      try { viewport.setPointerCapture(event.pointerId); } catch (_err) {}
+    });
+    viewport.addEventListener("pointermove", function (event) {
+      if (!dragging) { return; }
+      viewport.scrollLeft = dragScrollLeft - (event.clientX - dragStartX);
+      viewport.scrollTop = dragScrollTop - (event.clientY - dragStartY);
+    });
+    var endDrag = function (event) {
+      if (!dragging) { return; }
+      dragging = false;
+      viewport.classList.remove("dragging");
+      try { viewport.releasePointerCapture(event.pointerId); } catch (_err) {}
+    };
+    viewport.addEventListener("pointerup", endDrag);
+    viewport.addEventListener("pointercancel", endDrag);
+  }
+
+  var defaultView = typeof DEFAULT_ER_VIEW !== "undefined" ? DEFAULT_ER_VIEW : "all";
+  var initialView = views[defaultView] ? defaultView : "all";
+  if (window.location.hash.indexOf("#focus=") === 0) {
+    var requested = decodeURIComponent(window.location.hash.slice("#focus=".length));
+    if (views[requested]) { initialView = requested; }
+  }
+  if (focusSelect) { focusSelect.value = initialView; }
+  if (diagramEl) { renderView(initialView); }
 
   updateCount();
 })();
@@ -880,7 +957,10 @@ def build_page(
 ) -> str:
     """Build the complete standalone HTML page from dbterd and manifest data."""
     nodes, edges = _normalize(erd, manifest)
-    diagram_html = _render_svg_diagram(nodes, edges)
+    views, _key_columns = _build_er_views(nodes, edges, manifest)
+    views_json = json.dumps(views).replace("</", "<\\/")
+    default_view = _default_er_view(views)
+    default_view_json = json.dumps(default_view).replace("</", "<\\/")
     manifest_generated = str(manifest.get("metadata", {}).get("generated_at", ""))
     version_note = (
         f"dbterd {html.escape(dbterd_version)}"
@@ -923,15 +1003,34 @@ def build_page(
     <section class="stats-grid" aria-label="Model summary">
       {_render_stats(nodes, edges)}
     </section>
-    <section class="panel diagram-panel" aria-label="Star schema diagram">
+    <section class="panel diagram-panel" id="erd-panel" aria-label="Star schema diagram">
       <div class="section-head">
-        <h2>Entity relationships</h2>
-        <span class="hint">Hover or focus a model to highlight its relationships and join columns. Click to jump to its details.</span>
+        <div>
+          <h2>Entity-relationship diagram</h2>
+          <span class="hint">Key and join columns only; full columns are in the model cards below.</span>
+        </div>
+        <label class="focus-control" for="erd-focus">Focus
+          <select id="erd-focus">{_render_focus_select(views, default_view)}</select>
+        </label>
       </div>
-      <div class="diagram-legend">{_render_legend(nodes)}</div>
-      <div class="diagram-scroll">
-        {diagram_html}
+      <div class="diagram-toolbar">
+        <div class="diagram-meta">
+          <span class="diagram-pill" id="erd-view-label">{html.escape(views[default_view]["label"])}</span>
+          <span class="diagram-count" id="erd-view-count">{views[default_view]["models"]} models · {views[default_view]["relationships"]} relationships</span>
+        </div>
+        <div class="zoom-controls" role="group" aria-label="Diagram zoom controls">
+          <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+          <span id="zoom-level" aria-live="polite">100%</span>
+          <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" id="zoom-fit">Fit</button>
+          <button type="button" id="fullscreen">Fullscreen</button>
+        </div>
       </div>
+      <div class="diagram-scroll" id="erd-viewport">
+        <div class="erd-diagram" id="erd-diagram"></div>
+      </div>
+      <p class="diagram-error" id="erd-error" hidden></p>
+      <p class="diagram-note">Standard crow's-foot ER view rendered from dbt relationship tests. Opens on the most connected fact star; choose <strong>All models</strong> for the full overview or another star, drag to pan, and use the zoom controls. Add a <code>relationships</code> test to add a new edge automatically.</p>
     </section>
     <div class="models-toolbar">
       <h2>Models</h2>
@@ -950,6 +1049,8 @@ def build_page(
     </section>
     <p class="page-footer">Generated by <code>scripts/render_star_schema_page.py</code>.{footer_detail}</p>
   </main>
+  <script src="./mermaid.min.js"></script>
+  <script>const ER_VIEWS = {views_json}; const DEFAULT_ER_VIEW = {default_view_json};</script>
   <script>{_page_js()}</script>
 </body>
 </html>

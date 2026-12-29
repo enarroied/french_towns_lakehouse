@@ -12,6 +12,7 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 DBT_DIR="$PROJECT_ROOT/dbt"
 DOCS_DIR="$PROJECT_ROOT/blog/_site/docs"
 DBTERD_VERSION="${DBTERD_VERSION:-1.38.1}"
+MERMAID_VERSION="${MERMAID_VERSION:-11.12.0}"
 
 if [ -x "$PROJECT_ROOT/.venv/bin/dbt" ]; then
   DBT="$PROJECT_ROOT/.venv/bin/dbt"
@@ -30,6 +31,11 @@ fi
 rm -rf "$DOCS_DIR"
 mkdir -p "$DOCS_DIR"
 cp -a "$DBT_DIR/target/." "$DOCS_DIR/"
+
+# Bundle the ER renderer alongside the generated page so it works offline.
+curl -fsSL --retry 2 --retry-delay 1 \
+  "https://cdn.jsdelivr.net/npm/mermaid@${MERMAID_VERSION}/dist/mermaid.min.js" \
+  -o "$DOCS_DIR/mermaid.min.js"
 
 # Build the ERD payload from dbt artifacts, then render the styled page.
 uv tool run --from "dbterd==${DBTERD_VERSION}" dbterd run \

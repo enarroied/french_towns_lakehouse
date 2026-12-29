@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 from scripts.render_star_schema_page import build_page
 from scripts.render_star_schema_page import main
@@ -19,9 +20,16 @@ def _sample_erd() -> dict:
                         "name": "id",
                         "data_type": "char(5)",
                         "description": "INSEE code",
-                        "is_primary_key": True,
+                        "is_primary_key": False,
                         "is_foreign_key": False,
-                    }
+                    },
+                    {
+                        "name": "name",
+                        "data_type": "varchar",
+                        "description": "Commune name",
+                        "is_primary_key": False,
+                        "is_foreign_key": False,
+                    },
                 ],
             },
             {
@@ -40,6 +48,13 @@ def _sample_erd() -> dict:
                         "name": "year",
                         "data_type": "integer",
                         "description": "Census year",
+                        "is_primary_key": False,
+                        "is_foreign_key": False,
+                    },
+                    {
+                        "name": "population",
+                        "data_type": "integer",
+                        "description": "Population count",
                         "is_primary_key": False,
                         "is_foreign_key": False,
                     },
@@ -70,34 +85,69 @@ def _sample_manifest() -> dict:
         "metadata": {"generated_at": "2026-12-29T10:00:00Z"},
         "nodes": {
             "model.project.dim_communes": {
-                "original_file_path": "models/validated/dim/dim_communes.sql"
+                "original_file_path": "models/validated/dim/dim_communes.sql",
+                "primary_key": ["id"],
             },
             "model.project.fact_population": {
-                "original_file_path": "models/validated/fact/fact_population.sql"
+                "original_file_path": "models/validated/fact/fact_population.sql",
+                "primary_key": ["id", "year"],
             },
             "model.project.dim_labels": {
-                "original_file_path": "models/validated/dim/dim_labels.sql"
+                "original_file_path": "models/validated/dim/dim_labels.sql",
+                "primary_key": [],
             },
         },
     }
 
 
-def test_build_page_renders_models_groups_and_relationships() -> None:
+def _extract_views(page: str) -> dict:
+    match = re.search(
+        r"<script>const ER_VIEWS = (.*?); const DEFAULT_ER_VIEW", page, re.S
+    )
+    assert match is not None
+    return json.loads(match.group(1))
+
+
+def test_build_page_renders_standard_er_and_cards() -> None:
     page = build_page(_sample_erd(), _sample_manifest(), "1.38.1")
 
     assert "Star schema" in page
-    assert 'class="schema-svg"' in page
+    assert "erDiagram" in page
+    assert "dim_communes {" in page
+    assert "char id PK" in page
+    assert "char id PK, FK" in page
+    assert "integer year PK" in page
+    assert "dim_communes ||--o{ fact_population" in page
+    assert 'id="erd-focus"' in page
+    assert 'value="fact_population"' in page
+    assert 'src="./mermaid.min.js"' in page
+    assert "cdn.jsdelivr.net" not in page
     assert 'id="model-dim_communes"' in page
     assert 'id="model-fact_population"' in page
     assert 'data-group="dim"' in page
     assert 'data-group="fact"' in page
-    assert 'class="schema-edge"' in page
-    assert 'data-from="fact_population" data-to="dim_communes"' in page
-    assert "id → id" in page
-    assert "./index.html#!/model/model.project.dim_communes" in page
     assert "many → one" in page
     assert "No documented columns yet." in page
     assert "dbterd 1.38.1" in page
+
+
+def test_er_views_show_key_columns_and_focus_subset() -> None:
+    page = build_page(_sample_erd(), _sample_manifest())
+    views = _extract_views(page)
+
+    assert set(views) == {"all", "fact_population"}
+    all_syntax = views["all"]["syntax"]
+    assert "integer population" not in all_syntax
+    assert "varchar name" not in all_syntax
+    assert "char id PK" in all_syntax
+
+    focus = views["fact_population"]
+    assert focus["models"] == 2
+    assert focus["relationships"] == 1
+    assert "dim_communes" in focus["syntax"]
+    assert "fact_population" in focus["syntax"]
+    assert "dim_labels" not in focus["syntax"]
+    assert "char id PK, FK" in focus["syntax"]
 
 
 def test_build_page_escapes_untrusted_text() -> None:
