@@ -1,13 +1,13 @@
-from flows.shared import log
-from flows_staging.staging.staging_cog_ensemble import staging_cog_ensemble
-from flows_staging.staging.staging_current_labels import staging_current_labels
-from flows_staging.staging.staging_french_communes import staging_french_communes
-from flows_staging.staging.staging_historical_population import (
+from flows_bronze.shared.logging import log
+from flows_bronze.staging.staging_cog_ensemble import staging_cog_ensemble
+from flows_bronze.staging.staging_current_labels import staging_current_labels
+from flows_bronze.staging.staging_french_communes import staging_french_communes
+from flows_bronze.staging.staging_historical_population import (
     staging_historical_population,
 )
-from flows_staging.staging.staging_salaries import staging_salaries
-from flows_staging.staging.staging_unemployment import staging_unemployment
-from flows_staging.staging.staging_zip_codes import staging_zip_codes
+from flows_bronze.staging.staging_salaries import staging_salaries
+from flows_bronze.staging.staging_unemployment import staging_unemployment
+from flows_bronze.staging.staging_zip_codes import staging_zip_codes
 from prefect import flow
 
 

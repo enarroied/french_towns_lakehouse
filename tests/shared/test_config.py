@@ -1,9 +1,9 @@
-"""Tests for flows_staging.shared.config module."""
+"""Tests for flows_bronze.shared.config module."""
 
-from flows_staging.shared.config import get_config
-from flows_staging.shared.config import get_downloads
-from flows_staging.shared.config import get_paths
-from flows_staging.shared.config import get_scrapers
+from flows_bronze.shared.config import get_config
+from flows_bronze.shared.config import get_downloads
+from flows_bronze.shared.config import get_paths
+from flows_bronze.shared.config import get_scrapers
 
 
 class TestGetConfig:
@@ -92,8 +92,8 @@ class TestGetScrapers:
             assert "domain" in scraper
             assert "target_folder" in scraper
 
-    def test_scrapers_module_path_starts_with_flows_staging(self):
-        """Scraper module paths should start with flows_staging."""
+    def test_scrapers_module_path_starts_with_flows_bronze(self):
+        """Scraper module paths should start with flows_bronze."""
         scrapers = get_scrapers()
         for scraper in scrapers:
-            assert scraper["module"].startswith("flows_staging")
+            assert scraper["module"].startswith("flows_bronze")

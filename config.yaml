@@ -47,10 +47,12 @@ downloads:
     reference_url: "https://www.insee.fr/fr/information/2407785"
     license: "INSEE salary license"
     description: "Mean salary by sex and socio-professional category"
-    url: "https://api.insee.fr/melodi/file/DS_BTS_SAL_EQTP_SEX_PCS/DS_BTS_SAL_EQTP_SEX_PCS_2023_CSV_FR"
+    url: "https://api.insee.fr/melodi/file/DS_BTS_SAL_EQTP_SEX_PCS/DS_BTS_SAL_EQTP_SEX_PCS_2024_CSV_FR"
+    previous_urls:
+      - "https://api.insee.fr/melodi/file/DS_BTS_SAL_EQTP_SEX_PCS/DS_BTS_SAL_EQTP_SEX_PCS_2023_CSV_FR"
     filename: "salaries"
     source_file_patterns:
-      - DS_BTS_SAL_EQTP_SEX_PCS_2023_data.csv
+      - 'DS_BTS_SAL_EQTP_SEX_PCS_2024_data\.csv'
     file_targets:
       - historical_salaries
     extensions:
@@ -82,6 +84,9 @@ downloads:
     reference_url: "https://www.insee.fr/fr/statistiques/1893253"
     license: "INSEE EC license"
     description: "Deaths data from civil registry"
+    # DEPRECATED: INSEE DS_ETAT_CIVIL_DECES_COMMUNES endpoint removed — see issue #140.
+    enabled: false
+    deprecated_reason: "INSEE DS_ETAT_CIVIL_DECES_COMMUNES endpoint deprecated; kept for reference — see issue #140"
     url: "https://api.insee.fr/melodi/file/DS_ETAT_CIVIL_DECES_COMMUNES/DS_ETAT_CIVIL_DECES_COMMUNES_CSV_FR"
     source_file_patterns:
       - "DS_ETAT_CIVIL_DECES_COMMUNES_data.csv"
@@ -99,9 +104,11 @@ downloads:
     reference_url: "https://catalogue-donnees.insee.fr/fr/catalogue/recherche/DS_RP_FAMILLE_COMP"
     license: "INSEE RP license"
     description: "Family composition data from census"
-    url: "https://api.insee.fr/melodi/file/DS_RP_FAMILLE_COMP/DS_RP_FAMILLE_COMP_2022_CSV_FR"
+    url: "https://api.insee.fr/melodi/file/DS_RP_FAMILLE_COMP/DS_RP_FAMILLE_COMP_2023_CSV_FR"
+    previous_urls:
+      - "https://api.insee.fr/melodi/file/DS_RP_FAMILLE_COMP/DS_RP_FAMILLE_COMP_2022_CSV_FR"
     source_file_patterns:
-      - "DS_RP_FAMILLE_COMP_2022_data.csv"
+      - 'DS_RP_FAMILLE_COMP_2023_data\.csv'
     file_targets:
       - family
     extensions:
@@ -178,10 +185,13 @@ downloads:
     source_id: 11
     source_label: "Base officielle des codes postaux"
     organization: LaPoste
-    reference_url: "https://datanova.laposte.fr/datasets/laposte-hexasmal"
+    reference_url: "https://data.laposte.fr/datasets/laposte-hexasmal"
     license: "Open License"
     description: "Official French postal codes from La Poste"
-    url: "https://datanova.laposte.fr/data-fair/api/v1/datasets/laposte-hexasmal/data-files/019HexaSmal.csv"
+    url: "https://data.laposte.fr/data-fair/api/v1/datasets/laposte-hexasmal/data-files/019HexaSmal.csv"
+    previous_urls:
+      - "https://datanova.laposte.fr/datasets/laposte-hexasmal"
+      - "https://datanova.laposte.fr/data-fair/api/v1/datasets/laposte-hexasmal/data-files/019HexaSmal.csv"
     filename: "zip_codes"
     source_file_patterns:
       - zip_codes
@@ -201,7 +211,9 @@ downloads:
     description: "Permanent database of local facilities and equipment"
     url: "https://www.insee.fr/fr/statistiques/fichier/8217527/DS_BPE_CSV_FR.zip"
     source_file_patterns:
-      - "DS_BPE_2024_data.csv"
+      - 'DS_BPE_\d{4}_data\.csv'
+    previous_source_file_patterns:
+      - 'DS_BPE_2024_data\.csv'
     file_targets:
       - bpe
     extensions:
@@ -268,7 +280,7 @@ scrapers:
     reference_url: "https://www.petitescitesdecaractere.com/"
     license: "Public (scraped)"
     description: "Label: Petites Cités de Caractère"
-    module: "flows_staging.scrapers.scrape_petites_cites"
+    module: "flows_bronze.scrapers.scrape_petites_cites"
     enabled: true
     domain: "labels"
     target_folder: "labels"
@@ -283,7 +295,7 @@ scrapers:
     reference_url: "https://villes-et-villages-fleuris.com/"
     license: "Public (scraped)"
     description: "Label: Villes et Villages Fleuris"
-    module: "flows_staging.scrapers.scrape_villes_fleuries"
+    module: "flows_bronze.scrapers.scrape_villes_fleuries"
     enabled: true
     domain: "labels"
     target_folder: "labels"
@@ -300,7 +312,7 @@ scrapers:
     reference_url: "https://www.les-plus-beaux-villages-de-france.org/"
     license: "Public (scraped)"
     description: "Label: Les Plus Beaux Villages de France"
-    module: "flows_staging.scrapers.scrape_plus_beaux_villages"
+    module: "flows_bronze.scrapers.scrape_plus_beaux_villages"
     enabled: true
     domain: "labels"
     target_folder: "labels"
@@ -314,7 +326,7 @@ scrapers:
     reference_url: "https://www.villeprudente.fr/"
     license: "Public (scraped)"
     description: "Label: Ville Prudente"
-    module: "flows_staging.scrapers.scrape_villes_prudentes"
+    module: "flows_bronze.scrapers.scrape_villes_prudentes"
     enabled: true
     domain: "labels"
     target_folder: "labels"
@@ -328,7 +340,7 @@ scrapers:
     reference_url: "https://village-etape.fr/"
     license: "Public (scraped)"
     description: "Label: Village Étape"
-    module: "flows_staging.scrapers.scrape_village_etape"
+    module: "flows_bronze.scrapers.scrape_village_etape"
     enabled: true
     domain: "labels"
     target_folder: "labels"
@@ -343,7 +355,7 @@ scrapers:
     reference_url: "https://www.familleplus.fr/"
     license: "Public (scraped)"
     description: "Label: Famille Plus"
-    module: "flows_staging.scrapers.scrape_famille_plus"
+    module: "flows_bronze.scrapers.scrape_famille_plus"
     enabled: true
     domain: "labels"
     target_folder: "labels"
@@ -358,7 +370,7 @@ custom_parsers:
     reference_url: "https://www.ville-active-et-sportive.com/"
     license: "Public (PDF parsed)"
     description: "Label: Ville Active et Sportive"
-    module: "flows_staging.custom_parsers.parse_ville_sportive"
+    module: "flows_bronze.custom_parsers.parse_ville_sportive"
     enabled: true
     domain: "labels"
     target_folder: "labels"

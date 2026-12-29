@@ -1,17 +1,19 @@
-"""Tests for flows_staging.shared.download module."""
+"""Tests for flows_bronze.shared.download module."""
 
+import asyncio
 import time
 import zipfile
 from pathlib import Path
 
 import pytest
-from flows_staging.shared.download import _add_timestamp_to_filename
-from flows_staging.shared.download import _delete_unmatched_files
-from flows_staging.shared.download import _get_file_size_mb
-from flows_staging.shared.download import _rename_files
-from flows_staging.shared.download import _unzip_file_if_needed
-from flows_staging.shared.download import calculate_md5
-from flows_staging.shared.download import write_csv_for_staging
+from flows_bronze.shared.download import _add_timestamp_to_filename
+from flows_bronze.shared.download import _delete_unmatched_files
+from flows_bronze.shared.download import _download_file
+from flows_bronze.shared.download import _get_file_size_mb
+from flows_bronze.shared.download import _rename_files
+from flows_bronze.shared.download import _unzip_file_if_needed
+from flows_bronze.shared.download import calculate_md5
+from flows_bronze.shared.download import write_csv_for_staging
 
 
 class TestCalculateMD5:
@@ -184,6 +186,100 @@ class TestUnzipFileIfNeeded:
         # Extracted file should exist
         assert extracted_file.exists()
         assert extracted_file.read_text() == "content here"
+
+    def test_raises_for_corrupt_zip_magic(self, tmp_path):
+        bad_zip = tmp_path / "broken.zip"
+        bad_zip.write_bytes(b"PK\x03\x04truncated")
+
+        with pytest.raises(zipfile.BadZipFile, match="Corrupt ZIP archive"):
+            _unzip_file_if_needed(bad_zip)
+
+
+class TestDownloadFile:
+    def test_uses_extended_timeouts(self, tmp_path, monkeypatch):
+        captured: dict = {}
+
+        class FakeResponse:
+            headers = {"content-type": "text/plain"}
+
+            def raise_for_status(self):
+                return None
+
+            async def aiter_bytes(self, chunk_size):
+                yield b"hello"
+
+        class FakeStream:
+            async def __aenter__(self):
+                return FakeResponse()
+
+            async def __aexit__(self, *args):
+                return False
+
+        class FakeClient:
+            def __init__(self, **kwargs):
+                captured.update(kwargs)
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return False
+
+            def stream(self, method, url):
+                captured["method"] = method
+                captured["url"] = url
+                return FakeStream()
+
+        monkeypatch.setattr(
+            "flows_bronze.shared.download.httpx.AsyncClient", FakeClient
+        )
+
+        asyncio.run(_download_file("https://example.test/data.csv", tmp_path, "data"))
+
+        assert (tmp_path / "data").read_bytes() == b"hello"
+        timeout = captured["timeout"]
+        assert timeout.connect == 30.0
+        assert timeout.read == 120.0
+        assert captured["follow_redirects"] is True
+
+    def test_rejects_non_zip_when_zip_expected(self, tmp_path, monkeypatch):
+        class FakeResponse:
+            headers = {"content-type": "application/zip"}
+
+            def raise_for_status(self):
+                return None
+
+            async def aiter_bytes(self, chunk_size):
+                yield b"<html>maintenance</html>"
+
+        class FakeStream:
+            async def __aenter__(self):
+                return FakeResponse()
+
+            async def __aexit__(self, *args):
+                return False
+
+        class FakeClient:
+            def __init__(self, **kwargs):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return False
+
+            def stream(self, method, url):
+                return FakeStream()
+
+        monkeypatch.setattr(
+            "flows_bronze.shared.download.httpx.AsyncClient", FakeClient
+        )
+
+        with pytest.raises(ValueError, match="Expected ZIP archive"):
+            asyncio.run(
+                _download_file("https://example.test/archive.zip", tmp_path, "a.zip")
+            )
 
 
 class TestRenameFiles:

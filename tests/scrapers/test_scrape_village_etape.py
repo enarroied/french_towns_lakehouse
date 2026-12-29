@@ -1,15 +1,15 @@
-"""Tests for flows_staging.scrapers.scrape_village_etape module."""
+"""Tests for flows_bronze.scrapers.scrape_village_etape module."""
 
 import pytest
 from bs4 import BeautifulSoup
-from flows_staging.scrapers.scrape_village_etape import _parse_practical_info
-from flows_staging.scrapers.scrape_village_etape import _parse_region_and_road
-from flows_staging.scrapers.scrape_village_etape import _urls_from_headings
-from flows_staging.scrapers.scrape_village_etape import _urls_from_json_attributes
-from flows_staging.scrapers.scrape_village_etape import _urls_from_loop_items
-from flows_staging.scrapers.scrape_village_etape import has_next_page
-from flows_staging.scrapers.scrape_village_etape import parse_listing_urls
-from flows_staging.scrapers.scrape_village_etape import parse_village_page
+from flows_bronze.scrapers.scrape_village_etape import _parse_practical_info
+from flows_bronze.scrapers.scrape_village_etape import _parse_region_and_road
+from flows_bronze.scrapers.scrape_village_etape import _urls_from_headings
+from flows_bronze.scrapers.scrape_village_etape import _urls_from_json_attributes
+from flows_bronze.scrapers.scrape_village_etape import _urls_from_loop_items
+from flows_bronze.scrapers.scrape_village_etape import has_next_page
+from flows_bronze.scrapers.scrape_village_etape import parse_listing_urls
+from flows_bronze.scrapers.scrape_village_etape import parse_village_page
 
 
 @pytest.fixture

@@ -5,7 +5,7 @@ on:
     branches: [master]
     paths:
       - 'blog/_site/**'
-      - 'french_towns_dbt/**'
+      - 'dbt/**'
       - 'scripts/build_dbt_docs.sh'
       - '.github/workflows/deploy_site.yml'
   workflow_dispatch:
@@ -30,7 +30,7 @@ jobs:
         run: uv tool install dbt-core --with dbt-duckdb
 
       - name: Install dbt dependencies
-        working-directory: french_towns_dbt
+        working-directory: dbt
         run: dbt deps
 
       - name: Generate dbt docs into blog site

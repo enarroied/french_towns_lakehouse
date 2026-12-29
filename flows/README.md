@@ -10,12 +10,12 @@ This directory contains all Prefect flows organized by pipeline stage. See the [
 
 ```
 flows/                          # Top-level orchestration (french_towns_pipeline)
-flows_staging/                  # Staging pipelines + scrapers
+flows_bronze/                  # Staging pipelines + scrapers
 ├── staging/                    # Download-based staging flows
 ├── scrapers/                   # Web scraper flows
 └── custom_parsers/             # PDF/document parsers
-flows_transformation/           # Transformation pipelines (dbt models → validated/)
-flows_integration/              # Integration pipelines (validated → LakeHouse)
+flows_silver/           # Transformation pipelines (dbt models → validated/)
+flows_gold/              # Integration pipelines (validated → LakeHouse)
 ```
 
 ## Running Flows
@@ -30,14 +30,15 @@ uv run python -m flows.french_towns_pipeline
 
 ```bash
 # Staging
-uv run python -m flows_staging.staging.staging_arrondissements
-uv run python -m flows_staging.staging.staging_historical_population
-uv run python -m flows_staging.staging.staging_current_labels
+uv run python -m flows_bronze.staging.staging_french_communes
+uv run python -m flows_bronze.staging.staging_cog_ensemble
+uv run python -m flows_bronze.staging.staging_historical_population
+uv run python -m flows_bronze.staging.staging_current_labels
 
 # Transformation
-uv run python -m flows_transformation.transformation.transformation_current_dim_geography
-uv run python -m flows_transformation.transformation.transformation_current_fact_demographics
-uv run python -m flows_transformation.transformation.transformation_current_labels
+uv run python -m flows_silver.transformation.transformation_current_dim_geography
+uv run python -m flows_silver.transformation.transformation_current_fact_demographics
+uv run python -m flows_silver.transformation.transformation_current_labels
 ```
 
 ## Deploying to Prefect
@@ -51,8 +52,8 @@ Then view and manage deployments at `http://localhost:4200/deployments`.
 ## Shared Utilities
 
 ```python
-from flows_staging.shared.config import get_config  # Load config.yaml
-from flows_staging.shared.minio import get_minio_client  # Get boto3 MinIO client
-from flows_staging.shared.download import write_csv_for_staging  # Write CSV
-from flows_staging.shared.staging_base import _process_single_file  # Stage file
+from flows_bronze.shared.config import get_config  # Load config.yaml
+from flows_bronze.shared.minio import get_minio_client  # Get boto3 MinIO client
+from flows_bronze.shared.download import write_csv_for_staging  # Write CSV
+from flows_bronze.shared.staging_base import _process_single_file  # Stage file
 ```

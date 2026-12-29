@@ -9,62 +9,54 @@
 ![DuckDB](https://img.shields.io/badge/DuckDB-FFF?logo=duckdb&logoColor=374151)
 ![License](https://img.shields.io/github/license/enarroied/french_towns_lakehouse)
 
-- [French Towns LakeHouse](#french-towns-lakehouse)
-  - [What does this build?](#what-does-this-build)
-  - [Technology Stack](#technology-stack)
-  - [Setup](#setup)
-  - [Infrastructure Services](#infrastructure-services)
-    - [MinIO](#minio)
-    - [Apache Polaris](#apache-polaris)
-      - [Setup](#setup-1)
-      - [Polaris Credentials](#polaris-credentials)
-      - [Stopping Services](#stopping-services)
-    - [PostgreSQL](#postgresql)
-      - [Credentials](#credentials)
-      - [Manual Setup (without Docker)](#manual-setup-without-docker)
-      - [Connecting](#connecting)
-      - [Start](#start)
-      - [Stop](#stop)
-  - [Pipeline Architecture](#pipeline-architecture)
-    - [MinIO Bucket Structure](#minio-bucket-structure)
-    - [dbt Model Layers](#dbt-model-layers)
-  - [Naming Conventions](#naming-conventions)
-    - [Pipeline Naming](#pipeline-naming)
-    - [Domain Categories](#domain-categories)
-  - [Running the Pipeline](#running-the-pipeline)
-    - [Start Prefect Server](#start-prefect-server)
-    - [Start a dev worker](#start-a-dev-worker)
-    - [Run All Flows (for testing)](#run-all-flows-for-testing)
-    - [Run Individual Flows](#run-individual-flows)
-    - [What the Pipeline Does](#what-the-pipeline-does)
-    - [Run dbt in isolation](#run-dbt-in-isolation)
-  - [Prefect Deployments](#prefect-deployments)
-      - [PostgreSQL Backend](#postgresql-backend)
-  - [Project Structure](#project-structure)
-  - [Data Sources](#data-sources)
-  - [Query the LakeHouse](#query-the-lakehouse)
-  - [Documentation](#documentation)
-  - [Development](#development)
-    - [Running Tests](#running-tests)
-    - [Linting \& Code Quality](#linting--code-quality)
-    - [Adding a New Scraper](#adding-a-new-scraper)
+A self-hosted data lakehouse for French municipal and administrative data. The pipeline downloads open government datasets and scrapes public label sources, transforms them into conformed Parquet tables with DuckDB and dbt, and serves a queryable Iceberg lakehouse through Apache Polaris.
 
-A self-hosted data lakehouse of French municipal data. The pipeline downloads open government datasets, transforms them into clean Parquet files using DuckDB and dbt, and uploads the results to MinIO object storage.
+- **Project site & blog:** [https://enarroied.github.io/french_towns_lakehouse/](https://enarroied.github.io/french_towns_lakehouse/)
+- **dbt model documentation:** [https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview](https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview)
 
-**Blog & documentation:** [https://enarroied.github.io/french_towns_lakehouse/](https://enarroied.github.io/french_towns_lakehouse/)
-**dbt model documentation:** [https://enarroied.github.io/french_towns_lakehouse/docs/](https://enarroied.github.io/french_towns_lakehouse/docs/)
+## Table of Contents
+
+- [What does this build?](#what-does-this-build)
+- [Technology Stack](#technology-stack)
+- [Setup](#setup)
+- [Infrastructure Services](#infrastructure-services)
+  - [MinIO](#minio)
+  - [Apache Polaris](#apache-polaris)
+  - [PostgreSQL](#postgresql)
+- [Pipeline Architecture](#pipeline-architecture)
+  - [Layer Overview](#layer-overview)
+  - [MinIO Bucket Structure](#minio-bucket-structure)
+  - [dbt Model Layers](#dbt-model-layers)
+- [Naming Conventions](#naming-conventions)
+- [Running the Pipeline](#running-the-pipeline)
+  - [Start Prefect Server](#start-prefect-server)
+  - [Start a dev worker](#start-a-dev-worker)
+  - [Run All Flows (for testing)](#run-all-flows-for-testing)
+  - [Run Individual Flows](#run-individual-flows)
+  - [What the Pipeline Does](#what-the-pipeline-does)
+  - [Run dbt in isolation](#run-dbt-in-isolation)
+- [Prefect Deployments](#prefect-deployments)
+- [Project Structure](#project-structure)
+- [Visited-Towns Dashboard](#visited-towns-dashboard)
+- [Data Sources](#data-sources)
+- [Blog](#blog)
+- [Query the LakeHouse](#query-the-lakehouse)
+- [Generate Reports](#generate-reports)
+- [Documentation](#documentation)
+- [Development](#development)
 
 ---
 
 ## What does this build?
 
-This is a work in progress.
+A work-in-progress **medallion lakehouse** for French communes and related public data:
 
-The goal is to build an data LakeHouse using public data. The LakeHouse contains information about French communes.
+- **Bronze** (`flows_bronze`) — ingests raw files from open government APIs, portals, scrapers, and custom parsers into MinIO `staging-current`, with MD5-based change detection, PostgreSQL audit logging, and old-version archival in `evidence-archive`.
+- **Silver** (`flows_silver` + `dbt/models/validated`) — dbt models read staged sources from MinIO and write conformed Parquet tables to the `validated` bucket: dimensions, facts, and bridge tables in a star schema, with dbt schema tests.
+- **Gold** (`flows_gold` + Apache Polaris) — loads validated Parquet into Apache Iceberg tables in the Polaris `lakehouse` catalog, applying SCD Type 2 historization to dimensions and maintaining source-provenance links.
+- **Presentation** — Quarto blog/dashboards, PDF/PNG reports, and DuckDB views for interactive querying.
 
-The pipeline follows a medallion architecture, with 3 layers.
-
-The data model follows a star schema.
+The data model follows a star schema (dimensions, facts, and many-to-many bridges). The project also builds the blog, dashboards, and commune reports from the lakehouse.
 
 ---
 
@@ -73,14 +65,16 @@ The data model follows a star schema.
 | Layer | Tool |
 |-------|------|
 | Orchestration | Prefect 3 |
-| Downloading | httpx (async) |
+| Ingestion | httpx, aiohttp, BeautifulSoup, pdfplumber |
 | Transformation | dbt-core + dbt-duckdb |
 | Compute | DuckDB |
 | Object Storage | MinIO (S3-compatible) |
 | Iceberg Catalog | Apache Polaris |
-| Iceberg Integration | DuckDB + Polaris (flows_integration) |
-| Package Manager | uv |
-| Metadata DB | PostgreSQL 16 |
+| Gold Integration | DuckDB Iceberg extension + Polaris (`flows_gold`) |
+| Metadata & Audit | PostgreSQL 16 |
+| Presentation | Quarto, Altair, Great Tables, WeasyPrint |
+| Package Manager | uv (flat workspace) |
+| Testing & Quality | pytest, ruff, ty, vulture, pre-commit |
 
 ---
 
@@ -89,42 +83,87 @@ The data model follows a star schema.
 ```bash
 git clone https://github.com/enarroied/french_towns_lakehouse.git
 cd french_towns_lakehouse
+
+# Install the workspace root and all member dependencies.
+# Members: flows_bronze, flows_silver, flows_gold, blog, generate_reports.
 uv sync
 
-# Install the project as a Python package (required for flows to work)
-uv pip install -e .
-
-# Install dbt packages
-cd french_towns_dbt && dbt deps && cd ..
-```
-
-Create `.env` (see `.env.example` for required variables):
-```bash
+# Create local configuration.
 cp .env.example .env
-# Edit .env with your credentials
+# Edit .env with your credentials (see below).
+
+# Install dbt packages.
+cd dbt && uv run dbt deps && cd ..
 ```
 
-Optional — auto-load environment with [direnv](https://direnv.net/):
+`.env.example` currently uses the legacy host PostgreSQL port `5432`. If you use
+the Docker PostgreSQL container, change the database URLs in `.env` to port
+`5433` (see the PostgreSQL endpoint note below and #139).
+
+`.env` variables are read by Prefect flows via `python-dotenv`; shell commands
+(Prefect server/worker, Docker Compose, scripts) should source and export them:
+
+```bash
+set -a
+source .env
+set +a
+```
+
+Optional — auto-load environment and `QUARTO_PYTHON` with [direnv](https://direnv.net/):
+
 ```bash
 cp .envrc.example .envrc && direnv allow
 ```
-This sets `QUARTO_PYTHON` automatically when entering the project directory.
 
-Start infrastructure services:
+### Environment Variables
+
+Configure in `.env` (see `.env.example`):
+
+| Variable | Purpose |
+|----------|---------|
+| `MINIO_ENDPOINT` | MinIO S3 endpoint (`http://localhost:19000`) |
+| `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` | MinIO credentials |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | S3 credentials used by DuckDB/dbt |
+| `AWS_ENDPOINT` | S3 endpoint without scheme (`localhost:19000` for DuckDB) |
+| `AWS_DEFAULT_REGION` | S3 region (`us-east-1`) |
+| `POLARIS_CLIENT_ID`, `POLARIS_CLIENT_SECRET` | Polaris bootstrap/client credentials |
+| `POLARIS_REALM` | Polaris realm (default `POLARIS`) |
+| `POLARIS_DB_PASSWORD` | Password for the `french_towns` user in the Polaris `polaris_meta` database |
+| `PG_PASSWORD` | PostgreSQL password for the `french_towns` user |
+| `AUDIT_DATABASE_URL` | PostgreSQL URL for the audit `metadata` database |
+| `PREFECT_API_DATABASE_CONNECTION_URL` | PostgreSQL URL for the Prefect `prefect` database |
+| `FRENCH_TOWNS_ROOT` | Project root path |
+
+### Start Infrastructure Services
+
+Start services in this order — MinIO creates the shared Docker network, PostgreSQL
+is needed by Polaris, and Polaris reads/writes its metadata in PostgreSQL:
+
 ```bash
-# Start MinIO first (creates the shared network)
+# 1. MinIO (creates the shared docker_lakehouse-net network and buckets)
 docker compose -f docker/docker-compose-minio.yml up -d
 
-# Start Polaris (Iceberg catalog) — pass env vars for S3 credentials
-docker compose -f docker/docker-compose-polaris.yml --env-file .env up -d
-
-# Start PostgreSQL (metadata database)
+# 2. PostgreSQL (host port 5433; initializes prefect and polaris_meta databases)
 docker compose -f docker/docker-compose-postgres.yml --env-file .env up -d
 
-# One-time Polaris bootstrap (re-run after container restart)
-source .env
+# 3. Create the audit database once (init script creates prefect + polaris_meta;
+#    skip if it already exists)
+docker compose -f docker/docker-compose-postgres.yml --env-file .env \
+  exec postgres psql -U french_towns -d postgres -c "CREATE DATABASE metadata;"
+
+# 4. Polaris (Iceberg catalog; needs PostgreSQL and S3 credentials)
+docker compose -f docker/docker-compose-polaris.yml --env-file .env up -d
+
+# 5. One-time Polaris bootstrap (idempotent)
+set -a; source .env; set +a
 uv run python setup_polaris.py
 ```
+
+> **PostgreSQL endpoint note:** The Docker PostgreSQL container maps host port
+> **5433** (`5433:5432`). Use `localhost:5433` in `AUDIT_DATABASE_URL` and
+> `PREFECT_API_DATABASE_CONNECTION_URL` when running the Docker setup.
+> A separate legacy host PostgreSQL instance on `5432` is tracked for consolidation
+> in issue #139.
 
 ---
 
@@ -136,51 +175,46 @@ S3-compatible object storage for the data lake.
 
 | Access Point | URL |
 |--------------|-----|
-| S3 API | localhost:19000 |
+| S3 API | `localhost:19000` |
 | Web Console | http://localhost:19001 |
 
-MinIO buckets are auto-created on startup.
+MinIO buckets are listed in the compose file (`MINIO_DEFAULT_BUCKETS`) and the
+MinIO data volume is persisted at `~/.lakehouse/minio`.
 
 ### Apache Polaris
 
-Iceberg REST catalog for managing Iceberg tables. Enables ACID transactions, time-travel queries, and schema evolution on S3-compatible storage.
+Iceberg REST catalog for managing Iceberg tables. Enables ACID transactions,
+time travel, and schema evolution on S3-compatible storage.
 
 | Access Point | URL |
 |--------------|-----|
-| REST API | localhost:8181 |
+| REST API | `localhost:8181` |
 | Health Check | http://localhost:8181/api.catalog/v1/health |
+
+Polaris uses **relational JDBC persistence** backed by the Docker PostgreSQL
+service (`polaris_meta` database), so catalog metadata survives container restarts
+as long as the PostgreSQL volume is preserved.
 
 #### Setup
 
-1. Start MinIO first:
-   ```bash
-   docker compose -f docker/docker-compose-minio.yml up -d
-   ```
-
+1. Start MinIO and PostgreSQL first (see [Setup](#setup)).
 2. Start Polaris:
    ```bash
    docker compose -f docker/docker-compose-polaris.yml --env-file .env up -d
    ```
-
 3. Verify Polaris is running:
    ```bash
    curl http://localhost:8181/api.catalog/v1/health
    ```
    Expected response: `{"failures":[],"healthy":true}`
-
-4. One-time bootstrap — create the `french_towns` catalog, `lakehouse` namespace, and RBAC:
+4. Run the idempotent bootstrap — creates the `french_towns` catalog, `lakehouse`
+   namespace, and RBAC:
    ```bash
-   source .env
+   set -a; source .env; set +a
    uv run python setup_polaris.py
    ```
-   This script is idempotent and safe to re-run.
-
-   > **Note:** Polaris uses in-memory storage by default. Re-creating the container
-   > (e.g. `docker compose down` + `up`) resets all metadata. Re-run `setup_polaris.py`
-   > after any container restart.
-
-5. Configure DuckDB to use Polaris (done automatically by the integration flows via
-   `flows_integration/shared/connection.py`):
+5. DuckDB integration flows configure Polaris and MinIO automatically via
+   `flows_gold/shared/connection.py`:
    ```sql
    INSTALL iceberg;
    LOAD iceberg;
@@ -217,47 +251,54 @@ Credentials are configured via `.env`:
 POLARIS_CLIENT_ID=your_client_id
 POLARIS_CLIENT_SECRET=your_client_secret
 POLARIS_REALM=POLARIS
+POLARIS_DB_PASSWORD=your_postgres_password
 ```
 
-The `root` principal gets the `lakehouse_admin` principal role assigned by `setup_polaris.py`,
-which is wired to the `content_manager` catalog role with `CATALOG_MANAGE_CONTENT` privilege.
-The bootstrap script also configures the S3 storage endpoint (`http://127.0.0.1:19000` for clients,
-`http://minio:9000` for Polaris server-internal use) and sets `pathStyleAccess: true` for MinIO
+The `root` principal gets the `lakehouse_admin` principal role assigned by
+`setup_polaris.py`, wired to the `content_manager` catalog role with
+`CATALOG_MANAGE_CONTENT` privilege. The bootstrap script also configures the S3
+storage endpoint (`http://127.0.0.1:19000` for clients, `http://minio:9000` for
+Polaris server-internal use) and sets `pathStyleAccess: true` for MinIO
 compatibility.
 
 #### Stopping Services
 
 ```bash
-docker compose -f docker/docker-compose-minio.yml -f docker/docker-compose-polaris.yml --env-file .env down
+docker compose -f docker/docker-compose-minio.yml \
+  -f docker/docker-compose-postgres.yml \
+  -f docker/docker-compose-polaris.yml --env-file .env down
 ```
 
-Polaris uses in-memory storage — all catalog metadata is lost on restart. After restarting,
-re-run the one-time bootstrap:
-
-```bash
-uv run python setup_polaris.py
-```
+Because Polaris metadata lives in PostgreSQL, re-run `uv run python setup_polaris.py`
+only if you reset the PostgreSQL volume or want to re-apply RBAC setup (the script
+is idempotent).
 
 ---
 
 ### PostgreSQL
 
-PostgreSQL 16 serves as the metadata database for Prefect orchestration and audit logging.
+PostgreSQL 16 stores Prefect orchestration state, the audit database, and Polaris
+catalog metadata.
 
-| Access Point | URL |
-|--------------|-----|
-| Connection | `localhost:5432` |
+| Access Point | URL / Database |
+|--------------|----------------|
+| Connection (Docker) | `localhost:5433` |
 | Audit Database | `metadata` (schema: `audit`) |
 | Prefect Database | `prefect` (auto-managed) |
+| Polaris Metadata | `polaris_meta` |
 | User | `french_towns` |
 
-The `prefect` database is created automatically on first startup by `init-postgres.sh`.
+`docker/init-postgres.sh` creates the `prefect` and `polaris_meta` databases on
+first startup. Create `metadata` once using the command in [Setup](#setup), or
+create it manually as described below.
 
-> **PostgreSQL 15+:** The `french_towns` user needs `CREATE` privilege on the `public`
-> schema of the `prefect` database. If you get `permission denied for schema public`,
-> run:
+> **PostgreSQL 15+:** The `french_towns` user needs `CREATE` privilege on the
+> `public` schema of the `prefect` database. If you get
+> `permission denied for schema public`, run:
 > ```bash
-> psql -U postgres -d prefect -c "GRANT ALL ON SCHEMA public TO french_towns;"
+> docker compose -f docker/docker-compose-postgres.yml --env-file .env \
+>   exec postgres psql -U french_towns -d prefect -c \
+>   "GRANT ALL ON SCHEMA public TO french_towns;"
 > ```
 
 #### Credentials
@@ -266,50 +307,54 @@ Set in `.env`:
 
 ```env
 PG_PASSWORD=your_secure_password
+POLARIS_DB_PASSWORD=your_secure_password
 ```
 
 #### Manual Setup (without Docker)
 
-If you have a local PostgreSQL instance, create the databases and user manually:
+If you use a local PostgreSQL instance, create the databases and user manually:
 
 ```bash
 # Create databases
 psql -U postgres -c "CREATE DATABASE metadata;"
 psql -U postgres -c "CREATE DATABASE prefect;"
+psql -U postgres -c "CREATE DATABASE polaris_meta;"
 
 # Create user (if not exists)
 psql -U postgres -c "CREATE USER french_towns WITH PASSWORD 'your_password';"
+
+# Grant database privileges
 psql -U postgres -c "GRANT ALL PRIVILEGES ON DATABASE metadata TO french_towns;"
 psql -U postgres -c "GRANT ALL PRIVILEGES ON DATABASE prefect TO french_towns;"
+psql -U postgres -c "GRANT ALL PRIVILEGES ON DATABASE polaris_meta TO french_towns;"
 
 # Grant schema permissions (PostgreSQL 15+)
 psql -U postgres -d prefect -c "GRANT ALL ON SCHEMA public TO french_towns;"
 psql -U postgres -d metadata -c "GRANT ALL ON SCHEMA public TO french_towns;"
+psql -U postgres -d polaris_meta -c "GRANT ALL ON SCHEMA public TO french_towns;"
 ```
 
-Then set the connection URLs in `.env`:
+Then set the connection URLs in `.env` (use the actual host/port of your instance):
 
 ```env
 PG_PASSWORD=your_password
-AUDIT_DATABASE_URL=postgresql://french_towns:your_password@127.0.0.1:5432/metadata
-PREFECT_API_DATABASE_CONNECTION_URL=postgresql+asyncpg://french_towns:your_password@127.0.0.1:5432/prefect
+POLARIS_DB_PASSWORD=your_password
+AUDIT_DATABASE_URL=postgresql://french_towns:your_password@127.0.0.1:5433/metadata
+PREFECT_API_DATABASE_CONNECTION_URL=postgresql+asyncpg://french_towns:your_password@127.0.0.1:5433/prefect
 ```
 
 #### Connecting
 
 ```bash
-psql -U french_towns -d metadata -h localhost
+# Docker PostgreSQL
+docker compose -f docker/docker-compose-postgres.yml --env-file .env \
+  exec postgres psql -U french_towns -d metadata `# or -d prefect / polaris_meta`
 ```
 
-#### Start
+#### Start / Stop
 
 ```bash
 docker compose -f docker/docker-compose-postgres.yml --env-file .env up -d
-```
-
-#### Stop
-
-```bash
 docker compose -f docker/docker-compose-postgres.yml --env-file .env down
 ```
 
@@ -317,49 +362,69 @@ docker compose -f docker/docker-compose-postgres.yml --env-file .env down
 
 ## Pipeline Architecture
 
-You can access your MinIO service from your browser:
+You can browse MinIO from your browser at http://localhost:19001.
 
-![](./img/minio.jpg)
+![MinIO browser](./img/minio.jpg)
 
-The pipeline uploads parquet files to the `validated` bucket. You can browse uploaded files in the web console or query them directly via the S3 API.
+The pipeline produces Parquet files in `validated` (Silver) and Iceberg tables in
+Polaris `lakehouse` (Gold). The diagram below is the original specification sketch;
+the code and the tables in this README are the current source of truth.
 
-To stop services:
+![Architecture specification sketch](img/specs.png)
 
-```bash
-docker compose -f docker/docker-compose-minio.yml -f docker/docker-compose-polaris.yml --env-file .env down
-```
+### Layer Overview
 
-This is how the process is supposed to look (diagram from specifications, work in progress, changes may still happen):
-
-![](img/specs.png)
+| Layer | Folder(s) | What it does |
+|-------|-----------|--------------|
+| Bronze | `flows_bronze/` | Downloads sources, scrapes labels, parses PDFs, checks MD5 hashes against the audit DB, archives old staged files to `evidence-archive`, writes new timestamped files to `staging-current` |
+| Silver | `flows_silver/` + `dbt/models/validated/` | dbt models read `s3://staging-current` and materialize external Parquet tables to `s3://validated` (dimensions, facts, bridges), with dbt schema tests and output audit logging |
+| Gold | `flows_gold/` | Loads validated Parquet into Polaris Iceberg tables in `polaris.lakehouse` via DuckDB's Iceberg extension; applies SCD2 to dimensions and append/replace loading to facts and bridges |
+| Presentation | `blog/`, `generate_reports/`, `scripts/` | Quarto site/dashboards, PDF/PNG reports, dashboard data exports, and DuckDB query views |
 
 ### MinIO Bucket Structure
 
 | Bucket | Purpose |
 |--------|---------|
-| `staging-current` | Raw files from automated ingestion |
+| `staging-current` | Latest raw files from automated ingestion, scrapers, and parsers |
 | `staging-historical` | Raw files from historical reconstruction |
-| `validated` | Parquet files from validation stage |
-| `validated-historical` | Parquet files from historical validation |
+| `validated` | Conformed Parquet tables produced by dbt (dbt external models) |
+| `validated-historical` | Historical validated snapshots (when used) |
 | `rejected` | Records rejected during validation |
-| `evidence-archive` | Staging files archived after integration |
-| `lakehouse` | Final dimensional model (Apache Iceberg) |
+| `evidence-archive` | Previous staged and validated file versions archived before replacement |
+| `lakehouse` | Polaris Iceberg warehouse location (Gold tables) |
 
 ### dbt Model Layers
 
-| Layer | Purpose |
-|-------|---------|
-| `staging/` | Raw source landing (reads from MinIO) |
-| `validated/` | Schema-enforced star schema |
-| `lakehouse/` | SCD Type 2 historization |
+dbt models live under `dbt/models/` and materialize as external Parquet files on
+MinIO (`dbt_project.yml` sets `+external_root: 's3://validated'`).
+
+| Folder | Status | Purpose |
+|--------|--------|---------|
+| `models/sources.yml` | Active | Declares external dbt sources pointing at `s3://staging-current` |
+| `models/validated/dim/` | Active | Dimension models (`dim_*`) |
+| `models/validated/fact/` | Active | Fact models (`fact_*`) |
+| `models/validated/bridge/` | Active | Bridge/relationship models (`bridge_*`) |
+| `models/staging/` | Scaffold | Reserved for future dbt staging models |
+| `models/lakehouse/` | Scaffold | Reserved for future dbt-owned SCD/historization models; SCD2 is currently implemented in `flows_gold` |
+
+There are currently 21 validated dbt models. The future plan to move SCD2 history
+into Silver (dbt) and build Gold marts is tracked separately in #141.
 
 ---
 
 ## Naming Conventions
 
+### Folder-to-Layer Mapping
+
+| Folder | Medallion layer | Role |
+|--------|-----------------|------|
+| `flows_bronze/` | Bronze | Ingestion and raw staging |
+| `flows_silver/` | Silver | dbt transformations to `validated` |
+| `flows_gold/` | Gold | Integration into Polaris/Iceberg |
+
 ### Pipeline Naming
 
-*(dbt object and column naming rules live in [`naming/`](naming/README.md); not enforced yet.)*
+*(dbt object and column naming rules live in [`naming/`](naming/README.md); enforcement is planned but not active yet.)*
 
 ```
 {functionality}_{timing}_{subject_type}_{domain}
@@ -367,24 +432,29 @@ This is how the process is supposed to look (diagram from specifications, work i
 
 | Dimension | Options | Description |
 |-----------|---------|-------------|
-| `functionality` | `staging`, `transformation`, `integration` | Pipeline stage |
+| `functionality` | `staging`, `transformation`, `integration` | Pipeline stage (kept in flow/file names; maps to Bronze/Silver/Gold folders) |
 | `timing` | `current`, `historical` | Data time horizon |
-| `subject_type` | `dim`, `fact` | Type (transformation/integration only) |
-| `domain` | `geography`, `demographics`, `labels` | Thematic area |
+| `subject_type` | `dim`, `fact` | Object type (transformation/integration only) |
+| `domain` | `geography`, `demographics`, `labels`, `equipment`, `cultural_heritage`, `criminality`, `income`, `source_provenance`, ... | Thematic area |
 
 Examples:
 
-- `staging_current_geography` — download geography source files
-- `transformation_current_dim_geography` — build geography dimensions
-- `integration_current_fact_demographics` — load demographics facts
+- `staging_french_communes` — bronze download/ingestion flow
+- `transformation_current_dim_geography` — build geography dimension in Silver
+- `integration_current_fact_demographics` — load demographics facts into Gold
 
 ### Domain Categories
 
-| Domain | Data Sources |
-|--------|--------------|
-| `geography` | Communes, departments, regions, arrondissements |
-| `demographics` | Population, salaries, census data |
-| `labels` | Tourism labels (Villages Fleuris, Petites Cités de Caractère, etc.) |
+| Domain | Examples |
+|--------|----------|
+| `geography` | Communes, COG reference tables, ZIP codes, littoral, mountain zones, overseas population |
+| `demographics` | Historical population, births, deaths (temporarily disabled), family, migration, salaries, unemployment, Filosofi income |
+| `labels` | Petites Cités de Caractère, Villes et Villages Fleuris, Plus Beaux Villages, Villes Prudentes, Village Étape, Famille Plus, Ville Active et Sportive |
+| `equipment` | BPE facilities and equipment reference |
+| `cultural_heritage` | Historical monuments and classification history |
+| `criminality` / `public_safety` | Criminality indicators and facts |
+| `income` | Filosofi income and inequality indicators |
+| `source_provenance` | Source catalog and row-level provenance bridge |
 
 ---
 
@@ -392,25 +462,21 @@ Examples:
 
 ### Start Prefect Server
 
-If using PostgreSQL as the Prefect backend, set the connection URL first:
+Export or source the Prefect database URL first:
 
 ```bash
-export PREFECT_API_DATABASE_CONNECTION_URL=postgresql+asyncpg://french_towns:${PG_PASSWORD}@127.0.0.1:5432/prefect
-```
-
-Or source your `.env` file if it already contains the variable:
-
-```bash
+set -a
 source .env
-```
+set +a
+# PREFECT_API_DATABASE_CONNECTION_URL is in .env, e.g.
+# postgresql+asyncpg://french_towns:${PG_PASSWORD}@127.0.0.1:5433/prefect
 
-Then start the server:
-
-```bash
 uv run prefect server start
 ```
 
 ### Start a dev worker
+
+Start a worker for the local work pool (in another terminal, with `.env` exported):
 
 ```bash
 uv run prefect worker start --pool "local-dev-pool"
@@ -425,69 +491,87 @@ uv run python -m flows.french_towns_pipeline
 ### Run Individual Flows
 
 ```bash
-uv run python -m flows_staging.staging.staging_arrondissements
-uv run python -m flows_transformation.transformation.transformation_current_dim_geography
+uv run python -m flows_bronze.staging.staging_french_communes
+uv run python -m flows_silver.transformation.transformation_current_dim_geography
+uv run python -m flows_gold.integration.integration_current_dim_geography
 ```
 
 ### What the Pipeline Does
 
-**Step 1 — Create directories.** Creates `input/`, `data/processed/`, and other required paths from `config.yaml` if they do not exist.
+**Step 1 — Bronze staging.** Flows download datasets into temporary directories and
+write outputs directly to MinIO `s3://staging-current/<domain>/...` via
+`flows_bronze/shared/staging_base.py`. Each upload is hashed with MD5 and compared
+with the latest audit record in PostgreSQL (`audit.file_metadata` / `audit.flow_run_metadata`):
 
-**Step 2 — Download source files.** Downloads raw datasets from French government APIs (or other sources) and data portals concurrently, using an asyncio semaphore to cap concurrency at three simultaneous requests. ZIP archives extract automatically to `input/`; plain files move there directly. INSEE APIs can be slow — the timeout is set to 120 seconds per file.
+- unchanged hash → skipped (existing staged file untouched);
+- changed hash → old staged file archived to `evidence-archive`, new timestamped
+  file uploaded, audit metadata written.
 
-Example of downloaded files:
+Scrapers (`flows_bronze/scrapers/`) and custom parsers
+(`flows_bronze/custom_parsers/`) use the same staging path. `staging_current_labels`
+isolates per-scraper failures so one unavailable external site does not abort the
+remaining label sources. The download timeout is configured for slow public APIs
+(120s read timeout).
 
-- `communes_france.geojson` (287 MB) — GeoJSON of all French communes
-- `arrondissements.csv` — INSEE arrondissement reference table
-- `departements.csv` — INSEE department reference table
-- `historical_population.csv` — historical population per commune (from ZIP)
-- `historical_salaries.csv` — salary data by sex and employment category (from ZIP)
+**Step 2 — Silver dbt run.** `flows_silver` validates that the required staging
+files exist, runs `dbt` from `dbt/` via `flows_bronze/shared/dbt.py`, and writes
+external Parquet models to `s3://validated/<model>.parquet` (dimensions, facts,
+bridges). dbt schema tests run as part of each transformation flow. `flows_silver`
+archives previous validated outputs to `evidence-archive` and logs upload metadata.
 
-**Step 3 — dbt run.** Prefect calls `dbt run` as a subprocess from inside `french_towns_dbt/`. dbt stages external sources (mounting the raw files as DuckDB views), then runs all three models in parallel across four threads. Each model writes a Parquet file to `data/processed/`.
+**Step 3 — Gold integration.** `flows_gold` uses DuckDB with the Iceberg and httpfs
+extensions to read `s3://validated` and write Polaris Iceberg tables in the
+`lakehouse` namespace. SCD2 dimensions are updated with `flows_gold/shared/scd2.py`;
+facts and bridges use full-refresh/append loading via `fact_loader.py`. Existing
+history is preserved in the Polaris/Iceberg tables.
 
-**Step 4 — Upload to MinIO.** All `*.parquet` files from `data/processed/` upload to the `validated` bucket.
+**Step 4 — Presentation.** Blog, dashboards, PDF reports, and DuckDB views consume
+the Silver/Gold layers (see [Query the LakeHouse](#query-the-lakehouse) and
+[Generate Reports](#generate-reports)).
 
-### Run dbt in isolation
-
-To iterate on models without re-downloading source files:
+### Run dbt in Isolation
 
 ```bash
-cd french_towns_dbt
-dbt run --profiles-dir .
-dbt test --profiles-dir .
+# Export S3/MinIO settings from .env first (used by the on-run-start MinIO secret)
+set -a; source .env; set +a
+
+cd dbt
+uv run dbt deps
+uv run dbt debug --profiles-dir .
+uv run dbt run --profiles-dir .
+uv run dbt test --profiles-dir .
 ```
+
+`profiles.yml` points DuckDB at `../french_towns.duckdb`. External models write to
+MinIO at `s3://validated/<name>.parquet`; ensure MinIO is running before dbt runs.
 
 ---
 
 ## Prefect Deployments
 
-Deploy flows to Prefect for scheduled execution:
+Deploy all flows defined in `prefect.yaml`:
 
 ```bash
-prefect deploy --all
+uv run prefect deploy --all
 ```
 
-View deployments at `http://localhost:4200/deployments`.
+View and manage deployments at http://localhost:4200/deployments. Each flow can be
+deployed and scheduled independently with cron or interval schedules. The
+deployments include individual staging/transformation/integration flows, scrapers,
+the custom parser, and combined pipelines (`staging-pipeline`,
+`transformation-pipeline`, `integration-pipeline`, `french-towns-pipeline`).
 
-Each flow can be deployed independently and scheduled with cron or interval schedules.
+### PostgreSQL Backend
 
-#### PostgreSQL Backend
-
-By default Prefect uses a local SQLite database. To switch to PostgreSQL:
-
-```bash
-export PREFECT_API_DATABASE_CONNECTION_URL=postgresql+asyncpg://french_towns:${PG_PASSWORD}@127.0.0.1:5432/prefect
-```
-
-Alternatively, set the variable in `.env`:
+Prefect uses PostgreSQL when `PREFECT_API_DATABASE_CONNECTION_URL` is set. Add it to
+`.env`:
 
 ```env
-PREFECT_API_DATABASE_CONNECTION_URL=postgresql+asyncpg://french_towns:your_password@127.0.0.1:5432/prefect
+PREFECT_API_DATABASE_CONNECTION_URL=postgresql+asyncpg://french_towns:your_password@127.0.0.1:5433/prefect
 ```
 
 If using **Prefect Cloud**, omit this variable — Cloud manages its own database.
-
-Prefect auto-creates all required tables in the `prefect` database on first server start.
+Prefect auto-creates its tables in the `prefect` database on first server start.
 
 ---
 
@@ -495,82 +579,82 @@ Prefect auto-creates all required tables in the `prefect` database on first serv
 
 ```
 french_towns_lakehouse/
-├── flows/                           # Main pipeline orchestration
-├── flows_staging/                   # Staging pipelines + scrapers
-│   ├── shared/                      # Shared utilities
-│   │   ├── config.py                # Config loader
-│   │   ├── minio.py                 # MinIO helpers
-│   │   ├── download.py              # Download + upload utilities
-│   │   ├── audit.py                 # Audit logging (Prefect tasks)
-│   │   ├── audit_db.py              # PostgreSQL audit DB layer
-│   │   └── __init__.py
-│   ├── scrapers/                    # Web scrapers
-│   │   ├── scrape_villes_fleuries.py
-│   │   ├── scrape_village_etape.py
-│   │   ├── scrape_petites_cites.py
-│   │   ├── scrape_famille_plus.py
-│   │   └── ...
-│   ├── staging/                     # Staging flow definitions
-│   └── custom_parsers/              # PDF parsers
-│       └── parse_ville_sportive.py
-├── flows_transformation/           # Transformation pipelines
-├── flows_integration/               # Integration pipelines
-│   ├── shared/                      # Shared utils (connection, validation, SCD2, fact_loader)
-│   └── integration/                 # Integration flow definitions
-├── blog/                           # Quarto blog (deployed to GitHub Pages root)
-│   ├── blog_utils.py               # SQL query helper (gold layer via Polaris)
-│   ├── favicon.svg                 # Site favicon
-│   ├── posts/                      # Blog posts
-│   ├── _freeze/                    # Pre-rendered outputs (committed to git)
-│   └── _quarto.yml                 # Quarto config
-├── scripts/                        # Utility scripts
-│   ├── dashboard/
-│   │   ├── refresh_dashboard.sh    # One-command dashboard refresh (6 steps)
-│   │   ├── generate_thumbnails.py  # Photo thumbnails → blog/data/img/
-│   │   ├── generate_master_parquet.py  # Master commune/visit parquet
-│   │   ├── generate_france_map.py  # Static France overview PNG
-│   │   ├── promote_photos.py       # Field-photo promotion + archival
-│   │   └── build_movie.sh          # Timelapse MP4 from snapshots
-│   ├── init_duckdb.sql.template    # SQL template (secrets from .env)
-│   ├── refresh_lakehouse_views.sh  # Refresh .duckdb gold/silver views
-│   ├── build_dbt_docs.sh           # Generate dbt docs into blog/_site/docs
-│   └── render_blog.sh              # Render Quarto blog + dbt docs
-├── french_towns_dbt/               # dbt project
+├── flows/                          # Combined orchestrator pipelines
+│   ├── french_towns_pipeline.py
+│   ├── staging_pipeline.py
+│   ├── transformation_pipeline.py
+│   └── integration_pipeline.py
+├── flows_bronze/                   # Bronze ingestion workspace member
+│   ├── pyproject.toml
+│   ├── shared/                     # Config, MinIO, download, audit, logging helpers
+│   ├── staging/                    # Download-based staging flows
+│   ├── scrapers/                   # Label website scrapers
+│   └── custom_parsers/             # PDF parsers (e.g. ville_sportive)
+├── flows_silver/                   # Silver transformation workspace member
+│   ├── pyproject.toml
+│   ├── shared/                     # dbt orchestration, validation, output logging
+│   └── transformation/             # dbt transformation flows
+├── flows_gold/                     # Gold integration workspace member
+│   ├── pyproject.toml
+│   ├── shared/                     # DuckDB/Iceberg connection, SCD2, fact loader
+│   └── integration/                # Integration flows
+├── dbt/                            # Shared dbt project
+│   ├── dbt_project.yml
+│   ├── profiles.yml
+│   ├── macros/
+│   ├── packages.yml
 │   └── models/
-│       ├── staging/                # Raw staging models
-│       ├── validated/              # Schema-enforced models
-│       │   ├── dim/
-│       │   └── fact/
-│       └── lakehouse/              # SCD Type 2 models
-├── tests/                          # Test suite (281 tests)
-│   ├── conftest.py
-│   ├── shared/                     # Tests for shared modules
-│   ├── scrapers/                   # Tests for web scrapers
-│   ├── custom_parsers/             # Tests for PDF parsers
-│   ├── blog/                       # Tests for blog utilities
-│   └── integration/                # Tests for gold-layer integration pipes
-├── .env.example                    # Environment variables template
-├── .envrc.example                  # direnv template
-├── config.yaml                     # Pipeline configuration
-├── docker/                         # Docker configs
-│   ├── docker-compose-minio.yml   # MinIO S3 storage
-│   ├── docker-compose-polaris.yml # Polaris Iceberg catalog
-│   ├── docker-compose-postgres.yml# PostgreSQL metadata database
-│   └── init-postgres.sh           # Creates `prefect` DB on first boot
-├── .env.example                   # Environment variables template
-└── pyproject.toml                 # Project config + linting
+│       ├── sources.yml             # External MinIO source definitions
+│       ├── staging/                # Scaffold (future staging models)
+│       ├── validated/
+│       │   ├── dim/                # Dimension models
+│       │   ├── fact/               # Fact models
+│       │   └── bridge/             # Bridge models
+│       └── lakehouse/              # Scaffold (future dbt SCD models)
+├── blog/                           # Quarto site and dashboards (workspace member)
+│   ├── pyproject.toml
+│   ├── _quarto.yml
+│   ├── blog_utils.py               # DuckDB/Polaris query helper
+│   ├── posts/                      # Blog posts (.qmd)
+│   ├── dashboards/                 # Visited-towns and departments dashboards
+│   └── data/                       # Dashboard data/thumbnails
+├── generate_reports/               # PDF/PNG report generator (workspace member)
+│   ├── pyproject.toml
+│   ├── cli.py, renderer.py, config.py, utils.py
+│   └── queries/general_report/     # SQL queries against Silver views
+├── data_sources/                   # Reference CSVs, generators, source notes
+├── seeds/                          # Ingestion seed lists
+├── scripts/                        # Utility and dashboard refresh scripts
+│   ├── dashboard/
+│   ├── dashboards_data/
+│   ├── init_duckdb.sql.template    # DuckDB gold/silver view template
+│   ├── refresh_lakehouse_views.sh  # Apply template to lakehouse.duckdb
+│   ├── build_dbt_docs.sh           # Generate dbt docs into blog/_site/docs
+│   └── render_blog.sh              # Render Quarto site + dbt docs
+├── tests/                          # pytest suite
+├── naming/                         # Naming conventions and YAML rules
+├── docker/                         # MinIO, Polaris, PostgreSQL Compose files
+├── img/                            # README images
+├── config.yaml                     # Source, scraper, parser, bucket configuration
+├── prefect.yaml                    # Prefect deployments
+├── setup_polaris.py                # Idempotent Polaris catalog bootstrap
+├── pyproject.toml                  # uv workspace root + tool config
+├── uv.lock
+├── .env.example
+├── .envrc.example
+└── README.md
 ```
 
 ---
 
 ## Visited-Towns Dashboard
 
-A self-contained Quarto dashboard (`blog/dashboards/visited-towns/`) that tracks
-the French communes visited in the field: an interactive folium map (clusters,
+A self-contained Quarto dashboard (`blog/dashboards/visited-towns/`) tracks the
+French communes visited in the field: an interactive folium map (clusters,
 photo/YouTube popups), a lightweight static France overview image, KPIs, badges,
-and per-department stats. Deployed to GitHub Pages: pushes to `master` touching
-`blog/_site/**` or `french_towns_dbt/**` trigger the `deploy_site.yml` workflow,
-which publishes the complete blog and dbt docs to the `gh-pages` branch.
+and per-department stats. It is deployed to GitHub Pages: pushes to `master`
+touching `blog/_site/**` or `dbt/**` trigger `deploy_site.yml`, which rebuilds the
+dbt docs and publishes the complete site to the `gh-pages` branch.
 
 ### Refresh
 
@@ -593,29 +677,28 @@ The refresh needs the `.env` secrets and a running Polaris catalog: the map and
 master parquet query `polaris.lakehouse.dim_geography` for commune geometry.
 
 Afterwards, commit and push the new thumbnails/dashboard data so the raw GitHub
-image URLs resolve, then run `promote_photos.py` to purge shipped photos from
-the QField project.
+image URLs resolve, then run `promote_photos.py` to purge shipped photos from the
+QField project.
 
-### France overview map
+### France Overview Map
 
 `generate_france_map.py` draws a sign-coloured choropleth of all ~35k communes:
-visited green, remaining red (both are module globals, `VISITED_COLOR` /
-`UNVISITED_COLOR`). Metropolitan France uses its native Lambert-93 projection
-(`EPSG:2154`); overseas territories are grouped into two thin-framed panels —
-**DROM** (971/972/973/974/976) and **COM & territoires** (975/977/978/986/987/988) —
-each territory enlarged in its own cell. TAAF (984) and Clipperton (989) are
-omitted as uninhabited.
+visited green, remaining red (module globals `VISITED_COLOR` / `UNVISITED_COLOR`).
+Metropolitan France uses its native Lambert-93 projection (`EPSG:2154`); overseas
+territories are grouped into two thin-framed panels — **DROM** (971/972/973/974/976)
+and **COM & territoires** (975/977/978/986/987/988) — each territory enlarged in
+its own cell. TAAF (984) and Clipperton (989) are omitted as uninhabited.
 
 The dashboard's OSM tile layer sets `referrer_policy="no-referrer-when-downgrade"`.
 OSM enforces that tile requests carry a `Referer`; opening the rendered HTML as a
 local `file://` file sends none, so OSM answers with a `403`. Served over
 `http(s)` (localhost or GitHub Pages) it works normally.
 
-### Snapshots & time-lapse
+### Snapshots & Time-Lapse
 
-Every refresh archives `data/dashboard/snapshots/<YYYY-MM-DD>.png` and
-`.parquet` — local only, since `data/` is gitignored (back it up yourself if you
-care about the history). Build a movie from the accumulated frames:
+Every refresh archives `data/dashboard/snapshots/<YYYY-MM-DD>.png` and `.parquet` —
+local only, since `data/` is gitignored (back it up yourself if you care about the
+history). Build a movie from the accumulated frames:
 
 ```bash
 bash scripts/dashboard/build_movie.sh   # → data/dashboard/snapshots/france_visited_movie.mp4
@@ -625,7 +708,7 @@ Needs at least two snapshots and `ffmpeg` installed. Frame filenames are
 chronological, so the movie shows the green growing across France over time; the
 parquet snapshots also allow re-rendering old maps with newer styling.
 
-### Field photos
+### Field Photos
 
 `promote_photos.py` manages the flow of field photos back from the QFieldCloud
 project to the archive, and purges uploaded thumbnails from the project so the
@@ -635,53 +718,75 @@ field app stays light. See its module docstring for the full contract.
 
 ## Data Sources
 
-| Dataset | Source | License |
-|---------|--------|---------|
-| Communes GeoJSON | [data.gouv.fr](https://www.data.gouv.fr/datasets/r/127cbafe-c944-4502-a31a-9cbf64fcc08b) | Licence Ouverte 2.0 |
-| Arrondissements | [INSEE](https://www.insee.fr/fr/statistiques/fichier/6051727/arrondissement_2022.csv) | Licence Ouverte 2.0 |
-| Departments | [INSEE](https://www.insee.fr/fr/statistiques/fichier/6051727/departement_2022.csv) | Licence Ouverte 2.0 |
-| Historical populations | [INSEE API](https://api.insee.fr/melodi/file/DS_POPULATIONS_HISTORIQUES) | Licence Ouverte 2.0 |
-| Salaries | [INSEE API](https://api.insee.fr/melodi/file/DS_BTS_SAL_EQTP_SEX_PCS) | Licence Ouverte 2.0 |
+Sources are declared in `config.yaml` and tracked in the `dim_source` table and
+`bridge_source_links` provenance bridge. Most government datasets are published
+under **Licence Ouverte 2.0**; scraped label data is public website content.
+
+| Category | Current sources / examples |
+|----------|----------------------------|
+| Geography | `french_communes`, `cog_ensemble`, `zip_codes`, `mountain_zones`, `littoral`, `island_communes` |
+| Demographics | `historical_population`, `salaries`, `births`, `deaths` (disabled, see #140), `family`, `migration`, `unemployment`, `filosofi_income` |
+| Equipment / public safety | `bpe`, `dim_equipment`, `criminality`, `dim_criminality_indicateur` |
+| Cultural heritage | `monuments_historiques` |
+| Calendar & reference | `data_sources/dim_calendar/` (holidays, lunar phases, presidents, legislatures), `data_sources/dim_source/` |
+| Labels (scrapers/parsers) | `petites_cites`, `villes_fleuries`, `plus_beaux_villages`, `villes_prudentes`, `village_etape`, `famille_plus`, `ville_sportive` |
+| Overseas | `overseas_population` |
+
+Detailed per-source URLs, download examples, and provenance notes live in
+`data_sources/*/README.md`, `config.yaml`, and the `dim_source` table. The
+`deaths` source is temporarily disabled after an INSEE endpoint deprecation
+(tracked in #140). A dedicated Data Sources section for the blog is tracked in
+#142.
 
 ---
 
 ## Blog
 
-The project blog is built with [Quarto](https://quarto.org/) at `blog/`:
-- **`blog/_quarto.yml`** — site config with `execute-dir: project` so Python imports
-  (e.g. `from blog_utils import sql_to_df`) resolve from the `blog/` directory.
+The project blog is built with [Quarto](https://quarto.org/) in `blog/`:
+
+- **`blog/_quarto.yml`** — site config with `execute-dir: project` so Python
+  imports (e.g. `from blog_utils import sql_to_df`) resolve from `blog/`.
 - **`blog/favicon.svg`** — map-pin favicon tied to the site theme.
-- **`blog/blog_utils.py`** — `sql_to_df()` helper that queries gold-layer Iceberg
+- **`blog/blog_utils.py`** — `sql_to_df()` helper that queries Gold-layer Iceberg
   tables via an in-memory DuckDB connection to Polaris.
-- Blog posts are written as `.qmd` files under `blog/posts/` and frozen on render
-  (`freeze: auto`). Frozen output in `_freeze/` is committed to git so CI
-  deploys pre-computed results without lakehouse access.
+- Blog posts are `.qmd` files under `blog/posts/` and dashboards under
+  `blog/dashboards/`; executed output is frozen in `_freeze/` and committed so CI
+  can deploy pre-computed pages without warehouse access.
+- A broader blog structure review (About, Insights, Documentation, Data Sources)
+  is tracked in #142.
 
 Render locally:
+
 ```bash
-scripts/render_blog.sh
+bash scripts/render_blog.sh
 ```
 
-This renders the site to `blog/_site/` and generates the dbt docs into
+This renders the site to `blog/_site/` and generates dbt docs into
 `blog/_site/docs/` via `scripts/build_dbt_docs.sh`, so `/docs/` is available in
 local previews. The generated docs directory is gitignored.
 
-Deployment: pushes to `master` touching `blog/_site/**` or `french_towns_dbt/**`
-trigger the `deploy_site.yml` workflow, which rebuilds the dbt docs and publishes
-the complete site (blog + `/docs/`) to the `gh-pages` branch in a single commit.
+Deployment: pushes to `master` touching `blog/_site/**` or `dbt/**` trigger
+`deploy_site.yml`, which rebuilds the dbt docs and publishes the complete site
+(blog + `/docs/`) to the `gh-pages` branch in a single commit.
+
+---
 
 ## Query the LakeHouse
 
-### Quick start (DBeaver / DuckDB)
+### Quick Start (DBeaver / DuckDB)
 
-A pre-configured `.duckdb` file at `~/Documents/lakehouse.duckdb` provides
-two schemas with lazy-view mappings to the lakehouse. No data is copied —
-every query hits the live Iceberg tables (gold) or MinIO parquet (silver).
+A pre-configured DuckDB file at `~/Documents/lakehouse.duckdb` provides two schemas
+with lazy-view mappings to the lakehouse. No data is copied — every query hits the
+live Gold Iceberg tables or Silver MinIO Parquet files.
 
 | Schema | Layer | Backend | Requires |
 |--------|-------|---------|----------|
 | `gold` | Business dimensions + facts | Polaris Iceberg catalog | Running Polaris + MinIO |
-| `silver` | Cleaned parquet | MinIO S3 | Running MinIO |
+| `silver` | Conformed Parquet | MinIO S3 | Running MinIO |
+
+Create/refresh the views with `bash scripts/refresh_lakehouse_views.sh` (uses
+`scripts/init_duckdb.sql.template`, `.env`, and the DuckDB CLI; override the target
+with `LAKEHOUSE_DB=/path/to/file.duckdb`).
 
 **Open in DBeaver:**
 
@@ -707,27 +812,26 @@ ATTACH IF NOT EXISTS 'french_towns' AS polaris (
 ```sql
 -- Gold: business-ready dimensions and facts
 SELECT * FROM gold.dim_communes LIMIT 10;
-SELECT code_commune, population FROM gold.fact_population WHERE year = 2021;
+SELECT id, year, population FROM gold.fact_population WHERE year = 2021 LIMIT 10;
 
--- Silver: validated parquet (identical data, no Polaris dependency)
+-- Silver: validated Parquet (identical data, no Polaris dependency)
 SELECT * FROM silver.dim_communes LIMIT 10;
 ```
 
-**Important:** The init SQL runs automatically every time DBeaver connects —
-there is nothing else to configure or update when tables are added.
+**Important:** The init SQL runs automatically every time DBeaver connects — there
+is nothing else to configure when tables are added (after adding views to the
+template and rerunning the refresh script).
 
 ### Via DuckDB CLI
 
 ```bash
 cd french_towns_lakehouse
-source .env
-bash scripts/refresh_lakehouse_views.sh    # one-time: create/update views
-
-# Then query interactively
+set -a; source .env; set +a
+bash scripts/refresh_lakehouse_views.sh    # one-time / after adding views
 duckdb ~/Documents/lakehouse.duckdb
 ```
 
-Inside DuckDB shell:
+Inside the DuckDB shell:
 
 ```sql
 LOAD iceberg;
@@ -745,7 +849,7 @@ ATTACH IF NOT EXISTS 'french_towns' AS polaris (
 SELECT name, department_name FROM gold.dim_communes LIMIT 5;
 ```
 
-### Example queries
+### Example Queries
 
 ```sql
 -- Top 10 most populous communes in 2021
@@ -765,72 +869,77 @@ SELECT c.region_name,
 FROM gold.dim_communes c
 JOIN gold.fact_salaries s ON c.id = s.id
 WHERE c.flag_metropole = 1
+  AND s.year = 2023
 GROUP BY c.region_name
 ORDER BY gap_pct DESC;
 
--- Time travel: commune names as they existed on 2025-01-01
+-- Time travel: commune names as they existed on 2025-01-01 (Iceberg snapshot query)
 SELECT * FROM polaris.lakehouse.dim_communes
-    FOR SYSTEM_TIME AS OF TIMESTAMP '2025-01-01 00:00:00';
+FOR SYSTEM_TIME AS OF TIMESTAMP '2025-01-01 00:00:00';
 ```
 
-### Adding new tables
+### Adding New Tables
 
-When a new table is added to the lakehouse (via the integration pipeline):
+When a new table is added to the lakehouse via the integration pipeline:
 
-1. Add a `CREATE OR REPLACE VIEW gold.<table> AS SELECT * FROM polaris.lakehouse.<table>;`
-    line to [`scripts/init_duckdb.sql.template`](scripts/init_duckdb.sql.template)
-2. Run `bash scripts/refresh_lakehouse_views.sh` to sync the `.duckdb` file
-3. In DBeaver: right-click connection → **Refresh**
+1. Add a view in [`scripts/init_duckdb.sql.template`](scripts/init_duckdb.sql.template):
+   `CREATE OR REPLACE VIEW gold.<table> AS SELECT * FROM polaris.lakehouse.<table>;`
+   (and a matching `silver.<table>` view over `s3://validated/<table>.parquet` if applicable).
+2. Run `bash scripts/refresh_lakehouse_views.sh` to sync the `.duckdb` file.
+3. In DBeaver: right-click the connection → **Refresh**.
 
-The init SQL in DBeaver settings does not need to change — the views are
-stored in the `.duckdb` file itself.
+The DBeaver init SQL does not need to change — views are stored in the `.duckdb`
+file itself.
 
-### Architecture note
+### Architecture Note
 
-This setup uses lazy views — no data is copied from Iceberg into the
-DuckDB file. The `.duckdb` file is a 268 KB container holding only
-schema definitions (`CREATE VIEW`, `CREATE SCHEMA`, a persisted S3
-secret). Every query resolves against the live data, keeping a single
-source of truth. The only per-connection overhead is `LOAD iceberg;`
-(≈1 second) and two `IF NOT EXISTS` DDL statements.
-
----
-
-## Documentation
-
-- **Blog:** [https://enarroied.github.io/french_towns_lakehouse/](https://enarroied.github.io/french_towns_lakehouse/)
-- **dbt Docs:** [https://enarroied.github.io/french_towns_lakehouse/docs/](https://enarroied.github.io/french_towns_lakehouse/docs/)
-- **Custom Parsers:** [flows_staging/custom_parsers/README.md](flows_staging/custom_parsers/README.md)
-- **Integration Pipelines:** [flows_integration/integration/README.md](flows_integration/integration/README.md)
-
----
+This setup uses lazy views — no data is copied from Iceberg or MinIO into the
+DuckDB file. The `.duckdb` file only holds schema definitions (`CREATE VIEW`,
+`CREATE SCHEMA`, and persisted secrets). Every query resolves against live data,
+keeping a single source of truth. Each connection only needs `LOAD iceberg;` and
+the `IF NOT EXISTS` DDL statements.
 
 ---
 
 ## Generate Reports
 
-Generate PNG slides + PDF summaries from lakehouse data:
+Generate PDF summaries and PNG/HTML slides from the Silver Parquet layer (MinIO
+`validated` bucket):
 
 ```bash
 # Specific department
-python -m generate_reports.cli --department 75
+uv run python -m generate_reports.cli --department 75
 
 # Multiple departments
-python -m generate_reports.cli --department 75 --department 33
+uv run python -m generate_reports.cli --department 75 --department 33
 
 # All departments
-python -m generate_reports.cli --all-departments
+uv run python -m generate_reports.cli --all-departments
 
 # Limit cities per department (for testing)
-python -m generate_reports.cli --department 75 --limit 5
+uv run python -m generate_reports.cli --department 75 --limit 5
 ```
 
 **Output:**
 
-- `output/{department_code}/{commune_id}_slide{1..6}.png` — 6 slides per city (1920×1080)
-  - Slides 1-3: Population (hero KPI, trend chart, dept comparison)
-  - Slides 4-6: Salary (hero KPI, trend chart, dept comparison)
-- `output/{department_code}_summary.pdf` — Department summary with Great Table
+- `output/{department_code}/{commune_id}_{name_slug}_slide{1..6}.png` (with HTML
+  equivalents for hero/comparison slides):
+  - Slides 1–3: Population (hero KPI, trend chart, table/history)
+  - Slides 4–6: Median income (Filosofi `fact_income`: hero KPI, trend chart, comparison)
+- `output/{department_code}_summary.pdf` — department summary with Great Tables
+
+The report generator reads `s3://validated/{dim_communes,dim_geography,fact_population,fact_income}.parquet`,
+so MinIO and a valid `.env` must be available.
+
+---
+
+## Documentation
+
+- **Blog & project site:** [https://enarroied.github.io/french_towns_lakehouse/](https://enarroied.github.io/french_towns_lakehouse/)
+- **dbt Docs:** [https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview](https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview)
+- **Custom Parsers:** [flows_bronze/custom_parsers/README.md](flows_bronze/custom_parsers/README.md)
+- **Integration Pipelines:** [flows_gold/integration/README.md](flows_gold/integration/README.md)
+- **Naming conventions:** [naming/README.md](naming/README.md)
 
 ---
 
@@ -842,29 +951,46 @@ python -m generate_reports.cli --department 75 --limit 5
 # Run all tests
 uv run pytest tests/ -v
 
-# Skip integration tests (require Prefect API)
+# Skip integration tests (need external services)
 uv run pytest tests/ -v -m "not integration"
 
-# Run specific test file
+# Run a specific test file
 uv run pytest tests/scrapers/test_scrape_villes_fleuries.py -v
 ```
+
+Some tests are marked `integration` and require external services (Prefect API,
+MinIO, PostgreSQL/Polaris) or network access.
 
 ### Linting & Code Quality
 
 ```bash
 # Check linting
-ruff check flows_staging/ tests/
+uv run ruff check .
 
 # Auto-fix linting issues
-ruff check flows_staging/ tests/ --fix
+uv run ruff check . --fix
+
+# Format
+uv run ruff format .
+
+# Type checking
+uv run ty check
 
 # Check for dead code
-vulture flows_staging --min-confidence 80
+uv run vulture flows_bronze flows_silver --min-confidence 80
+
+# Run all pre-commit hooks
+uv run pre-commit run --all-files
 ```
 
 ### Adding a New Scraper
 
-1. Create scraper in `flows_staging/scrapers/scrape_<name>.py`
-2. Use `write_csv_for_staging()` (from `flows_staging.shared.download`) + `_process_single_file()` (from `flows_staging.shared.staging_base`) for CSV upload and staging
-3. Add config entry in `config.yaml` under `scrapers`
-4. Add tests in `tests/scrapers/test_scrape_<name>.py`
+1. Create a scraper module in `flows_bronze/scrapers/scrape_<name>.py`.
+2. Use `write_csv_for_staging()` (from `flows_bronze.shared.download`) and
+   `_process_single_file()` (from `flows_bronze.shared.staging_base`) for CSV
+   upload and staging.
+3. Add a config entry in `config.yaml` under `scrapers` (URL, module, domain,
+   target folder, user agent, etc.).
+4. Add a corresponding deployment entry in `prefect.yaml` if it should run
+   individually.
+5. Add tests in `tests/scrapers/test_scrape_<name>.py`.

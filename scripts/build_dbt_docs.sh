@@ -7,7 +7,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-DBT_DIR="$PROJECT_ROOT/french_towns_dbt"
+DBT_DIR="$PROJECT_ROOT/dbt"
 DOCS_DIR="$PROJECT_ROOT/blog/_site/docs"
 
 if [ -x "$PROJECT_ROOT/.venv/bin/dbt" ]; then

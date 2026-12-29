@@ -621,11 +621,9 @@ SOURCES: dict = {
 
 def upload_to_minio(csv_path: Path) -> None:
     """Upload the harmonized CSV to MinIO staging (bronze layer)."""
-    from flows_staging.shared.download import (  # noqa: PLC0415
-        _add_timestamp_to_filename,
-    )
-    from flows_staging.shared.minio import _upload_file_to_staging  # noqa: PLC0415
-    from flows_staging.shared.minio import get_minio_client  # noqa: PLC0415
+    from flows_bronze.shared.download import _add_timestamp_to_filename  # noqa: PLC0415
+    from flows_bronze.shared.minio import _upload_file_to_staging  # noqa: PLC0415
+    from flows_bronze.shared.minio import get_minio_client  # noqa: PLC0415
 
     minio = get_minio_client()
     bucket = "staging-current"

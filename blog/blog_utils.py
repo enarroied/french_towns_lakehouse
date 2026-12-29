@@ -79,10 +79,10 @@ def sql_to_df(
     -------
     pl.DataFrame or pd.DataFrame
     """
-    res = _connect().execute(query, params or [])
+    res = _connect().sql(query, params=params or [])
     if dataframe_type == "polars":
-        return res.pl()
+        return pl.from_arrow(res.to_arrow_table())
     if dataframe_type == "pandas":
-        return res.fetchdf()
+        return res.df()
     msg = f"dataframe_type must be 'polars' or 'pandas', got '{dataframe_type}'"
     raise ValueError(msg)

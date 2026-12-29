@@ -1,6 +1,8 @@
 import logging
 import os
 from pathlib import Path
+from typing import Any
+from typing import cast
 
 import altair as alt
 import pandas as pd
@@ -100,7 +102,7 @@ def create_slide_trend(
     df_clean["year"] = df_clean["year"].astype(int)
 
     chart = (
-        alt.Chart(df_clean)
+        cast(Any, alt.Chart(df_clean))
         .mark_line(
             color="#4CAF50",
             strokeWidth=4,
@@ -340,31 +342,33 @@ def create_slide_comparison_combined(
         range=["#42A5F5", "#4CAF50"],
     )
 
-    sub_charts = []
+    sub_charts: list[Any] = []
     for i, m in enumerate(metrics):
-        max_val = max(m["city_val"], m["dept_val"])
-        dept_pct = -m["dept_val"] / max_val * 100
-        city_pct = m["city_val"] / max_val * 100
+        metric_name = str(m["name"])
+        dept_val = float(m["dept_val"])
+        city_val = float(m["city_val"])
+        ratio = float(m["ratio"])
+        max_val = max(city_val, dept_val)
+        dept_pct = -dept_val / max_val * 100
+        city_pct = city_val / max_val * 100
 
         rows = [
             {
                 "row": "",
                 "type": "Dept Avg",
                 "pct": dept_pct,
-                "raw_value": f"{int(m['dept_val']):,}",
+                "raw_value": f"{int(dept_val):,}",
             },
             {
                 "row": "",
                 "type": city_name,
                 "pct": city_pct,
-                "raw_value": f"{int(m['city_val']):,}",
+                "raw_value": f"{int(city_val):,}",
             },
         ]
         df = pd.DataFrame(rows)
 
-        ratio_text = (
-            f"{m['ratio']:.1f}x {'above' if m['ratio'] >= 1 else 'below'} dept avg"
-        )
+        ratio_text = f"{ratio:.1f}x {'above' if ratio >= 1 else 'below'} dept avg"
 
         show_legend = i == 0
         legend_param = (
@@ -380,7 +384,7 @@ def create_slide_comparison_combined(
         )
 
         bar = (
-            alt.Chart(df)
+            cast(Any, alt.Chart(df))
             .mark_bar(size=40)
             .encode(
                 x=alt.X(
@@ -391,7 +395,7 @@ def create_slide_comparison_combined(
                 ),
                 y=alt.Y(
                     "row:N",
-                    title=m["name"],
+                    title=metric_name,
                     axis=alt.Axis(
                         titleFontSize=28,
                         titleColor="white",
@@ -411,7 +415,7 @@ def create_slide_comparison_combined(
         )
 
         dept_text = (
-            alt.Chart(df[df["type"] == "Dept Avg"])
+            cast(Any, alt.Chart(df[df["type"] == "Dept Avg"]))
             .mark_text(
                 align="right",
                 baseline="middle",
@@ -426,7 +430,7 @@ def create_slide_comparison_combined(
             )
         )
         city_text = (
-            alt.Chart(df[df["type"] == city_name])
+            cast(Any, alt.Chart(df[df["type"] == city_name]))
             .mark_text(
                 align="left",
                 baseline="middle",
@@ -443,7 +447,7 @@ def create_slide_comparison_combined(
 
         ratio_df = pd.DataFrame([{"label": ratio_text}])
         ratio_text_layer = (
-            alt.Chart(ratio_df)
+            cast(Any, alt.Chart(ratio_df))
             .mark_text(
                 align="center",
                 baseline="top",
@@ -455,16 +459,19 @@ def create_slide_comparison_combined(
             .encode(x=alt.value(600), y=alt.value(140), text=alt.Text("label:N"))
         )
 
-        chart = alt.layer(bar, dept_text, city_text, ratio_text_layer).properties(
+        chart = cast(
+            Any, alt.layer(bar, dept_text, city_text, ratio_text_layer)
+        ).properties(
             width=1200,
             height=200,
         )
         sub_charts.append(chart)
 
+    final: Any
     if len(sub_charts) == 1:
         final = sub_charts[0]
     else:
-        final = alt.vconcat(*sub_charts).resolve_legend(color="shared")
+        final = cast(Any, alt.vconcat(*sub_charts)).resolve_legend(color="shared")
 
     final = (
         final.properties(
