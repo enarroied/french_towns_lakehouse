@@ -1,0 +1,57 @@
+---
+title: "Architecture Overview"
+description: "How data moves through the Bronze, Silver, and Gold layers of the French Towns Lakehouse."
+date: 2026-12-28
+---
+
+The lakehouse is organized as a medallion pipeline: raw data is landed and
+audited in Bronze, transformed into conformed dimensional models in Silver, and
+published as Iceberg tables in Gold. The blog and dashboards are read-only
+consumers of the Gold layer.
+
+```{=html}
+<div class="flow-diagram" style="display:flex; flex-wrap:wrap; align-items:stretch; gap:0.6rem; margin:1.25rem 0 1.5rem;">
+  <div style="flex:1 1 150px; border:1px solid var(--bs-border-color); border-radius:10px; padding:0.7rem 0.85rem; background:var(--bs-secondary-bg);"><strong>Sources</strong><br/>Public APIs, portals, scrapers</div>
+  <div style="align-self:center; color:var(--bs-secondary-color); font-size:1.3rem;">→</div>
+  <div style="flex:1 1 150px; border:1px solid var(--bs-border-color); border-radius:10px; padding:0.7rem 0.85rem; background:var(--bs-secondary-bg);"><strong>Bronze</strong><br/>flows_bronze<br/><span style="color:var(--bs-secondary-color);">MinIO staging-current</span></div>
+  <div style="align-self:center; color:var(--bs-secondary-color); font-size:1.3rem;">→</div>
+  <div style="flex:1 1 150px; border:1px solid var(--bs-border-color); border-radius:10px; padding:0.7rem 0.85rem; background:var(--bs-secondary-bg);"><strong>Silver</strong><br/>dbt + DuckDB<br/><span style="color:var(--bs-secondary-color);">MinIO validated</span></div>
+  <div style="align-self:center; color:var(--bs-secondary-color); font-size:1.3rem;">→</div>
+  <div style="flex:1 1 150px; border:1px solid var(--bs-border-color); border-radius:10px; padding:0.7rem 0.85rem; background:var(--bs-secondary-bg);"><strong>Gold</strong><br/>DuckDB Iceberg + Polaris<br/><span style="color:var(--bs-secondary-color);">lakehouse namespace</span></div>
+  <div style="align-self:center; color:var(--bs-secondary-color); font-size:1.3rem;">→</div>
+  <div style="flex:1 1 150px; border:1px solid var(--bs-border-color); border-radius:10px; padding:0.7rem 0.85rem; background:var(--bs-secondary-bg);"><strong>Presentation</strong><br/>Insights, dashboards, reports</div>
+</div>
+```
+
+## Layers
+
+- **Bronze (`flows_bronze`)** downloads open datasets, scrapes label sites, and
+  parses PDFs. Files land in MinIO's `staging-current` bucket. MD5 hashes and
+  run metadata are recorded in PostgreSQL, and replaced versions are archived
+  to `evidence-archive` so raw history is not lost.
+- **Silver (`flows_silver` + dbt)** uses external dbt models backed by DuckDB to
+  read staged sources from MinIO and write conformed Parquet tables —
+  dimensions, facts, and bridges — into the `validated` bucket. Schema tests
+  enforce uniqueness, non-null keys, allowed values, and relationships.
+- **Gold (`flows_gold` + Apache Polaris)** loads validated Parquet into Apache
+  Iceberg tables in the `lakehouse` namespace via DuckDB's Iceberg extension.
+  Dimensions are historized with SCD Type 2; facts and bridges are loaded with
+  append/replace semantics and provenance links.
+- **Presentation** includes this Quarto site, interactive dashboards, DuckDB
+  views over Silver Parquet and Gold Iceberg, and generated reports.
+
+## Components
+
+| Component | Responsibility |
+|-----------|----------------|
+| Prefect | Orchestrates staging, transformation, and integration flows |
+| MinIO | S3-compatible object storage for buckets and archives |
+| dbt + DuckDB | Transforms staged data into validated Parquet models |
+| Apache Polaris | Iceberg REST catalog and metadata persistence |
+| PostgreSQL | Prefect state, audit tables, and Polaris metadata |
+| Quarto | Builds the static site, dashboards, and generated reference pages |
+
+For the detailed model structure, see [Data Model: Star Schema](../data-model/index.qmd).
+For local services and maintenance commands, see [Operations](../operations/index.qmd).
+The full setup and configuration reference lives in the
+[project README](https://github.com/enarroied/french_towns_lakehouse#readme).

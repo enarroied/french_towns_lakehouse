@@ -10,12 +10,16 @@ website:
   favicon: favicon.svg
   navbar:
     left:
-      - text: "Blog"
-        href: index.qmd
-      - text: "Dashboards"
-        href: dashboards/index.qmd
       - text: "About"
         href: about.qmd
+      - text: "Insights"
+        href: index.qmd
+      - text: "Technical Notes"
+        href: technical-notes/index.qmd
+      - text: "Source Notes"
+        href: source-notes/index.qmd
+      - text: "Dashboards"
+        href: dashboards/index.qmd
     right:
       - text: "dbt Docs"
         href: "https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview"

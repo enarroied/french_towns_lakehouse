@@ -1,10 +1,22 @@
 [
   {
+    "listing": "/source-notes/index.html",
+    "items": []
+  },
+  {
     "listing": "/index.html",
     "items": [
       "/posts/visit-all-towns-france/index.html",
       "/posts/commune_names/index.html",
       "/posts/hello-world/index.html"
+    ]
+  },
+  {
+    "listing": "/technical-notes/index.html",
+    "items": [
+      "/technical-notes/data-model/index.html",
+      "/technical-notes/architecture/index.html",
+      "/technical-notes/operations/index.html"
     ]
   }
 ]

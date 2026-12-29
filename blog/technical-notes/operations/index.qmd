@@ -1,0 +1,53 @@
+---
+title: "Operations & Runbooks"
+description: "Local services, backups, and maintenance commands for the lakehouse."
+date: 2026-12-27
+---
+
+The full stack runs locally in Docker and Python virtual environments managed
+with `uv`. This page collects the commands needed for routine maintenance; the
+project README is the exhaustive reference.
+
+## Local services
+
+| Service | Address | Notes |
+|---------|---------|-------|
+| MinIO | `localhost:19000` (S3), `localhost:19001` (console) | Shared `docker_lakehouse-net` network |
+| PostgreSQL | `127.0.0.1:5433` | Single Docker instance: `metadata`, `prefect`, `polaris_meta` |
+| Apache Polaris | `localhost:8181` | Iceberg catalog backed by `polaris_meta` |
+| Prefect server | `localhost:4200` | Orchestration API and UI |
+
+## Common commands
+
+```bash
+# Start infrastructure (see README for the full order)
+docker compose -f docker/docker-compose-minio.yml up -d
+docker compose -f docker/docker-compose-postgres.yml --env-file .env up -d
+docker compose -f docker/docker-compose-polaris.yml --env-file .env up -d
+
+# Render the site and regenerate dbt docs + star schema map
+bash scripts/render_blog.sh
+
+# Refresh the DuckDB views over Silver and Gold
+bash scripts/refresh_lakehouse_views.sh
+
+# Run quality checks
+uv run pytest
+uv run ruff check .
+```
+
+## Backups and recovery
+
+- **PostgreSQL:** all project databases live in the Docker `postgres-lakehouse`
+  container. See the backup and restore procedure in the
+  [README PostgreSQL section](https://github.com/enarroied/french_towns_lakehouse#postgresql).
+- **Polaris and Iceberg:** schema upgrades, backup/rollback steps, and the
+  manifest repair runbook live in
+  [`docs/duckdb-polaris-upgrade.md`](https://github.com/enarroied/french_towns_lakehouse/blob/master/docs/duckdb-polaris-upgrade.md).
+
+## Generated docs
+
+`scripts/build_dbt_docs.sh` regenerates `dbt docs` into `/docs/` and uses
+`dbterd` to build `/docs/star-schema.html` from `dbt/target/manifest.json`.
+Pushes to `master` that touch `dbt/**` or the site output redeploy the pages
+through `.github/workflows/deploy_site.yml`.

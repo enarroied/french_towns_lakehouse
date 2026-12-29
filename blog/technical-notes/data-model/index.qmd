@@ -1,0 +1,64 @@
+---
+title: "Data Model: Star Schema"
+description: "Dimensions, facts, bridges, keys, tests, and SCD2 history in the lakehouse."
+date: 2026-12-29
+---
+
+The validated data model follows a Kimball-style star schema. dbt models under
+`dbt/models/validated/` are organized into dimensions, facts, and bridges.
+They are materialized as conformed Parquet tables in the `validated` bucket and
+then integrated into Iceberg tables in Gold.
+
+::: {.callout-tip}
+## Explore the live model
+
+The [generated star schema map](../../docs/star-schema.html) is rebuilt from
+dbt's manifest and relationship tests with `dbterd` whenever the dbt docs are
+regenerated. For model definitions, column descriptions, tests, and lineage,
+see the [dbt docs](https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview).
+:::
+
+## Dimensions
+
+Dimensions (`dim_*`) describe the entities that give facts their context:
+communes, geography, calendar dates, sources, equipment types, criminality
+indicators, monuments, labels, ZIP codes, and neighbour relationships. They use
+stable natural business keys — for example, the five-character INSEE commune
+code — alongside descriptive attributes.
+
+## Facts
+
+Facts (`fact_*`) record measurements at a declared grain: population by commune
+and year, salaries by commune, unemployment, income, local equipment,
+criminality, and classification history. Their foreign keys point back to
+dimensions, typically the commune dimension, and composite uniqueness tests pin
+down the grain.
+
+## Bridges
+
+Bridges (`bridge_*`) resolve many-to-many relationships that cannot live
+directly on either entity: communes to ZIP codes, monuments to communes, and
+source provenance links. They store the pair of keys plus any relationship
+attributes.
+
+## Keys, history, and tests
+
+- **Natural keys** identify business entities and appear across Silver models.
+- **SCD Type 2** historization is applied in Gold by
+  `flows_gold/shared/scd2.py`, adding `surrogate_key`, `effective_date`,
+  `expiry_date`, `is_current`, and `inserted_at` columns to dimension history.
+  Silver dimensions hold the conformed current attributes.
+- **dbt schema tests** encode data contracts: uniqueness, not-null constraints,
+  accepted values, composite key checks, and `relationships` tests. The
+  relationship tests are also what power the generated star-schema map.
+
+## Keeping the reference current
+
+Add or update descriptions, data types, and relationship tests in the
+`*_schema.yml` files next to each model. When dbt docs are rebuilt,
+`scripts/build_dbt_docs.sh` runs `dbterd` against the generated dbt artifacts
+and refreshes the star-schema map automatically. Adding a relationship test is
+enough to add a new arrow to the diagram.
+
+The current setup keeps SCD Type 2 historization in Gold; moving history into
+Silver/Gold marts is a planned evolution of the model.
