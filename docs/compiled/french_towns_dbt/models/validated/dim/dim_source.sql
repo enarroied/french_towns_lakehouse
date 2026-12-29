@@ -9,4 +9,9 @@ SELECT
     reference_url::VARCHAR(1024) AS reference_url,
     license::VARCHAR(255)       AS license,
     description::VARCHAR(4096)  AS description
-FROM read_csv_auto('s3://staging-current/dim_source/sources_*.csv')
+FROM read_csv_auto(
+    
+    
+        's3://staging-current/dim_source/sources_*.csv'
+    
+)

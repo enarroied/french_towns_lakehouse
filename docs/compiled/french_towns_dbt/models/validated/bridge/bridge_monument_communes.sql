@@ -34,7 +34,7 @@ cleaned AS (
 ),
 
 mapped AS (
-    SELECT
+    SELECT DISTINCT
         monument_reference,
         CASE
             WHEN commune_code ~ '^751[0-9]{2}$' THEN '75056'

@@ -1,9 +1,9 @@
 
 
+WITH links AS (
 
 
 SELECT
-    ROW_NUMBER() OVER () AS source_link_id,
     'fact_population' AS target_table,
     id || '|' || year AS target_key,
     s.source_id
@@ -18,7 +18,6 @@ UNION ALL
 
 
 SELECT
-    ROW_NUMBER() OVER () AS source_link_id,
     'fact_salaries' AS target_table,
     id || '|' || year AS target_key,
     s.source_id
@@ -33,7 +32,6 @@ UNION ALL
 
 
 SELECT
-    ROW_NUMBER() OVER () AS source_link_id,
     'fact_equipment' AS target_table,
     commune_id || '|' || year || '|' || equipment_type_id AS target_key,
     s.source_id
@@ -48,7 +46,6 @@ UNION ALL
 
 
 SELECT
-    ROW_NUMBER() OVER () AS source_link_id,
     'dim_communes' AS target_table,
     id AS target_key,
     s.source_id
@@ -63,7 +60,6 @@ UNION ALL
 
 
 SELECT
-    ROW_NUMBER() OVER () AS source_link_id,
     'dim_geography' AS target_table,
     commune_id AS target_key,
     s.source_id
@@ -78,7 +74,6 @@ UNION ALL
 
 
 SELECT
-    ROW_NUMBER() OVER () AS source_link_id,
     'dim_zip_codes' AS target_table,
     id::VARCHAR AS target_key,
     s.source_id
@@ -93,7 +88,6 @@ UNION ALL
 
 
 SELECT
-    ROW_NUMBER() OVER () AS source_link_id,
     'dim_equipment' AS target_table,
     equipment_type_id::VARCHAR AS target_key,
     s.source_id
@@ -109,7 +103,6 @@ UNION ALL
 
 
 SELECT
-    ROW_NUMBER() OVER () AS source_link_id,
     'dim_labels' AS target_table,
     id || '|' || COALESCE(label_type, '') AS target_key,
     m.source_id
@@ -144,7 +137,6 @@ UNION ALL
 
 
 SELECT
-    ROW_NUMBER() OVER () AS source_link_id,
     'bridge_communes_zip_codes' AS target_table,
     commune_id || '|' || zip_code_id::VARCHAR AS target_key,
     s.source_id
@@ -159,7 +151,6 @@ UNION ALL
 
 
 SELECT
-    ROW_NUMBER() OVER () AS source_link_id,
     'dim_neighbour_communes' AS target_table,
     parcel_id || '|' || neighbor_id AS target_key,
     s.source_id
@@ -174,7 +165,6 @@ UNION ALL
 
 
 SELECT
-    ROW_NUMBER() OVER () AS source_link_id,
     'dim_criminality_indicateur' AS target_table,
     indicateur_id::VARCHAR AS target_key,
     s.source_id
@@ -189,7 +179,6 @@ UNION ALL
 
 
 SELECT
-    ROW_NUMBER() OVER () AS source_link_id,
     'fact_criminality' AS target_table,
     commune_id || '|' || annee || '|' || indicateur_id AS target_key,
     s.source_id
@@ -199,3 +188,14 @@ CROSS JOIN (
     WHERE source_name IN ('criminality')
 ) s
 
+
+)
+
+SELECT
+    ROW_NUMBER() OVER (
+        ORDER BY target_table, target_key, source_id
+    ) AS source_link_id,
+    target_table,
+    target_key,
+    source_id
+FROM links

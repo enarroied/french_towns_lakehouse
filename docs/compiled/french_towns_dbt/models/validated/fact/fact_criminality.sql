@@ -1,8 +1,10 @@
 
 
+
+
 WITH raw AS (
     SELECT
-        CODGEO_2025::VARCHAR(5)   AS commune_id,
+        CODGEO_0000::VARCHAR(5) AS commune_id,
         annee::INTEGER            AS annee,
         indicateur::VARCHAR(100)  AS indicateur,
         nombre::INTEGER           AS nombre,

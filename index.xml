@@ -8213,7 +8213,7 @@ font-style: inherit;">"Source: gold.dim_communes"</span>)</span>
 </div>
 <p>This project builds a self-hosted data lakehouse for all 35,000+ French communes. It downloads open government datasets (INSEE, Laposte, data.gouv.fr) and scrapes municipal label sites (flower cities, sports towns, heritage villages), then transforms everything into clean, queryable Parquet files using DuckDB and dbt.</p>
 <p>Check out the <a href="../../dashboards/visited-towns/">visited-towns dashboard</a> for field trips and the <a href="../../about.html">About</a> page for the project overview.</p>
-<p>The <a href="https://enarroied.github.io/french_towns_lakehouse/docs/">dbt documentation</a> shows the full data lineage and model definitions.</p>
+<p>The <a href="https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview">dbt documentation</a> shows the full data lineage and model definitions.</p>
 <p>All source code is on GitHub: <a href="https://github.com/enarroied/french_towns_lakehouse">github.com/enarroied/french_towns_lakehouse</a>.</p>
 <p>Stay tuned for more posts.</p>
 
