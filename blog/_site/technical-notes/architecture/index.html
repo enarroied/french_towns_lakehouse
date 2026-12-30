@@ -363,10 +363,10 @@ ul.task-list li input[type="checkbox"] {
 <section id="layers" class="level2">
 <h2 class="anchored" data-anchor-id="layers">Layers</h2>
 <ul>
-<li><strong>Bronze — raw landing (not dbt).</strong> <code>flows_bronze</code> uses Python and Prefect to download open datasets, scrape label sites, and parse PDFs. Files land in MinIO’s <code>staging-current</code> bucket. MD5 hashes and run metadata are recorded in PostgreSQL, and replaced versions are archived to <code>evidence-archive</code> so raw history is not lost. Bronze stays source-faithful; ingestion and business modeling do not belong in dbt.</li>
-<li><strong>Silver — conformed star schema (dbt).</strong> <code>flows_silver</code> runs dbt models backed by DuckDB to read staged sources from MinIO and write conformed Parquet tables — dimensions, facts, and bridges — into the <code>validated</code> bucket. Schema tests enforce uniqueness, non-null keys, allowed values, and relationships. Silver is the reusable star schema that every mart should build on.</li>
-<li><strong>Gold — data marts (target).</strong> Gold is intended to hold domain- and consumer-oriented marts composed from Silver for dashboards, reports, and analyses rather than re-implementing ingestion or creating a competing star model. Today, <code>flows_gold</code> loads validated Parquet into Apache Iceberg tables in the <code>lakehouse</code> namespace via DuckDB’s Iceberg extension and applies SCD Type 2 historization to dimensions; facts and bridges are loaded with append/replace semantics and provenance links.</li>
-<li><strong>Presentation</strong> includes this Quarto site, interactive dashboards, DuckDB views over Silver Parquet and Gold Iceberg, and generated reports.</li>
+<li><strong>Bronze: raw landing (not dbt).</strong> <code>flows_bronze</code> uses Python and Prefect to download open datasets, scrape label sites, and parse PDFs. Files land in MinIO’s <code>staging-current</code> bucket. MD5 hashes and run metadata are recorded in PostgreSQL, and replaced versions are archived to <code>evidence-archive</code> so raw history is not lost. Bronze stays source-faithful; ingestion and business modeling do not belong in dbt.</li>
+<li><strong>Silver: conformed star schema (dbt).</strong> <code>flows_silver</code> runs dbt models backed by DuckDB to read staged sources from MinIO and write conformed Parquet tables — dimensions, facts, and bridges — into the <code>validated</code> bucket. Schema tests enforce uniqueness, non-null keys, allowed values, and relationships. Silver is the reusable star schema that every mart should build on.</li>
+<li><strong>Gold: data marts (target).</strong> Gold is intended to hold domain- and consumer-oriented marts composed from Silver for dashboards, reports, and analyses rather than re-implementing ingestion or creating a competing star model. Today, <code>flows_gold</code> loads validated Parquet into Apache Iceberg tables in the <code>lakehouse</code> namespace via DuckDB’s Iceberg extension and applies SCD Type 2 historization to dimensions; facts and bridges are loaded with append/replace semantics and provenance links.</li>
+<li><strong>Presentation / consumers</strong> includes this Quarto site, interactive dashboards, generated reports, and the local DuckDB view file (<code>~/Documents/lakehouse.duckdb</code>) with lazy <code>silver</code> views over Silver Parquet and <code>gold</code> views over Gold Iceberg for ad-hoc SQL.</li>
 </ul>
 </section>
 <section id="current-state-vs-target-direction" class="level2">
@@ -444,7 +444,7 @@ ul.task-list li input[type="checkbox"] {
 </tr>
 </tbody>
 </table>
-<p>For the Silver model structure, see <a href="../../technical-notes/data-model/index.html">Data Model: Silver Star Schema</a>. For local services and maintenance commands, see <a href="../../technical-notes/operations/index.html">Operations</a>. The full setup and configuration reference lives in the <a href="https://github.com/enarroied/french_towns_lakehouse#readme">project README</a>.</p>
+<p>For the Silver model structure, see <a href="../../technical-notes/data-model/index.html">Data Model: Silver Star Schema</a>. The full setup and configuration reference lives in the <a href="https://github.com/enarroied/french_towns_lakehouse#readme">project README</a>.</p>
 
 
 </section>

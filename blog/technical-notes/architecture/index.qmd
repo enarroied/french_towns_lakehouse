@@ -30,26 +30,28 @@ serving layer.
 
 ## Layers
 
-- **Bronze — raw landing (not dbt).** `flows_bronze` uses Python and Prefect to
+- **Bronze: raw landing (not dbt).** `flows_bronze` uses Python and Prefect to
   download open datasets, scrape label sites, and parse PDFs. Files land in
   MinIO's `staging-current` bucket. MD5 hashes and run metadata are recorded in
   PostgreSQL, and replaced versions are archived to `evidence-archive` so raw
   history is not lost. Bronze stays source-faithful; ingestion and business
   modeling do not belong in dbt.
-- **Silver — conformed star schema (dbt).** `flows_silver` runs dbt models
+- **Silver: conformed star schema (dbt).** `flows_silver` runs dbt models
   backed by DuckDB to read staged sources from MinIO and write conformed Parquet
   tables — dimensions, facts, and bridges — into the `validated` bucket. Schema
   tests enforce uniqueness, non-null keys, allowed values, and relationships.
   Silver is the reusable star schema that every mart should build on.
-- **Gold — data marts (target).** Gold is intended to hold domain- and
+- **Gold: data marts (target).** Gold is intended to hold domain- and
   consumer-oriented marts composed from Silver for dashboards, reports, and
   analyses rather than re-implementing ingestion or creating a competing star
   model. Today, `flows_gold` loads validated Parquet into Apache Iceberg tables
   in the `lakehouse` namespace via DuckDB's Iceberg extension and applies SCD
   Type 2 historization to dimensions; facts and bridges are loaded with
   append/replace semantics and provenance links.
-- **Presentation** includes this Quarto site, interactive dashboards, DuckDB
-  views over Silver Parquet and Gold Iceberg, and generated reports.
+- **Presentation / consumers** includes this Quarto site, interactive
+  dashboards, generated reports, and the local DuckDB view file
+  (`~/Documents/lakehouse.duckdb`) with lazy `silver` views over Silver Parquet
+  and `gold` views over Gold Iceberg for ad-hoc SQL.
 
 ## Current state vs target direction
 
@@ -77,6 +79,5 @@ documents the target architecture only; the database layout is unchanged.
 
 For the Silver model structure, see
 [Data Model: Silver Star Schema](../data-model/index.qmd).
-For local services and maintenance commands, see [Operations](../operations/index.qmd).
 The full setup and configuration reference lives in the
 [project README](https://github.com/enarroied/french_towns_lakehouse#readme).
