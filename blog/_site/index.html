@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>French Towns Lakehouse</title>
+<title>Insights – French Towns Lakehouse</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -320,16 +320,24 @@ window.Quarto = {
           <div class="collapse navbar-collapse" id="navbarCollapse">
             <ul class="navbar-nav navbar-nav-scroll me-auto">
   <li class="nav-item">
+    <a class="nav-link" href="./about.html">
+<span class="menu-text">About</span></a>
+  </li>
+  <li class="nav-item">
     <a class="nav-link active" href="./index.html" aria-current="page">
-<span class="menu-text">Blog</span></a>
+<span class="menu-text">Insights</span></a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="./technical-notes/index.html">
+<span class="menu-text">Technical Notes</span></a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="./source-notes/index.html">
+<span class="menu-text">Source Notes</span></a>
   </li>
   <li class="nav-item">
     <a class="nav-link" href="./dashboards/index.html">
 <span class="menu-text">Dashboards</span></a>
-  </li>
-  <li class="nav-item">
-    <a class="nav-link" href="./about.html">
-<span class="menu-text">About</span></a>
   </li>
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
@@ -358,7 +366,7 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">French Towns Lakehouse</h1>
+<h1 class="title">Insights</h1>
 </div>
 
 
@@ -375,15 +383,14 @@ window.Quarto = {
 </header>
 
 
-<p>French Towns Lakehouse is a personal data engineering project that builds a self-hosted medallion-architecture lakehouse for all 35,000+ French communes. Data flows from open government APIs and web scrapers through DuckDB + dbt transformations into queryable Parquet files on MinIO , orchestrated with Prefect.</p>
-<p>This blog covers the engineering decisions, data modeling choices, and analytical insights discovered along the way.</p>
+<p>Field notes and analyses from the lakehouse: patterns, summaries, and questions explored in French municipal and administrative data. For engineering notes, see <a href="./technical-notes/index.html">Technical Notes</a>; for dataset provenance and changes, see <a href="./source-notes/index.html">Source Notes</a>.</p>
 
 
 
 
 <div class="quarto-listing quarto-listing-container-default" id="listing-listing">
 <div class="list quarto-listing-default">
-<div class="quarto-post image-right" data-index="0" data-categories="aW5zaWdodHMlMkNhbmFseXNpcw==" data-listing-date-sort="1790200800000" data-listing-file-modified-sort="1790281746441" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="21" data-listing-word-count-sort="4170">
+<div class="quarto-post image-right" data-index="0" data-categories="aW5zaWdodHMlMkNhbmFseXNpcw==" data-listing-date-sort="1798498800000" data-listing-file-modified-sort="1798579549650" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="21" data-listing-word-count-sort="4170">
 <div class="thumbnail"><a href="./posts/visit-all-towns-france/index.html" class="no-external">
 
 <img loading="lazy" src="https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/f38bd36f-bfc7-4fbf-931e-93a12b13a823/dj4pyzo-8503ea46-2d89-47ba-a1ea-0ea7b9c5cafa.jpg/v1/fill/w_1031,h_775,q_70,strp/camon_houses_by_ericnarro_dj4pyzo-pre.jpg?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9OTYyIiwicGF0aCI6Ii9mL2YzOGJkMzZmLWJmYzctNGZiZi05MzFlLTkzYTEyYjEzYTgyMy9kajRweXpvLTg1MDNlYTQ2LTJkODktNDdiYS1hMWVhLTBlYTdiOWM1Y2FmYS5qcGciLCJ3aWR0aCI6Ijw9MTI4MCJ9XV0sImF1ZCI6WyJ1cm46c2VydmljZTppbWFnZS5vcGVyYXRpb25zIl19.Nebfcsheroj1CRCvqnbH2gguHczkqldSx6NusAGojdE" class="thumbnail-image">
@@ -407,13 +414,13 @@ window.Quarto = {
 <div class="metadata">
 <a href="./posts/visit-all-towns-france/index.html" class="no-external">
 <div class="listing-date">
-Sep 24, 2026
+Dec 29, 2026
 </div>
 <div class="listing-reading-time">21 min</div>
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="1" data-categories="aW5zaWdodHMlMkNkYXRhLWV4cGxvcmF0aW9u" data-listing-date-sort="1790200800000" data-listing-file-modified-sort="1782372407648" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="18" data-listing-word-count-sort="3576">
+<div class="quarto-post image-right" data-index="1" data-categories="aW5zaWdodHMlMkNkYXRhLWV4cGxvcmF0aW9u" data-listing-date-sort="1798498800000" data-listing-file-modified-sort="1782372407648" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="18" data-listing-word-count-sort="3576">
 <div class="thumbnail"><a href="./posts/commune_names/index.html" class="no-external">
 
 <img loading="lazy" src="https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/f38bd36f-bfc7-4fbf-931e-93a12b13a823/dfzsob0-71778f86-3697-4f59-a753-09d0d39ffb98.jpg/v1/fill/w_1031,h_775,q_70,strp/monbazillac_landscape_1_by_ericnarro_dfzsob0-pre.jpg?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9OTYyIiwicGF0aCI6Ii9mL2YzOGJkMzZmLWJmYzctNGZiZi05MzFlLTkzYTEyYjEzYTgyMy9kZnpzb2IwLTcxNzc4Zjg2LTM2OTctNGY1OS1hNzUzLTA5ZDBkMzlmZmI5OC5qcGciLCJ3aWR0aCI6Ijw9MTI4MCJ9XV0sImF1ZCI6WyJ1cm46c2VydmljZTppbWFnZS5vcGVyYXRpb25zIl19.EIkJ1NB_7ePo7FVGiBF7a77cRbkHRi-p3bR71QBBQsc" class="thumbnail-image">
@@ -437,13 +444,13 @@ Sep 24, 2026
 <div class="metadata">
 <a href="./posts/commune_names/index.html" class="no-external">
 <div class="listing-date">
-Sep 24, 2026
+Dec 29, 2026
 </div>
 <div class="listing-reading-time">18 min</div>
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="2" data-categories="bWV0YQ==" data-listing-date-sort="1778364000000" data-listing-file-modified-sort="1790280319680" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="1" data-listing-word-count-sort="80">
+<div class="quarto-post image-right" data-index="2" data-categories="bWV0YQ==" data-listing-date-sort="1778364000000" data-listing-file-modified-sort="1798530802845" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="1" data-listing-word-count-sort="80">
 <div class="thumbnail"><a href="./posts/hello-world/index.html" class="no-external">
 
 <img loading="lazy" src="https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/f38bd36f-bfc7-4fbf-931e-93a12b13a823/dhq7dpu-ea6b6660-0357-49db-a9f5-4845f2d29036.jpg/v1/fill/w_1031,h_775,q_70,strp/monsac_4_by_ericnarro_dhq7dpu-pre.jpg?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9OTYyIiwicGF0aCI6Ii9mL2YzOGJkMzZmLWJmYzctNGZiZi05MzFlLTkzYTEyYjEzYTgyMy9kaHE3ZHB1LWVhNmI2NjYwLTAzNTctNDlkYi1hOWY1LTQ4NDVmMmQyOTAzNi5qcGciLCJ3aWR0aCI6Ijw9MTI4MCJ9XV0sImF1ZCI6WyJ1cm46c2VydmljZTppbWFnZS5vcGVyYXRpb25zIl19.KAHXCTy8F8cDqxIJG4vkGPY92pXz9L0J2IavyFwl_iw" class="thumbnail-image">

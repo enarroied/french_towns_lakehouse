@@ -2,15 +2,25 @@
 title: "About"
 ---
 
-This project builds a data lakehouse for French municipal and administrative
-data , covering communes, departments, regions, population statistics, salary
-data, ZIP codes, and municipal labels (flower cities, sports towns, etc.).
+French Towns Lakehouse is a personal data engineering project that builds a
+self-hosted lakehouse for French municipal and administrative data, covering
+communes, departments, regions, population statistics, salaries, ZIP codes,
+municipal labels, monuments, local equipment, criminality, and more.
 
-The pipeline follows a medallion architecture (bronze → silver → gold) using
-DuckDB and dbt for transformations, MinIO for object storage, and Prefect for
-orchestration. All metadata is tracked in PostgreSQL via a custom audit layer.
+The pipeline follows a medallion architecture (bronze → silver → gold): raw files
+are collected and audited in bronze, dbt models transform them into a star schema
+in silver, and DuckDB loads validated data into Apache Iceberg tables managed by
+Polaris for the gold layer. MinIO provides object storage, PostgreSQL holds
+metadata and audit records, and Prefect orchestrates the workflows.
 
-The source code and full README are on GitHub:
+Use the site navigation to explore [Insights](index.qmd) for analyses from the
+data, [Technical Notes](technical-notes/index.qmd) for architecture and
+data-model documentation, [Source Notes](source-notes/index.qmd) for
+provenance and changes to new datasets, [Dashboards](dashboards/index.qmd) for
+interactive views, and [dbt docs](https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview)
+for the generated model reference.
+
+The source code and full setup guide are on GitHub:
 [github.com/enarroied/french_towns_lakehouse](https://github.com/enarroied/french_towns_lakehouse).
 
 **Note:** Data insights on this blog are rendered locally and committed to the

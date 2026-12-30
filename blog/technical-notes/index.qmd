@@ -1,0 +1,15 @@
+---
+title: "Technical Notes"
+listing:
+  contents:
+    - "*/index.qmd"
+  sort: "date desc"
+  type: default
+  fields: [date, title, description]
+page-layout: full
+---
+
+Notes on how the lakehouse is built and modeled: architecture, data-model
+conventions, and infrastructure choices. For generated reference material, open
+the [star schema map](../docs/star-schema.html) or the
+[dbt docs](https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview).

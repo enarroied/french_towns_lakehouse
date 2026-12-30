@@ -1,10 +1,25 @@
 [
   {
+    "listing": "/source-notes/index.html",
+    "items": [
+      "/source-notes/bpe-data-evolution/index.html",
+      "/source-notes/dim-calendar/index.html",
+      "/source-notes/dim-source/index.html"
+    ]
+  },
+  {
     "listing": "/index.html",
     "items": [
       "/posts/visit-all-towns-france/index.html",
       "/posts/commune_names/index.html",
       "/posts/hello-world/index.html"
+    ]
+  },
+  {
+    "listing": "/technical-notes/index.html",
+    "items": [
+      "/technical-notes/architecture/index.html",
+      "/technical-notes/data-model/index.html"
     ]
   }
 ]

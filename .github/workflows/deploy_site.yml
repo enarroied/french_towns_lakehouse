@@ -7,6 +7,7 @@ on:
       - 'blog/_site/**'
       - 'dbt/**'
       - 'scripts/build_dbt_docs.sh'
+      - 'scripts/render_star_schema_page.py'
       - '.github/workflows/deploy_site.yml'
   workflow_dispatch:
 

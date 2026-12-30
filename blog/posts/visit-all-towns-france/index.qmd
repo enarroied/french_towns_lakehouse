@@ -176,7 +176,7 @@ def _create_gold_views(conn: duckdb.DuckDBPyConnection) -> None:
 
 def fetch_commune_data(conn: duckdb.DuckDBPyConnection) -> pl.DataFrame:
     """Pull one row per commune with geography, population, and monument stats."""
-    return conn.execute(COMMUNE_QUERY).pl()
+    return pl.from_arrow(conn.execute(COMMUNE_QUERY).to_arrow_table())
 
 
 # ── Per-commune visit-time pipeline ──────────────────────────────────

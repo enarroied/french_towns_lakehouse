@@ -1,0 +1,20 @@
+---
+title: "Source Notes"
+listing:
+  contents:
+    - "*/index.qmd"
+  sort: "date desc"
+  type: default
+  fields: [image, date, title, description]
+page-layout: full
+---
+
+This section covers notes on new, updated, or retired data sources. The goal is to provide a reference to the original sources, and more importantly, to discuss why I chose them, since the `yaml` configuration files also document the URLs I use to pull the data.
+
+**These posts are provenance and change notes**, not analyses, for
+findings from the data, see [Insights](../index.qmd).
+
+For the current source inventory, see
+[`config.yaml`](https://github.com/enarroied/french_towns_lakehouse/blob/master/config.yaml),
+the [`dim_source` metadata](https://github.com/enarroied/french_towns_lakehouse/tree/master/data_sources),
+and the `data_sources/` notes in the repository.

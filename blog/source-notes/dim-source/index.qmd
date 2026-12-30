@@ -1,0 +1,58 @@
+---
+title: "dim_source: sources as first-class data"
+date: 2026-12-30
+description: "Why I added sources to the dimensional model, how dim_source and bridge_source_links are built, and why I want to compare sources one day."
+lang: en
+image: "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/f38bd36f-bfc7-4fbf-931e-93a12b13a823/djx2h0w-1f9a7daf-c2a3-4497-82b0-72081799a11f.jpg/v1/fill/w_1031,h_775,q_70,strp/sarrancolin_river_1_by_ericnarro_djx2h0w-pre.jpg?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9OTYyIiwicGF0aCI6Ii9mL2YzOGJkMzZmLWJmYzctNGZiZi05MzFlLTkzYTEyYjEzYTgyMy9kangyaDB3LTFmOWE3ZGFmLWMyYTMtNDQ5Ny04MmIwLTcyMDgxNzk5YTExZi5qcGciLCJ3aWR0aCI6Ijw9MTI4MCJ9XV0sImF1ZCI6WyJ1cm46c2VydmljZTppbWFnZS5vcGVyYXRpb25zIl19.O9HXArCG1XXvXU4zuV4_qOLXGsNO9dyeA46h-ezKBtc"
+---
+
+![Sarrancolin and the Neste river](https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/f38bd36f-bfc7-4fbf-931e-93a12b13a823/djx2h0w-1f9a7daf-c2a3-4497-82b0-72081799a11f.jpg/v1/fill/w_1031,h_775,q_70,strp/sarrancolin_river_1_by_ericnarro_djx2h0w-pre.jpg?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9OTYyIiwicGF0aCI6Ii9mL2YzOGJkMzZmLWJmYzctNGZiZi05MzFlLTkzYTEyYjEzYTgyMy9kangyaDB3LTFmOWE3ZGFmLWMyYTMtNDQ5Ny04MmIwLTcyMDgxNzk5YTExZi5qcGciLCJ3aWR0aCI6Ijw9MTI4MCJ9XV0sImF1ZCI6WyJ1cm46c2VydmljZTppbWFnZS5vcGVyYXRpb25zIl19.O9HXArCG1XXvXU4zuV4_qOLXGsNO9dyeA46h-ezKBtc)
+
+Sources are usually treated as documentation or metadata: a YAML list or a README table next to the data, kept for reference.
+
+In this project I want them to be **functional data**. One of my long-term goals is to compare data sources, so the source itself belongs in the dimensional model rather than only in a configuration file.
+
+Take the equipment fact table as an example: it counts facilities such as schools, sports facilities, and medical practices per commune. I could obtain that information from several places — INSEE's BPE (statistical data from past years), OpenStreetMap, or other sources. You can think of these facilities as points of interest.
+
+Comparing sources could eventually let me use data from one source to enrich or update another, or see where sources agree as an extra signal about reliability. Since this project relies on open data, it is also important to understand its limitations: OpenStreetMap points of interest are community-contributed, so completeness varies from one commune to another.
+
+## Why a source dimension?
+
+`dim_source` gives every dataset a stable `source_id` and records its `source_name`,
+`source_label`, `organization`, `domain`, `reference_url`, `license`, and
+`description`. The `bridge_source_links` table connects modelled rows to those
+sources using `target_table`, `target_key`, and `source_id`. That turns provenance
+into something you can join and filter: I can ask which rows came from BPE or INSEE
+COG, which organization published a table, or which license applies to a subset of
+data.
+
+This is what makes future comparison possible: once several sources overlap on
+the same territory or topic, source IDs let me compare them side by side or
+analyse differences by provider.
+
+## How it is built
+
+1. **Configuration first.** `config.yaml` declares each source in the `downloads`,
+   `scrapers`, `custom_parsers`, and `sources` sections. A separate `source_links`
+   mapping associates models with source IDs.
+2. **Local CSV generation.** `data_sources/dim_source/generate_sources.py` reads
+   `config.yaml` and writes `sources.csv` and `bridge_model_sources.csv`.
+3. **Bronze staging.** The Prefect flow `staging_dim_source` sends both CSVs to
+   MinIO's `staging-current` bucket through the shared staging path (MD5 check,
+   audit records, and archive-before-replace).
+4. **Silver models.** `dim_source.sql` reads the latest staged `sources_*.csv`.
+   `bridge_source_links.sql` builds row-level provenance with the macros in
+   `dbt/macros/source_link_macros.sql`: some models map every row to a set of
+   sources, while labels use a mapping from `label_type` to the corresponding
+   source.
+5. **Gold.** `flows_gold` loads `dim_source` and `bridge_source_links` into
+   Iceberg alongside the other dimensions and bridges.
+
+## What comes next
+
+This is still mostly a foundation. Today the source-to-model links are mostly per
+model, with a manual mapping for labels, and the mapping is written in both
+`config.yaml` and the dbt bridge model. Later I would like to make it
+single-sourced, enrich `dim_source` with coverage and quality information, and
+eventually build real source-comparison marts once enough overlapping data is
+available.
