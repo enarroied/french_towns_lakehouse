@@ -1,0 +1,112 @@
+---
+title: "BPE 2024 → 2025: what changed in INSEE's equipment data"
+date: 2026-12-30
+description: "The newer INSEE BPE file changed its schema and nomenclature — and it suggests a future partial normalization for the equipment hierarchy."
+lang: en
+image: "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/f38bd36f-bfc7-4fbf-931e-93a12b13a823/dl4q1zb-37100dc7-3c8d-4200-8966-c0ec87e1ddab.jpg/v1/fill/w_1031,h_775,q_70,strp/lavelanet_le_casino_by_ericnarro_dl4q1zb-pre.jpg?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9OTYyIiwicGF0aCI6Ii9mL2YzOGJkMzZmLWJmYzctNGZiZi05MzFlLTkzYTEyYjEzYTgyMy9kbDRxMXpiLTM3MTAwZGM3LTNjOGQtNDIwMC04OTY2LWMwZWM4N2UxZGRhYi5qcGciLCJ3aWR0aCI6Ijw9MTI4MCJ9XV0sImF1ZCI6WyJ1cm46c2VydmljZTppbWFnZS5vcGVyYXRpb25zIl19.gb2JS6Yf34tBXY_IQDtKx9meSUJW_aQovLC44fXA9Fo"
+---
+
+![Le casino in Lavelanet](https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/f38bd36f-bfc7-4fbf-931e-93a12b13a823/dl4q1zb-37100dc7-3c8d-4200-8966-c0ec87e1ddab.jpg/v1/fill/w_1031,h_775,q_70,strp/lavelanet_le_casino_by_ericnarro_dl4q1zb-pre.jpg?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9OTYyIiwicGF0aCI6Ii9mL2YzOGJkMzZmLWJmYzctNGZiZi05MzFlLTkzYTEyYjEzYTgyMy9kbDRxMXpiLTM3MTAwZGM3LTNjOGQtNDIwMC04OTY2LWMwZWM4N2UxZGRhYi5qcGciLCJ3aWR0aCI6Ijw9MTI4MCJ9XV0sImF1ZCI6WyJ1cm46c2VydmljZTppbWFnZS5vcGVyYXRpb25zIl19.gb2JS6Yf34tBXY_IQDtKx9meSUJW_aQovLC44fXA9Fo)
+
+The **Base permanente des équipements (BPE)** is INSEE's annual inventory of
+services and facilities accessible to the population — from post offices and
+schools to swimming pools, medical practices, and hotels. It is a living source:
+INSEE updates the nomenclature every year as sources and classifications evolve.
+
+When I compared the 2025 BPE file with the previous 2024 file I had archived, I
+found changes in both the **CSV layout** and the **equipment nomenclature**.
+
+## What changed in the files
+
+### CSV layout
+
+The 2025 file adds three metadata columns to the 2024 layout:
+
+| BPE 2024 | BPE 2025 |
+|----------|----------|
+| `GEO`, `GEO_OBJECT`, `FACILITY_DOM`, `FACILITY_SDOM`, `FACILITY_TYPE`, `BPE_MEASURE`, `TIME_PERIOD`, `OBS_VALUE` | `GEO`, `GEO_OBJECT`, `FACILITY_DOM`, `FACILITY_SDOM`, `FACILITY_TYPE`, `BPE_MEASURE`, `UNIT_MEASURE`, `OBS_STATUS`, `UNIT_MULT`, `TIME_PERIOD`, `OBS_VALUE` |
+
+In the 2025 file, the new fields are constant: `UNIT_MEASURE = NR`,
+`OBS_STATUS = A`, and `UNIT_MULT = 0`, while `BPE_MEASURE` remains `FACILITIES`.
+The file is still a single-year snapshot (all rows are `TIME_PERIOD = 2025`).
+It also has more rows: about 2.30 million in 2024 versus 2.35 million in 2025
+(783,713 vs 802,594 rows for `GEO_OBJECT = COM`). Most of the increase comes from
+the health and social domain (`D`), with additional rows across the other
+domains too.
+
+### Equipment nomenclature
+
+The number of equipment types rose from **229 to 235**, still organized into
+**7 domains and 27 subdomains**. In the actual files:
+
+- **Seven codes were added**:
+  - `A140` — POLICE
+  - `C411` — ÉCOLE DE FORMATION AUX MÉTIERS DE LA CULTURE
+  - `D246` — AUDIOPROTHÉSISTE
+  - `D282` — ORTHOPHONISTE
+  - `D283` — ORTHOPTISTE
+  - `D508` — ESPACES DE VIE SOCIALE
+  - `D509` — MICRO-CRÈCHE
+- **`A101` (POLICE)** is no longer present in the 2025 file; the police type now
+  appears under `A140`.
+- Domains and subdomains are unchanged: the classification still spans the seven
+  INSEE domains (services for individuals, commerce, education, health and social
+  care, transport and mobility, sports/leisure/culture, and tourism).
+
+INSEE's [BPE 2025 presentation](https://www.insee.fr/fr/metadonnees/source/operation/s2278/presentation)
+documents the same 235 types and 27 subdomains across seven domains. It also notes
+new complementary variables for 2025 (GPL availability in service stations,
+restaurant types, and schools' status vis-à-vis the State) and that from 2025 the
+BPE is being diffused as a ten-year **BPE en évolution** series.
+
+## What I changed in the lakehouse
+
+- I added the seven new codes to `data_sources/dim_equipment/dim_equipment.csv`.
+  `A101` is still kept because the 2024 data references it, so both `A101` and
+  `A140` (both labelled POLICE) currently exist in the dimension.
+- `fact_equipment.sql` selects the source columns by name (`GEO`, `GEO_OBJECT`,
+  `FACILITY_TYPE`, `TIME_PERIOD`, `OBS_VALUE`), so the extra columns are ignored
+  safely and the 2025 rows flow through. The model filters `GEO_OBJECT = 'COM'`
+  and `FACILITY_TYPE != '_T'`, groups by commune, year, and facility type, and
+  sums `OBS_VALUE`.
+- The new `UNIT_MEASURE`, `OBS_STATUS`, and `UNIT_MULT` fields are not yet
+  validated or filtered; they are constant in the current file, but that may
+  change with future BPE vintages.
+
+## What I might change next: partial normalization
+
+Today `dim_equipment` is a flat table: each row repeats the equipment code/name
+alongside the subdomain code/name and domain code/name. With about 236 rows this
+is tiny and convenient, but the repeated hierarchy is a good candidate for
+**partial normalization** rather than leaving everything flat:
+
+- create a small `dim_equipment_domain` (7 rows) and
+  `dim_equipment_subdomain` (27 rows);
+- keep `dim_equipment` as the equipment-type dimension, joined to its subdomain
+  and from there to its domain;
+- keep `fact_equipment` at the same grain (commune × year × equipment type).
+
+That would make domain-level rollups and filters cleaner, avoid repeating labels,
+and give the hierarchy explicit keys if the equipment model grows. I would only
+extract these levels — a partial snowflake — not normalize every attribute, since
+the dimension is small and easy to use as a star.
+
+Other things I would like to revisit as BPE becomes a multi-year "BPE en
+évolution" series:
+
+- **Versioned nomenclature:** codes change over time (`A101` → `A140`), so the
+  dimension may need year-validity or mapping rules rather than assuming one
+  stable code list.
+- **New BPE metadata:** treat `OBS_STATUS`, `UNIT_MEASURE`, and `UNIT_MULT` as
+  first-class validation/filter fields, especially if BPE en évolution adds
+  provisional or different measurements.
+- **Complementary characteristics:** variables such as GPL availability,
+  restaurant types, and school status could become flags or small dimensions if
+  I ingest them.
+- **Equipment ranges:** INSEE also publishes *gammes d'équipements* (proximity,
+  intermediate, upper, and not-in-gamme categories), which could be a useful
+  classification for territorial-access studies.
+
+For now, the BPE remains a yearly snapshot in the lakehouse with a flat equipment
+dimension. Documenting these changes here is the first step before deciding which
+extra dimensions are worth the complexity.

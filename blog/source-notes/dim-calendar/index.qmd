@@ -1,0 +1,83 @@
+---
+title: "Building dim_calendar: one clock for the whole lakehouse"
+date: 2026-12-30
+description: "Why I built a shared reference calendar, how it is generated, and why yearly facts currently land on January 1st."
+lang: en
+image: "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/f38bd36f-bfc7-4fbf-931e-93a12b13a823/dkqlylc-351c25e2-c60d-4e9d-9fc7-592fa1a32f59.jpg/v1/fill/w_894,h_894,q_70,strp/limoux_clock_by_ericnarro_dkqlylc-pre.jpg?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MCIsInBhdGgiOiIvZi9mMzhiZDM2Zi1iZmM3LTRmYmYtOTMxZS05M2ExMmIxM2E4MjMvZGtxbHlsYy0zNTFjMjVlMi1jNjBkLTRlOWQtOWZjNy01OTJmYTFhMzJmNTkuanBnIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.FMxKWM63Jov9Oz0Nw8ZVFRsLPdhPL1zgbtHt3VGwjZc"
+---
+
+![Clock in Limoux](https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/f38bd36f-bfc7-4fbf-931e-93a12b13a823/dkqlylc-351c25e2-c60d-4e9d-9fc7-592fa1a32f59.jpg/v1/fill/w_894,h_894,q_70,strp/limoux_clock_by_ericnarro_dkqlylc-pre.jpg?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9MTI4MCIsInBhdGgiOiIvZi9mMzhiZDM2Zi1iZmM3LTRmYmYtOTMxZS05M2ExMmIxM2E4MjMvZGtxbHlsYy0zNTFjMjVlMi1jNjBkLTRlOWQtOWZjNy01OTJmYTFhMzJmNTkuanBnIiwid2lkdGgiOiI8PTEyODAifV1dLCJhdWQiOlsidXJuOnNlcnZpY2U6aW1hZ2Uub3BlcmF0aW9ucyJdfQ.FMxKWM63Jov9Oz0Nw8ZVFRsLPdhPL1zgbtHt3VGwjZc)
+
+Most of the lakehouse is about places, but nearly every analysis also needs a
+date. Rather than repeating date logic in every model, I built `dim_calendar` as
+one shared daily calendar covering **1900-01-01 to 2100-12-31**.
+
+## Why a calendar dimension?
+
+A calendar dimension gives every model a common key, `date_id` (`YYYYMMDD`), and
+saves recomputing basic date attributes. It also lets me attach context that is
+useful across very different subjects: French public holidays, Euronext Paris
+market closures, religious and traditional festival flags, the presidents,
+prime ministers, and legislatures of the Fifth Republic, and lunar phases. That
+makes it possible to study seasonality, holiday effects, political periods, or
+even the (very approximate!) influence of the moon without rebuilding calendars
+each time.
+
+## How it is built
+
+The calendar is assembled locally and then passed through the same Bronze →
+Silver → Gold path as the external datasets:
+
+1. **Local generators** in `data_sources/dim_calendar/` create enrichment CSVs:
+   - `french_holidays.csv` — French public holidays via the `holidays` package.
+   - `market_holidays.csv` — Euronext Paris closures via `exchange_calendars`
+     (`XPAR`); outside the exchange calendar's covered range it falls back to
+     French public holidays on weekdays.
+   - `religious_holidays.csv` — Christian fixed and Easter-derived feasts, plus
+     Jewish, Muslim, and Chinese holiday flags based on country calendars and
+     `lunarcalendar`.
+   - `lunar_phases.csv` — daily moon phase from `astral`, with my own
+     eight-phase banding, illumination estimate, and Brown Lunation Number.
+   - `french_presidents.csv`, `french_prime_ministers.csv`, and
+     `french_legislatures.csv` — generated from the manually curated
+     `timelines.yaml` for the Fifth Republic.
+2. **Bronze staging** — the Prefect flow `staging_dim_calendar` uploads the CSVs
+   to MinIO's `staging-current` bucket using the same MD5 check, audit logging,
+   and archive-before-replace behaviour as the downloaded sources.
+3. **Silver model** — `dbt/models/validated/dim/dim_calendar.sql` generates the
+   full date spine with DuckDB's `GENERATE_SERIES`, derives day/month/week
+   attributes and French/English labels, and left-joins the staged enrichment
+   sources.
+4. **Gold** — `flows_gold` loads the validated Parquet into the Iceberg
+   `lakehouse` catalog.
+
+## Yearly facts and the January 1st compromise
+
+Many of the facts I have today are **yearly aggregates** rather than dated
+observations: population, salaries, equipment counts, and income are published
+by year, not by an exact calendar day. To let those facts reference the
+calendar dimension, their models currently set:
+
+```text
+date_id = year * 10000 + 101
+```
+
+which means **January 1st of the reference year**. This is a deliberate
+compromise, not a claim that the event happened on New Year's Day. The value
+covers the whole year, so analyses by month or day should filter on `year`, not
+on the anchored `date_id`. The anchor gives a consistent date key for joins,
+range filters, and future time-aware models; when finer-grained daily facts
+arrive, they can use their actual `date_id` without changing the calendar.
+
+## Current limits
+
+- The date spine is fixed to 1900–2100.
+- Lunar illumination is a simple triangle approximation and the phase bands are
+  my own convention; it is meant for exploratory analysis, not astronomy.
+- Religious flags are based on broad country calendars and are approximations.
+- The political timelines are manually maintained and need updating when the
+  Fifth Republic changes again.
+
+Those conventions are written down in the generator code and schema YAML, so
+they can be adjusted deliberately if a downstream analysis needs something more
+precise.

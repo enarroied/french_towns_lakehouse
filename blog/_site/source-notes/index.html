@@ -89,7 +89,7 @@ ul.task-list li input[type="checkbox"] {
     const options = {
       valueNames: ['listing-date','listing-title','listing-description',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-file-modified-sort'] }],
 
-      searchColumns: [],
+      searchColumns: ["listing-date","listing-title","listing-author","listing-image","listing-description"],
     };
 
     window['quarto-listings'] = window['quarto-listings'] || {};
@@ -383,7 +383,8 @@ window.Quarto = {
 </header>
 
 
-<p>Notes on new, updated, and retired data sources: where the data comes from, why it was chosen, how it is ingested, and what to know about coverage and limitations. These posts are provenance and change notes, not analyses — for findings from the data, see <a href="../index.html">Insights</a>.</p>
+<p>This section covers notes on new, updated, or retired data sources. The goal is to provide a reference to the original sources, and more importantly, to discuss why I chose them, since the <code>yaml</code> configuration files also document the URLs I use to pull the data.</p>
+<p><strong>These posts are provenance and change notes</strong>, not analyses, for findings from the data, see <a href="../index.html">Insights</a>.</p>
 <p>For the current source inventory, see <a href="https://github.com/enarroied/french_towns_lakehouse/blob/master/config.yaml"><code>config.yaml</code></a>, the <a href="https://github.com/enarroied/french_towns_lakehouse/tree/master/data_sources"><code>dim_source</code> metadata</a>, and the <code>data_sources/</code> notes in the repository.</p>
 
 
@@ -391,7 +392,57 @@ window.Quarto = {
 
 <div class="quarto-listing quarto-listing-container-default" id="listing-listing">
 <div class="list quarto-listing-default">
-
+<div class="quarto-post image-right" data-index="0" data-listing-date-sort="1798585200000" data-listing-file-modified-sort="1798653731273" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="4" data-listing-word-count-sort="742">
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a href="../source-notes/bpe-data-evolution/index.html" class="no-external">BPE 2024 → 2025: what changed in INSEE’s equipment data</a>
+</h3>
+<div class="delink listing-description"><a href="../source-notes/bpe-data-evolution/index.html" class="no-external">
+<p>The newer INSEE BPE file changed its schema and nomenclature — and it suggests a future partial normalization for the equipment hierarchy.</p>
+</a></div>
+</div>
+<div class="metadata">
+<a href="../source-notes/bpe-data-evolution/index.html" class="no-external">
+<div class="listing-date">
+Dec 30, 2026
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-index="1" data-listing-date-sort="1798585200000" data-listing-file-modified-sort="1798653809561" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="3" data-listing-word-count-sort="544">
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a href="../source-notes/dim-calendar/index.html" class="no-external">Building dim_calendar: one clock for the whole lakehouse</a>
+</h3>
+<div class="delink listing-description"><a href="../source-notes/dim-calendar/index.html" class="no-external">
+<p>Why I built a shared reference calendar, how it is generated, and why yearly facts currently land on January 1st.</p>
+</a></div>
+</div>
+<div class="metadata">
+<a href="../source-notes/dim-calendar/index.html" class="no-external">
+<div class="listing-date">
+Dec 30, 2026
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-index="2" data-listing-date-sort="1798585200000" data-listing-file-modified-sort="1798653707622" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="2" data-listing-word-count-sort="366">
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a href="../source-notes/dim-source/index.html" class="no-external">dim_source: sources as first-class data</a>
+</h3>
+<div class="delink listing-description"><a href="../source-notes/dim-source/index.html" class="no-external">
+<p>Why sources are part of the dimensional model, how dim_source and bridge_source_links are built, and why I want to compare sources one day.</p>
+</a></div>
+</div>
+<div class="metadata">
+<a href="../source-notes/dim-source/index.html" class="no-external">
+<div class="listing-date">
+Dec 30, 2026
+</div>
+</a>
+</div>
+</div>
 </div>
 <div class="listing-no-matching d-none">No matching items</div>
 </div></main> <!-- /main -->

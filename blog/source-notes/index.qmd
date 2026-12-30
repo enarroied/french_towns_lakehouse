@@ -9,9 +9,9 @@ listing:
 page-layout: full
 ---
 
-Notes on new, updated, and retired data sources: where the data comes from, why
-it was chosen, how it is ingested, and what to know about coverage and
-limitations. These posts are provenance and change notes, not analyses — for
+This section covers notes on new, updated, or retired data sources. The goal is to provide a reference to the original sources, and more importantly, to discuss why I chose them, since the `yaml` configuration files also document the URLs I use to pull the data.
+
+**These posts are provenance and change notes**, not analyses, for
 findings from the data, see [Insights](../index.qmd).
 
 For the current source inventory, see

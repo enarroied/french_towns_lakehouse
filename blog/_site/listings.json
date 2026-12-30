@@ -1,7 +1,11 @@
 [
   {
     "listing": "/source-notes/index.html",
-    "items": []
+    "items": [
+      "/source-notes/bpe-data-evolution/index.html",
+      "/source-notes/dim-calendar/index.html",
+      "/source-notes/dim-source/index.html"
+    ]
   },
   {
     "listing": "/index.html",

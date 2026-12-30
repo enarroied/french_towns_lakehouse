@@ -67,7 +67,7 @@
     "href": "source-notes/index.html",
     "title": "Source Notes",
     "section": "",
-    "text": "Notes on new, updated, and retired data sources: where the data comes from, why it was chosen, how it is ingested, and what to know about coverage and limitations. These posts are provenance and change notes, not analyses — for findings from the data, see Insights.\nFor the current source inventory, see config.yaml, the dim_source metadata, and the data_sources/ notes in the repository.\n\n\n\n\n\n\n\n\nNo matching items"
+    "text": "This section covers notes on new, updated, or retired data sources. The goal is to provide a reference to the original sources, and more importantly, to discuss why I chose them, since the yaml configuration files also document the URLs I use to pull the data.\nThese posts are provenance and change notes, not analyses, for findings from the data, see Insights.\nFor the current source inventory, see config.yaml, the dim_source metadata, and the data_sources/ notes in the repository.\n\n\n\n\n\n\n\n\n\nBPE 2024 → 2025: what changed in INSEE’s equipment data\n\n\nThe newer INSEE BPE file changed its schema and nomenclature — and it suggests a future partial normalization for the equipment hierarchy.\n\n\n\n\n\nDec 30, 2026\n\n\n\n\n\n\n\nBuilding dim_calendar: one clock for the whole lakehouse\n\n\nWhy I built a shared reference calendar, how it is generated, and why yearly facts currently land on January 1st.\n\n\n\n\n\nDec 30, 2026\n\n\n\n\n\n\n\ndim_source: sources as first-class data\n\n\nWhy sources are part of the dimensional model, how dim_source and bridge_source_links are built, and why I want to compare sources one day.\n\n\n\n\n\nDec 30, 2026\n\n\n\n\n\nNo matching items"
   },
   {
     "objectID": "dashboards/visited-towns/index.html",
@@ -341,5 +341,96 @@
     "title": "Data Model: Silver Star Schema",
     "section": "Gold data marts (planned)",
     "text": "Gold data marts (planned)\nGold is intended to compose business-oriented marts from the Silver star schema for specific consumers and use cases — for example commune profiles, demographic trends, equipment and services access, cultural heritage and labels, criminality, or income. Marts should select and join Silver dimensions, facts, and bridges rather than duplicating the star model or reaching back into Bronze. They will be documented separately once their grains, sources, and consumers are defined."
+  },
+  {
+    "objectID": "source-notes/dim-calendar/index.html",
+    "href": "source-notes/dim-calendar/index.html",
+    "title": "Building dim_calendar: one clock for the whole lakehouse",
+    "section": "",
+    "text": "Clock in Limoux\nMost of the lakehouse is about places, but nearly every analysis also needs a date. Rather than repeating date logic in every model, I built dim_calendar as one shared daily calendar covering 1900-01-01 to 2100-12-31."
+  },
+  {
+    "objectID": "source-notes/dim-calendar/index.html#why-a-calendar-dimension",
+    "href": "source-notes/dim-calendar/index.html#why-a-calendar-dimension",
+    "title": "Building dim_calendar: one clock for the whole lakehouse",
+    "section": "Why a calendar dimension?",
+    "text": "Why a calendar dimension?\nA calendar dimension gives every model a common key, date_id (YYYYMMDD), and saves recomputing basic date attributes. It also lets me attach context that is useful across very different subjects: French public holidays, Euronext Paris market closures, religious and traditional festival flags, the presidents, prime ministers, and legislatures of the Fifth Republic, and lunar phases. That makes it possible to study seasonality, holiday effects, political periods, or even the (very approximate!) influence of the moon without rebuilding calendars each time."
+  },
+  {
+    "objectID": "source-notes/dim-calendar/index.html#how-it-is-built",
+    "href": "source-notes/dim-calendar/index.html#how-it-is-built",
+    "title": "Building dim_calendar: one clock for the whole lakehouse",
+    "section": "How it is built",
+    "text": "How it is built\nThe calendar is assembled locally and then passed through the same Bronze → Silver → Gold path as the external datasets:\n\nLocal generators in data_sources/dim_calendar/ create enrichment CSVs:\n\nfrench_holidays.csv — French public holidays via the holidays package.\nmarket_holidays.csv — Euronext Paris closures via exchange_calendars (XPAR); outside the exchange calendar’s covered range it falls back to French public holidays on weekdays.\nreligious_holidays.csv — Christian fixed and Easter-derived feasts, plus Jewish, Muslim, and Chinese holiday flags based on country calendars and lunarcalendar.\nlunar_phases.csv — daily moon phase from astral, with my own eight-phase banding, illumination estimate, and Brown Lunation Number.\nfrench_presidents.csv, french_prime_ministers.csv, and french_legislatures.csv — generated from the manually curated timelines.yaml for the Fifth Republic.\n\nBronze staging — the Prefect flow staging_dim_calendar uploads the CSVs to MinIO’s staging-current bucket using the same MD5 check, audit logging, and archive-before-replace behaviour as the downloaded sources.\nSilver model — dbt/models/validated/dim/dim_calendar.sql generates the full date spine with DuckDB’s GENERATE_SERIES, derives day/month/week attributes and French/English labels, and left-joins the staged enrichment sources.\nGold — flows_gold loads the validated Parquet into the Iceberg lakehouse catalog."
+  },
+  {
+    "objectID": "source-notes/dim-calendar/index.html#yearly-facts-and-the-january-1st-compromise",
+    "href": "source-notes/dim-calendar/index.html#yearly-facts-and-the-january-1st-compromise",
+    "title": "Building dim_calendar: one clock for the whole lakehouse",
+    "section": "Yearly facts and the January 1st compromise",
+    "text": "Yearly facts and the January 1st compromise\nMany of the facts I have today are yearly aggregates rather than dated observations: population, salaries, equipment counts, and income are published by year, not by an exact calendar day. To let those facts reference the calendar dimension, their models currently set:\ndate_id = year * 10000 + 101\nwhich means January 1st of the reference year. This is a deliberate compromise, not a claim that the event happened on New Year’s Day. The value covers the whole year, so analyses by month or day should filter on year, not on the anchored date_id. The anchor gives a consistent date key for joins, range filters, and future time-aware models; when finer-grained daily facts arrive, they can use their actual date_id without changing the calendar."
+  },
+  {
+    "objectID": "source-notes/dim-calendar/index.html#current-limits",
+    "href": "source-notes/dim-calendar/index.html#current-limits",
+    "title": "Building dim_calendar: one clock for the whole lakehouse",
+    "section": "Current limits",
+    "text": "Current limits\n\nThe date spine is fixed to 1900–2100.\nLunar illumination is a simple triangle approximation and the phase bands are my own convention; it is meant for exploratory analysis, not astronomy.\nReligious flags are based on broad country calendars and are approximations.\nThe political timelines are manually maintained and need updating when the Fifth Republic changes again.\n\nThose conventions are written down in the generator code and schema YAML, so they can be adjusted deliberately if a downstream analysis needs something more precise."
+  },
+  {
+    "objectID": "source-notes/bpe-data-evolution/index.html",
+    "href": "source-notes/bpe-data-evolution/index.html",
+    "title": "BPE 2024 → 2025: what changed in INSEE’s equipment data",
+    "section": "",
+    "text": "Le casino in Lavelanet\nThe Base permanente des équipements (BPE) is INSEE’s annual inventory of services and facilities accessible to the population — from post offices and schools to swimming pools, medical practices, and hotels. It is a living source: INSEE updates the nomenclature every year as sources and classifications evolve.\nWhen I compared the 2025 BPE file with the previous 2024 file I had archived, I found changes in both the CSV layout and the equipment nomenclature."
+  },
+  {
+    "objectID": "source-notes/bpe-data-evolution/index.html#what-changed-in-the-files",
+    "href": "source-notes/bpe-data-evolution/index.html#what-changed-in-the-files",
+    "title": "BPE 2024 → 2025: what changed in INSEE’s equipment data",
+    "section": "What changed in the files",
+    "text": "What changed in the files\n\nCSV layout\nThe 2025 file adds three metadata columns to the 2024 layout:\n\n\n\n\n\n\n\nBPE 2024\nBPE 2025\n\n\n\n\nGEO, GEO_OBJECT, FACILITY_DOM, FACILITY_SDOM, FACILITY_TYPE, BPE_MEASURE, TIME_PERIOD, OBS_VALUE\nGEO, GEO_OBJECT, FACILITY_DOM, FACILITY_SDOM, FACILITY_TYPE, BPE_MEASURE, UNIT_MEASURE, OBS_STATUS, UNIT_MULT, TIME_PERIOD, OBS_VALUE\n\n\n\nIn the 2025 file, the new fields are constant: UNIT_MEASURE = NR, OBS_STATUS = A, and UNIT_MULT = 0, while BPE_MEASURE remains FACILITIES. The file is still a single-year snapshot (all rows are TIME_PERIOD = 2025). It also has more rows: about 2.30 million in 2024 versus 2.35 million in 2025 (783,713 vs 802,594 rows for GEO_OBJECT = COM). Most of the increase comes from the health and social domain (D), with additional rows across the other domains too.\n\n\nEquipment nomenclature\nThe number of equipment types rose from 229 to 235, still organized into 7 domains and 27 subdomains. In the actual files:\n\nSeven codes were added:\n\nA140 — POLICE\nC411 — ÉCOLE DE FORMATION AUX MÉTIERS DE LA CULTURE\nD246 — AUDIOPROTHÉSISTE\nD282 — ORTHOPHONISTE\nD283 — ORTHOPTISTE\nD508 — ESPACES DE VIE SOCIALE\nD509 — MICRO-CRÈCHE\n\nA101 (POLICE) is no longer present in the 2025 file; the police type now appears under A140.\nDomains and subdomains are unchanged: the classification still spans the seven INSEE domains (services for individuals, commerce, education, health and social care, transport and mobility, sports/leisure/culture, and tourism).\n\nINSEE’s BPE 2025 presentation documents the same 235 types and 27 subdomains across seven domains. It also notes new complementary variables for 2025 (GPL availability in service stations, restaurant types, and schools’ status vis-à-vis the State) and that from 2025 the BPE is being diffused as a ten-year BPE en évolution series."
+  },
+  {
+    "objectID": "source-notes/bpe-data-evolution/index.html#what-i-changed-in-the-lakehouse",
+    "href": "source-notes/bpe-data-evolution/index.html#what-i-changed-in-the-lakehouse",
+    "title": "BPE 2024 → 2025: what changed in INSEE’s equipment data",
+    "section": "What I changed in the lakehouse",
+    "text": "What I changed in the lakehouse\n\nI added the seven new codes to data_sources/dim_equipment/dim_equipment.csv. A101 is still kept because the 2024 data references it, so both A101 and A140 (both labelled POLICE) currently exist in the dimension.\nfact_equipment.sql selects the source columns by name (GEO, GEO_OBJECT, FACILITY_TYPE, TIME_PERIOD, OBS_VALUE), so the extra columns are ignored safely and the 2025 rows flow through. The model filters GEO_OBJECT = 'COM' and FACILITY_TYPE != '_T', groups by commune, year, and facility type, and sums OBS_VALUE.\nThe new UNIT_MEASURE, OBS_STATUS, and UNIT_MULT fields are not yet validated or filtered; they are constant in the current file, but that may change with future BPE vintages."
+  },
+  {
+    "objectID": "source-notes/bpe-data-evolution/index.html#what-i-might-change-next-partial-normalization",
+    "href": "source-notes/bpe-data-evolution/index.html#what-i-might-change-next-partial-normalization",
+    "title": "BPE 2024 → 2025: what changed in INSEE’s equipment data",
+    "section": "What I might change next: partial normalization",
+    "text": "What I might change next: partial normalization\nToday dim_equipment is a flat table: each row repeats the equipment code/name alongside the subdomain code/name and domain code/name. With about 236 rows this is tiny and convenient, but the repeated hierarchy is a good candidate for partial normalization rather than leaving everything flat:\n\ncreate a small dim_equipment_domain (7 rows) and dim_equipment_subdomain (27 rows);\nkeep dim_equipment as the equipment-type dimension, joined to its subdomain and from there to its domain;\nkeep fact_equipment at the same grain (commune × year × equipment type).\n\nThat would make domain-level rollups and filters cleaner, avoid repeating labels, and give the hierarchy explicit keys if the equipment model grows. I would only extract these levels — a partial snowflake — not normalize every attribute, since the dimension is small and easy to use as a star.\nOther things I would like to revisit as BPE becomes a multi-year “BPE en évolution” series:\n\nVersioned nomenclature: codes change over time (A101 → A140), so the dimension may need year-validity or mapping rules rather than assuming one stable code list.\nNew BPE metadata: treat OBS_STATUS, UNIT_MEASURE, and UNIT_MULT as first-class validation/filter fields, especially if BPE en évolution adds provisional or different measurements.\nComplementary characteristics: variables such as GPL availability, restaurant types, and school status could become flags or small dimensions if I ingest them.\nEquipment ranges: INSEE also publishes gammes d’équipements (proximity, intermediate, upper, and not-in-gamme categories), which could be a useful classification for territorial-access studies.\n\nFor now, the BPE remains a yearly snapshot in the lakehouse with a flat equipment dimension. Documenting these changes here is the first step before deciding which extra dimensions are worth the complexity."
+  },
+  {
+    "objectID": "source-notes/dim-source/index.html",
+    "href": "source-notes/dim-source/index.html",
+    "title": "dim_source: sources as first-class data",
+    "section": "",
+    "text": "Sarrancolin and the Neste river\nSources are usually treated as documentation: a YAML list or a README table next to the data. In this project I want them to be functional data. One of my long-term goals is to compare data sources — their coverage, values, definitions, and quality — so the source itself belongs in the dimensional model rather than only in a configuration file."
+  },
+  {
+    "objectID": "source-notes/dim-source/index.html#why-a-source-dimension",
+    "href": "source-notes/dim-source/index.html#why-a-source-dimension",
+    "title": "dim_source: sources as first-class data",
+    "section": "Why a source dimension?",
+    "text": "Why a source dimension?\ndim_source gives every dataset a stable source_id and records its source_name, source_label, organization, domain, reference_url, license, and description. The bridge_source_links table connects modelled rows to those sources using target_table, target_key, and source_id. That turns provenance into something you can join and filter: I can ask which rows came from BPE or INSEE COG, which organization published a table, or which license applies to a subset of data.\nThe larger idea is future comparison. Once several sources overlap on the same territory or topic, source IDs make it possible to compare them side by side or analyse differences by provider. For now I do not have enough overlapping data to really exploit this, but I hope I will one day; the model is ready for that."
+  },
+  {
+    "objectID": "source-notes/dim-source/index.html#how-it-is-built",
+    "href": "source-notes/dim-source/index.html#how-it-is-built",
+    "title": "dim_source: sources as first-class data",
+    "section": "How it is built",
+    "text": "How it is built\n\nConfiguration first. config.yaml declares each source in the downloads, scrapers, custom_parsers, and sources sections. A separate source_links mapping associates models with source IDs.\nLocal CSV generation. data_sources/dim_source/generate_sources.py reads config.yaml and writes sources.csv and bridge_model_sources.csv.\nBronze staging. The Prefect flow staging_dim_source sends both CSVs to MinIO’s staging-current bucket through the shared staging path (MD5 check, audit records, and archive-before-replace).\nSilver models. dim_source.sql reads the latest staged sources_*.csv. bridge_source_links.sql builds row-level provenance with the macros in dbt/macros/source_link_macros.sql: some models map every row to a set of sources, while labels use a mapping from label_type to the corresponding source.\nGold. flows_gold loads dim_source and bridge_source_links into Iceberg alongside the other dimensions and bridges."
+  },
+  {
+    "objectID": "source-notes/dim-source/index.html#what-comes-next",
+    "href": "source-notes/dim-source/index.html#what-comes-next",
+    "title": "dim_source: sources as first-class data",
+    "section": "What comes next",
+    "text": "What comes next\nThe current bridge is mostly model-level, with a manual mapping for labels, and the source-to-model links are currently expressed both in config.yaml and in the dbt macro calls. A useful cleanup will be to make that mapping single-sourced. When there is enough overlapping data, I can also enrich dim_source with coverage and quality attributes and start building actual source-comparison marts."
   }
 ]
