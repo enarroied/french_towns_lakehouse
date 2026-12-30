@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="dcterms.date" content="2026-12-30">
-<meta name="description" content="Why sources are part of the dimensional model, how dim_source and bridge_source_links are built, and why I want to compare sources one day.">
+<meta name="description" content="Why I added sources to the dimensional model, how dim_source and bridge_source_links are built, and why I want to compare sources one day.">
 
 <title>dim_source: sources as first-class data – French Towns Lakehouse</title>
 <style>
@@ -321,7 +321,7 @@ ul.task-list li input[type="checkbox"] {
 
 <div>
   <div class="description">
-    Why sources are part of the dimensional model, how dim_source and bridge_source_links are built, and why I want to compare sources one day.
+    Why I added sources to the dimensional model, how dim_source and bridge_source_links are built, and why I want to compare sources one day.
   </div>
 </div>
 
@@ -350,11 +350,14 @@ ul.task-list li input[type="checkbox"] {
 <figcaption>Sarrancolin and the Neste river</figcaption>
 </figure>
 </div>
-<p>Sources are usually treated as documentation: a YAML list or a README table next to the data. In this project I want them to be <strong>functional data</strong>. One of my long-term goals is to compare data sources — their coverage, values, definitions, and quality — so the source itself belongs in the dimensional model rather than only in a configuration file.</p>
+<p>Sources are usually treated as documentation or metadata: a YAML list or a README table next to the data, kept for reference.</p>
+<p>In this project I want them to be <strong>functional data</strong>. One of my long-term goals is to compare data sources, so the source itself belongs in the dimensional model rather than only in a configuration file.</p>
+<p>Take the equipment fact table as an example: it counts facilities such as schools, sports facilities, and medical practices per commune. I could obtain that information from several places — INSEE’s BPE (statistical data from past years), OpenStreetMap, or other sources. You can think of these facilities as points of interest.</p>
+<p>Comparing sources could eventually let me use data from one source to enrich or update another, or see where sources agree as an extra signal about reliability. Since this project relies on open data, it is also important to understand its limitations: OpenStreetMap points of interest are community-contributed, so completeness varies from one commune to another.</p>
 <section id="why-a-source-dimension" class="level2">
 <h2 class="anchored" data-anchor-id="why-a-source-dimension">Why a source dimension?</h2>
 <p><code>dim_source</code> gives every dataset a stable <code>source_id</code> and records its <code>source_name</code>, <code>source_label</code>, <code>organization</code>, <code>domain</code>, <code>reference_url</code>, <code>license</code>, and <code>description</code>. The <code>bridge_source_links</code> table connects modelled rows to those sources using <code>target_table</code>, <code>target_key</code>, and <code>source_id</code>. That turns provenance into something you can join and filter: I can ask which rows came from BPE or INSEE COG, which organization published a table, or which license applies to a subset of data.</p>
-<p>The larger idea is future comparison. Once several sources overlap on the same territory or topic, source IDs make it possible to compare them side by side or analyse differences by provider. For now I do not have enough overlapping data to really exploit this, but I hope I will one day; the model is ready for that.</p>
+<p>This is what makes future comparison possible: once several sources overlap on the same territory or topic, source IDs let me compare them side by side or analyse differences by provider.</p>
 </section>
 <section id="how-it-is-built" class="level2">
 <h2 class="anchored" data-anchor-id="how-it-is-built">How it is built</h2>
@@ -368,7 +371,7 @@ ul.task-list li input[type="checkbox"] {
 </section>
 <section id="what-comes-next" class="level2">
 <h2 class="anchored" data-anchor-id="what-comes-next">What comes next</h2>
-<p>The current bridge is mostly model-level, with a manual mapping for labels, and the source-to-model links are currently expressed both in <code>config.yaml</code> and in the dbt macro calls. A useful cleanup will be to make that mapping single-sourced. When there is enough overlapping data, I can also enrich <code>dim_source</code> with coverage and quality attributes and start building actual source-comparison marts.</p>
+<p>This is still mostly a foundation. Today the source-to-model links are mostly per model, with a manual mapping for labels, and the mapping is written in both <code>config.yaml</code> and the dbt bridge model. Later I would like to make it single-sourced, enrich <code>dim_source</code> with coverage and quality information, and eventually build real source-comparison marts once enough overlapping data is available.</p>
 
 
 </section>
