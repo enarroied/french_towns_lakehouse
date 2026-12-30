@@ -19,8 +19,7 @@
     "listing": "/technical-notes/index.html",
     "items": [
       "/technical-notes/architecture/index.html",
-      "/technical-notes/data-model/index.html",
-      "/technical-notes/operations/index.html"
+      "/technical-notes/data-model/index.html"
     ]
   }
 ]

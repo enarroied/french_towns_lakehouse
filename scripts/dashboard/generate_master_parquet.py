@@ -111,7 +111,6 @@ def load_visited_from_gpkg(conn: duckdb.DuckDBPyConnection, gpkg_path: Path) -> 
         SELECT
             id,
             visited,
-            visit_date,
             photo,
             "YouTube URL" AS youtube_url,
             "Medium URL" AS medium_url
@@ -150,7 +149,6 @@ def build_commune_data(conn: duckdb.DuckDBPyConnection) -> None:
         SELECT
             c.*,
             v.visited,
-            v.visit_date,
             v.photo,
             v.youtube_url,
             v.medium_url,

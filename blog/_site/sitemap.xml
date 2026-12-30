@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/about.html</loc>
-    <lastmod>2026-12-29T21:19:04.596Z</lastmod>
+    <lastmod>2026-12-30T21:46:05.456Z</lastmod>
   </url>
   <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/posts/commune_names/index.html</loc>
@@ -14,11 +14,7 @@
   </url>
   <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/dashboards/visited-towns/index.html</loc>
-    <lastmod>2026-09-22T20:42:45.185Z</lastmod>
-  </url>
-  <url>
-    <loc>https://enarroied.github.io/french_towns_lakehouse/technical-notes/operations/index.html</loc>
-    <lastmod>2026-12-29T21:19:23.053Z</lastmod>
+    <lastmod>2026-12-30T21:46:12.689Z</lastmod>
   </url>
   <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/technical-notes/data-model/index.html</loc>
@@ -30,11 +26,11 @@
   </url>
   <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/technical-notes/index.html</loc>
-    <lastmod>2026-12-29T21:19:23.036Z</lastmod>
+    <lastmod>2026-12-30T21:46:05.456Z</lastmod>
   </url>
   <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/technical-notes/architecture/index.html</loc>
-    <lastmod>2026-12-30T17:15:42.907Z</lastmod>
+    <lastmod>2026-12-30T21:46:05.478Z</lastmod>
   </url>
   <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/dashboards/index.html</loc>

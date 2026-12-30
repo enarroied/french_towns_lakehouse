@@ -172,11 +172,11 @@ def _seed_visited(conn: duckdb.DuckDBPyConnection, rows: list[tuple]) -> None:
     """Create the ``visited`` temp table directly (bypassing the gpkg loader)."""
     conn.execute(
         "CREATE OR REPLACE TEMP TABLE visited ("
-        "id VARCHAR, visited BOOLEAN, visit_date VARCHAR, photo VARCHAR, "
+        "id VARCHAR, visited BOOLEAN, photo VARCHAR, "
         "youtube_url VARCHAR, medium_url VARCHAR)"
     )
     conn.executemany(
-        "INSERT INTO visited VALUES (?,?,?,?,?,?)",
+        "INSERT INTO visited VALUES (?,?,?,?,?)",
         rows,
     )
 
@@ -204,21 +204,22 @@ def test_load_visited_from_gpkg_filters_and_renames(mp_mod, conn, tmp_path):
 
     mp_mod.load_visited_from_gpkg(conn, gpkg)
 
+    columns = [row[0] for row in conn.execute("DESCRIBE visited").fetchall()]
+    assert "visit_date" not in columns
+
     rows = conn.execute(
-        "SELECT id, visited, visit_date, photo, youtube_url, medium_url "
-        "FROM visited ORDER BY id"
+        "SELECT id, visited, photo, youtube_url, medium_url FROM visited ORDER BY id"
     ).fetchall()
 
     assert rows == [
         (
             "01001",
             True,
-            "2023-06-01",
             "DCIM/2023/a.jpg",
             "https://youtu.be/a",
             "https://medium.com/a",
         ),
-        ("77777", True, "2023-08-01", "DCIM/b.jpg", None, None),
+        ("77777", True, "DCIM/b.jpg", None, None),
     ]
 
 
@@ -298,8 +299,8 @@ def test_build_commune_data_photo_thumbnail_url_case(mp_mod, conn, tmp_path):
     _seed_visited(
         conn,
         [
-            ("01001", True, "2023-06-01", "DCIM/2023/a.jpg", None, None),
-            ("85011", True, "2023-07-01", "https://already.tld/p.png", None, None),
+            ("01001", True, "DCIM/2023/a.jpg", None, None),
+            ("85011", True, "https://already.tld/p.png", None, None),
         ],
     )
     mp_mod.build_commune_data(conn)
@@ -332,6 +333,7 @@ def test_export_parquet_writes_file_and_counts(mp_mod, conn, tmp_path):
     assert df.filter(pl.col("visited") == 1).height == 2
     assert df.filter(pl.col("id") == "01001")["population"][0] == 5000
     assert df.filter(pl.col("id") == "97701")["visited"][0] is None
+    assert "visit_date" not in df.columns
 
 
 # ── Env validation ───────────────────────────────────────────────────

@@ -193,7 +193,7 @@ for row in visited.iter_rows(named=True):
     popup_html = f"""
     <div style="min-width:220px">
       <b>{row['name']}</b><br>
-      {row['department_name']} — <em>{row['visit_date']}</em><br>
+      {row['department_name']}<br>
       Population: {row['population']:,}
     """
     if row["photo_thumbnail_url"]:
@@ -302,9 +302,9 @@ import itables
 from itables import show
 
 vis_display = visited.select(
-    "name", "department_name", "region_name", "visit_date",
+    "name", "department_name", "region_name",
     "population", "area_km2", "is_mountain", "is_island_commune",
-).sort("visit_date")
+).sort(["department_name", "name"])
 
 itables.options.warn_on_undocumented_option = False
 show(
