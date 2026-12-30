@@ -6,10 +6,10 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-12-29">
-<meta name="description" content="Dimensions, facts, bridges, keys, tests, and SCD2 history in the lakehouse.">
+<meta name="dcterms.date" content="2026-12-30">
+<meta name="description" content="Dimensions, facts, bridges, keys, tests, and the SCD2 direction for the Silver layer.">
 
-<title>Data Model: Star Schema – French Towns Lakehouse</title>
+<title>Data Model: Silver Star Schema – French Towns Lakehouse</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -308,6 +308,7 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#facts" id="toc-facts" class="nav-link" data-scroll-target="#facts">Facts</a></li>
   <li><a href="#bridges" id="toc-bridges" class="nav-link" data-scroll-target="#bridges">Bridges</a></li>
   <li><a href="#keys-history-and-tests" id="toc-keys-history-and-tests" class="nav-link" data-scroll-target="#keys-history-and-tests">Keys, history, and tests</a></li>
+  <li><a href="#gold-data-marts-planned" id="toc-gold-data-marts-planned" class="nav-link" data-scroll-target="#gold-data-marts-planned">Gold data marts (planned)</a></li>
   <li><a href="#keeping-the-reference-current" id="toc-keeping-the-reference-current" class="nav-link" data-scroll-target="#keeping-the-reference-current">Keeping the reference current</a></li>
   </ul>
 </nav>
@@ -318,12 +319,12 @@ ul.task-list li input[type="checkbox"] {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Data Model: Star Schema</h1>
+<h1 class="title">Data Model: Silver Star Schema</h1>
 </div>
 
 <div>
   <div class="description">
-    Dimensions, facts, bridges, keys, tests, and SCD2 history in the lakehouse.
+    Dimensions, facts, bridges, keys, tests, and the SCD2 direction for the Silver layer.
   </div>
 </div>
 
@@ -334,7 +335,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 29, 2026</p>
+      <p class="date">December 30, 2026</p>
     </div>
   </div>
 
@@ -346,7 +347,7 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p>The validated data model follows a Kimball-style star schema. dbt models under <code>dbt/models/validated/</code> are organized into dimensions, facts, and bridges. They are materialized as conformed Parquet tables in the <code>validated</code> bucket and then integrated into Iceberg tables in Gold.</p>
+<p>The validated data model follows a Kimball-style star schema in Silver. dbt models under <code>dbt/models/validated/</code> are organized into dimensions, facts, and bridges. They are materialized as conformed Parquet tables in the <code>validated</code> bucket and form the reusable core that Gold data marts build on.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -357,7 +358,7 @@ ul.task-list li input[type="checkbox"] {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>The <a href="../../docs/star-schema.html">generated star schema map</a> is rebuilt from dbt’s manifest and relationship tests with <code>dbterd</code> whenever the dbt docs are regenerated. For model definitions, column descriptions, tests, and lineage, see the <a href="https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview">dbt docs</a>.</p>
+<p>The <a href="../../docs/star-schema.html">generated star schema map</a> is rebuilt from dbt’s manifest and relationship tests with <code>dbterd</code> whenever the dbt docs are regenerated. For model definitions, column descriptions, tests, and lineage, see the <a href="https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview">dbt docs</a>. This page documents the Silver star schema; Gold data marts will get their own reference page as they are built out.</p>
 </div>
 </div>
 <section id="dimensions" class="level2">
@@ -376,14 +377,18 @@ ul.task-list li input[type="checkbox"] {
 <h2 class="anchored" data-anchor-id="keys-history-and-tests">Keys, history, and tests</h2>
 <ul>
 <li><strong>Natural keys</strong> identify business entities and appear across Silver models.</li>
-<li><strong>SCD Type 2</strong> historization is applied in Gold by <code>flows_gold/shared/scd2.py</code>, adding <code>surrogate_key</code>, <code>effective_date</code>, <code>expiry_date</code>, <code>is_current</code>, and <code>inserted_at</code> columns to dimension history. Silver dimensions hold the conformed current attributes.</li>
+<li><strong>SCD Type 2</strong> historization is currently applied in Gold by <code>flows_gold/shared/scd2.py</code>, adding <code>surrogate_key</code>, <code>effective_date</code>, <code>expiry_date</code>, <code>is_current</code>, and <code>inserted_at</code> columns to dimension history, while Silver dimensions hold the conformed current attributes.</li>
+<li><strong>Target direction:</strong> shared SCD Type 2 history should live with the conformed Silver dimensions (or a shared history model), so every mart uses the same validity windows and point-in-time joins instead of re-implementing history per consumer. The current Gold-side SCD2 is a transitional state; the database layout is not changing in this branch.</li>
 <li><strong>dbt schema tests</strong> encode data contracts: uniqueness, not-null constraints, accepted values, composite key checks, and <code>relationships</code> tests. The relationship tests are also what power the generated star-schema map.</li>
 </ul>
 </section>
+<section id="gold-data-marts-planned" class="level2">
+<h2 class="anchored" data-anchor-id="gold-data-marts-planned">Gold data marts (planned)</h2>
+<p>Gold is intended to compose business-oriented marts from the Silver star schema for specific consumers and use cases — for example commune profiles, demographic trends, equipment and services access, cultural heritage and labels, criminality, or income. Marts should select and join Silver dimensions, facts, and bridges rather than duplicating the star model or reaching back into Bronze. They will be documented separately once their grains, sources, and consumers are defined.</p>
+</section>
 <section id="keeping-the-reference-current" class="level2">
 <h2 class="anchored" data-anchor-id="keeping-the-reference-current">Keeping the reference current</h2>
-<p>Add or update descriptions, data types, and relationship tests in the <code>*_schema.yml</code> files next to each model. When dbt docs are rebuilt, <code>scripts/build_dbt_docs.sh</code> runs <code>dbterd</code> against the generated dbt artifacts and refreshes the star-schema map automatically. Adding a relationship test is enough to add a new arrow to the diagram.</p>
-<p>The current setup keeps SCD Type 2 historization in Gold; moving history into Silver/Gold marts is a planned evolution of the model.</p>
+<p>Add or update descriptions, data types, and relationship tests in the <code>*_schema.yml</code> files next to each model. When dbt docs are rebuilt, <code>scripts/build_dbt_docs.sh</code> runs <code>dbterd</code> against the generated dbt artifacts and refreshes the star-schema map automatically. Adding a relationship test is enough to add a new edge to the diagram.</p>
 
 
 </section>

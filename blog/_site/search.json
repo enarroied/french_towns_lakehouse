@@ -156,44 +156,44 @@
   {
     "objectID": "technical-notes/data-model/index.html",
     "href": "technical-notes/data-model/index.html",
-    "title": "Data Model: Star Schema",
+    "title": "Data Model: Silver Star Schema",
     "section": "",
-    "text": "The validated data model follows a Kimball-style star schema. dbt models under dbt/models/validated/ are organized into dimensions, facts, and bridges. They are materialized as conformed Parquet tables in the validated bucket and then integrated into Iceberg tables in Gold."
+    "text": "The validated data model follows a Kimball-style star schema in Silver. dbt models under dbt/models/validated/ are organized into dimensions, facts, and bridges. They are materialized as conformed Parquet tables in the validated bucket and form the reusable core that Gold data marts build on."
   },
   {
     "objectID": "technical-notes/data-model/index.html#dimensions",
     "href": "technical-notes/data-model/index.html#dimensions",
-    "title": "Data Model: Star Schema",
+    "title": "Data Model: Silver Star Schema",
     "section": "Dimensions",
     "text": "Dimensions\nDimensions (dim_*) describe the entities that give facts their context: communes, geography, calendar dates, sources, equipment types, criminality indicators, monuments, labels, ZIP codes, and neighbour relationships. They use stable natural business keys — for example, the five-character INSEE commune code — alongside descriptive attributes."
   },
   {
     "objectID": "technical-notes/data-model/index.html#facts",
     "href": "technical-notes/data-model/index.html#facts",
-    "title": "Data Model: Star Schema",
+    "title": "Data Model: Silver Star Schema",
     "section": "Facts",
     "text": "Facts\nFacts (fact_*) record measurements at a declared grain: population by commune and year, salaries by commune, unemployment, income, local equipment, criminality, and classification history. Their foreign keys point back to dimensions, typically the commune dimension, and composite uniqueness tests pin down the grain."
   },
   {
     "objectID": "technical-notes/data-model/index.html#bridges",
     "href": "technical-notes/data-model/index.html#bridges",
-    "title": "Data Model: Star Schema",
+    "title": "Data Model: Silver Star Schema",
     "section": "Bridges",
     "text": "Bridges\nBridges (bridge_*) resolve many-to-many relationships that cannot live directly on either entity: communes to ZIP codes, monuments to communes, and source provenance links. They store the pair of keys plus any relationship attributes."
   },
   {
     "objectID": "technical-notes/data-model/index.html#keys-history-and-tests",
     "href": "technical-notes/data-model/index.html#keys-history-and-tests",
-    "title": "Data Model: Star Schema",
+    "title": "Data Model: Silver Star Schema",
     "section": "Keys, history, and tests",
-    "text": "Keys, history, and tests\n\nNatural keys identify business entities and appear across Silver models.\nSCD Type 2 historization is applied in Gold by flows_gold/shared/scd2.py, adding surrogate_key, effective_date, expiry_date, is_current, and inserted_at columns to dimension history. Silver dimensions hold the conformed current attributes.\ndbt schema tests encode data contracts: uniqueness, not-null constraints, accepted values, composite key checks, and relationships tests. The relationship tests are also what power the generated star-schema map."
+    "text": "Keys, history, and tests\n\nNatural keys identify business entities and appear across Silver models.\nSCD Type 2 historization is currently applied in Gold by flows_gold/shared/scd2.py, adding surrogate_key, effective_date, expiry_date, is_current, and inserted_at columns to dimension history, while Silver dimensions hold the conformed current attributes.\nTarget direction: shared SCD Type 2 history should live with the conformed Silver dimensions (or a shared history model), so every mart uses the same validity windows and point-in-time joins instead of re-implementing history per consumer. The current Gold-side SCD2 is a transitional state; the database layout is not changing in this branch.\ndbt schema tests encode data contracts: uniqueness, not-null constraints, accepted values, composite key checks, and relationships tests. The relationship tests are also what power the generated star-schema map."
   },
   {
     "objectID": "technical-notes/data-model/index.html#keeping-the-reference-current",
     "href": "technical-notes/data-model/index.html#keeping-the-reference-current",
-    "title": "Data Model: Star Schema",
+    "title": "Data Model: Silver Star Schema",
     "section": "Keeping the reference current",
-    "text": "Keeping the reference current\nAdd or update descriptions, data types, and relationship tests in the *_schema.yml files next to each model. When dbt docs are rebuilt, scripts/build_dbt_docs.sh runs dbterd against the generated dbt artifacts and refreshes the star-schema map automatically. Adding a relationship test is enough to add a new arrow to the diagram.\nThe current setup keeps SCD Type 2 historization in Gold; moving history into Silver/Gold marts is a planned evolution of the model."
+    "text": "Keeping the reference current\nAdd or update descriptions, data types, and relationship tests in the *_schema.yml files next to each model. When dbt docs are rebuilt, scripts/build_dbt_docs.sh runs dbterd against the generated dbt artifacts and refreshes the star-schema map automatically. Adding a relationship test is enough to add a new edge to the diagram."
   },
   {
     "objectID": "index.html",
@@ -207,28 +207,28 @@
     "href": "technical-notes/index.html",
     "title": "Technical Notes",
     "section": "",
-    "text": "Notes on how the lakehouse is built, modeled, and operated: architecture, data-model conventions, infrastructure choices, and runbooks. For generated reference material, open the star schema map or the dbt docs.\n\n\n\n\n\n\n\n\n\nData Model: Star Schema\n\n\nDimensions, facts, bridges, keys, tests, and SCD2 history in the lakehouse.\n\n\n\n\n\nDec 29, 2026\n\n\n\n\n\n\n\nArchitecture Overview\n\n\nHow data moves through the Bronze, Silver, and Gold layers of the French Towns Lakehouse.\n\n\n\n\n\nDec 28, 2026\n\n\n\n\n\n\n\nOperations & Runbooks\n\n\nLocal services, backups, and maintenance commands for the lakehouse.\n\n\n\n\n\nDec 27, 2026\n\n\n\n\n\nNo matching items"
+    "text": "Notes on how the lakehouse is built, modeled, and operated: architecture, data-model conventions, infrastructure choices, and runbooks. For generated reference material, open the star schema map or the dbt docs.\n\n\n\n\n\n\n\n\n\nArchitecture Overview\n\n\nHow data moves from non-dbt ingestion in Bronze to a dbt star schema in Silver and business-oriented marts in Gold.\n\n\n\n\n\nDec 30, 2026\n\n\n\n\n\n\n\nData Model: Silver Star Schema\n\n\nDimensions, facts, bridges, keys, tests, and the SCD2 direction for the Silver layer.\n\n\n\n\n\nDec 30, 2026\n\n\n\n\n\n\n\nOperations & Runbooks\n\n\nLocal services, backups, and maintenance commands for the lakehouse.\n\n\n\n\n\nDec 27, 2026\n\n\n\n\n\nNo matching items"
   },
   {
     "objectID": "technical-notes/architecture/index.html",
     "href": "technical-notes/architecture/index.html",
     "title": "Architecture Overview",
     "section": "",
-    "text": "The lakehouse is organized as a medallion pipeline: raw data is landed and audited in Bronze, transformed into conformed dimensional models in Silver, and published as Iceberg tables in Gold. The blog and dashboards are read-only consumers of the Gold layer."
+    "text": "The lakehouse follows a medallion architecture with clear ownership at each layer: raw ingestion lands in Bronze outside dbt, dbt models the reusable Silver star schema, and Gold composes business-oriented data marts for consumers. The blog, dashboards, and reports are read-only consumers of the serving layer."
   },
   {
     "objectID": "technical-notes/architecture/index.html#layers",
     "href": "technical-notes/architecture/index.html#layers",
     "title": "Architecture Overview",
     "section": "Layers",
-    "text": "Layers\n\nBronze (flows_bronze) downloads open datasets, scrapes label sites, and parses PDFs. Files land in MinIO’s staging-current bucket. MD5 hashes and run metadata are recorded in PostgreSQL, and replaced versions are archived to evidence-archive so raw history is not lost.\nSilver (flows_silver + dbt) uses external dbt models backed by DuckDB to read staged sources from MinIO and write conformed Parquet tables — dimensions, facts, and bridges — into the validated bucket. Schema tests enforce uniqueness, non-null keys, allowed values, and relationships.\nGold (flows_gold + Apache Polaris) loads validated Parquet into Apache Iceberg tables in the lakehouse namespace via DuckDB’s Iceberg extension. Dimensions are historized with SCD Type 2; facts and bridges are loaded with append/replace semantics and provenance links.\nPresentation includes this Quarto site, interactive dashboards, DuckDB views over Silver Parquet and Gold Iceberg, and generated reports."
+    "text": "Layers\n\nBronze — raw landing (not dbt). flows_bronze uses Python and Prefect to download open datasets, scrape label sites, and parse PDFs. Files land in MinIO’s staging-current bucket. MD5 hashes and run metadata are recorded in PostgreSQL, and replaced versions are archived to evidence-archive so raw history is not lost. Bronze stays source-faithful; ingestion and business modeling do not belong in dbt.\nSilver — conformed star schema (dbt). flows_silver runs dbt models backed by DuckDB to read staged sources from MinIO and write conformed Parquet tables — dimensions, facts, and bridges — into the validated bucket. Schema tests enforce uniqueness, non-null keys, allowed values, and relationships. Silver is the reusable star schema that every mart should build on.\nGold — data marts (target). Gold is intended to hold domain- and consumer-oriented marts composed from Silver for dashboards, reports, and analyses rather than re-implementing ingestion or creating a competing star model. Today, flows_gold loads validated Parquet into Apache Iceberg tables in the lakehouse namespace via DuckDB’s Iceberg extension and applies SCD Type 2 historization to dimensions; facts and bridges are loaded with append/replace semantics and provenance links.\nPresentation includes this Quarto site, interactive dashboards, DuckDB views over Silver Parquet and Gold Iceberg, and generated reports."
   },
   {
     "objectID": "technical-notes/architecture/index.html#components",
     "href": "technical-notes/architecture/index.html#components",
     "title": "Architecture Overview",
     "section": "Components",
-    "text": "Components\n\n\n\n\n\n\n\nComponent\nResponsibility\n\n\n\n\nPrefect\nOrchestrates staging, transformation, and integration flows\n\n\nMinIO\nS3-compatible object storage for buckets and archives\n\n\ndbt + DuckDB\nTransforms staged data into validated Parquet models\n\n\nApache Polaris\nIceberg REST catalog and metadata persistence\n\n\nPostgreSQL\nPrefect state, audit tables, and Polaris metadata\n\n\nQuarto\nBuilds the static site, dashboards, and generated reference pages\n\n\n\nFor the detailed model structure, see Data Model: Star Schema. For local services and maintenance commands, see Operations. The full setup and configuration reference lives in the project README."
+    "text": "Components\n\n\n\n\n\n\n\nComponent\nResponsibility\n\n\n\n\nPrefect\nOrchestrates staging, transformation, and integration flows\n\n\nMinIO\nS3-compatible object storage for buckets and archives\n\n\ndbt + DuckDB\nTransforms staged data into the validated Silver star schema\n\n\nApache Polaris\nIceberg REST catalog and metadata persistence\n\n\nPostgreSQL\nPrefect state, audit tables, and Polaris metadata\n\n\nQuarto\nBuilds the static site, dashboards, and generated reference pages\n\n\n\nFor the Silver model structure, see Data Model: Silver Star Schema. For local services and maintenance commands, see Operations. The full setup and configuration reference lives in the project README."
   },
   {
     "objectID": "dashboards/index.html",
@@ -327,5 +327,19 @@
     "title": "Hello World, Introducing the French Towns Lakehouse",
     "section": "",
     "text": "Welcome to the French Towns Lakehouse blog.\n\n\n\nMonsac, a French commune\n\n\nThis project builds a self-hosted data lakehouse for all 35,000+ French communes. It downloads open government datasets (INSEE, Laposte, data.gouv.fr) and scrapes municipal label sites (flower cities, sports towns, heritage villages), then transforms everything into clean, queryable Parquet files using DuckDB and dbt.\nCheck out the visited-towns dashboard for field trips and the About page for the project overview.\nThe dbt documentation shows the full data lineage and model definitions.\nAll source code is on GitHub: github.com/enarroied/french_towns_lakehouse.\nStay tuned for more posts."
+  },
+  {
+    "objectID": "technical-notes/architecture/index.html#current-state-vs-target-direction",
+    "href": "technical-notes/architecture/index.html#current-state-vs-target-direction",
+    "title": "Architecture Overview",
+    "section": "Current state vs target direction",
+    "text": "Current state vs target direction\n\n\n\n\n\n\n\n\nLayer\nCurrent implementation\nTarget direction\n\n\n\n\nBronze\nNon-dbt Python/Prefect ingestion into MinIO with PostgreSQL audit\nKeep raw, source-faithful, and outside dbt\n\n\nSilver\ndbt validated star schema (dimensions, facts, bridges) with schema tests\nShared conformed star schema and home for shared history\n\n\nGold\nflows_gold loads Iceberg tables and applies SCD2 to dimensions\nDomain data marts built on the Silver star schema\n\n\n\nThe main planned evolution is placing shared SCD Type 2 history with the conformed Silver dimensions so every Gold mart can use consistent validity and point-in-time joins, then building consumer-facing marts in Gold. This branch documents the target architecture only; the database layout is unchanged."
+  },
+  {
+    "objectID": "technical-notes/data-model/index.html#gold-data-marts-planned",
+    "href": "technical-notes/data-model/index.html#gold-data-marts-planned",
+    "title": "Data Model: Silver Star Schema",
+    "section": "Gold data marts (planned)",
+    "text": "Gold data marts (planned)\nGold is intended to compose business-oriented marts from the Silver star schema for specific consumers and use cases — for example commune profiles, demographic trends, equipment and services access, cultural heritage and labels, criminality, or income. Marts should select and join Silver dimensions, facts, and bridges rather than duplicating the star model or reaching back into Bronze. They will be documented separately once their grains, sources, and consumers are defined."
   }
 ]
