@@ -5,7 +5,7 @@ listing:
     - "*/index.qmd"
   sort: "date desc"
   type: default
-  fields: [date, title, description]
+  fields: [image, date, title, description]
 page-layout: full
 ---
 

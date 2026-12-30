@@ -355,6 +355,7 @@ ul.task-list li input[type="checkbox"] {
 <section id="why-a-calendar-dimension" class="level2">
 <h2 class="anchored" data-anchor-id="why-a-calendar-dimension">Why a calendar dimension?</h2>
 <p>A calendar dimension gives every model a common key, <code>date_id</code> (<code>YYYYMMDD</code>), and saves recomputing basic date attributes. It also lets me attach context that is useful across very different subjects: French public holidays, Euronext Paris market closures, religious and traditional festival flags, the presidents, prime ministers, and legislatures of the Fifth Republic, and lunar phases. That makes it possible to study seasonality, holiday effects, political periods, or even the (very approximate!) influence of the moon without rebuilding calendars each time.</p>
+<p>I can enrich this table and add more daily attributes in the future.</p>
 </section>
 <section id="how-it-is-built" class="level2">
 <h2 class="anchored" data-anchor-id="how-it-is-built">How it is built</h2>
@@ -383,9 +384,9 @@ ul.task-list li input[type="checkbox"] {
 <h2 class="anchored" data-anchor-id="current-limits">Current limits</h2>
 <ul>
 <li>The date spine is fixed to 1900–2100.</li>
-<li>Lunar illumination is a simple triangle approximation and the phase bands are my own convention; it is meant for exploratory analysis, not astronomy.</li>
-<li>Religious flags are based on broad country calendars and are approximations.</li>
-<li>The political timelines are manually maintained and need updating when the Fifth Republic changes again.</li>
+<li>Lunar illumination is a simple triangle approximation and the phase bands are my own convention; it is meant for exploratory analysis, not precise astronomy.</li>
+<li>Religious flags are based on broad country-level calendars and are approximations, not authoritative religious calendars.</li>
+<li>The political timelines are manually maintained and need updating when a president, prime minister, or legislature changes — or if the Fifth Republic ever ends and is replaced by another regime (a new republic, a monarchy, an empire, or something else).</li>
 </ul>
 <p>Those conventions are written down in the generator code and schema YAML, so they can be adjusted deliberately if a downstream analysis needs something more precise.</p>
 

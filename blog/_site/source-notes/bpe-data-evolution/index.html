@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="dcterms.date" content="2026-12-30">
-<meta name="description" content="The newer INSEE BPE file changed its schema and nomenclature — and it suggests a future partial normalization for the equipment hierarchy.">
+<meta name="description" content="The newer INSEE BPE file changed its schema and nomenclature, and it suggests a future partial normalization for the equipment hierarchy.">
 
 <title>BPE 2024 → 2025: what changed in INSEE’s equipment data – French Towns Lakehouse</title>
 <style>
@@ -325,7 +325,7 @@ ul.task-list li input[type="checkbox"] {
 
 <div>
   <div class="description">
-    The newer INSEE BPE file changed its schema and nomenclature — and it suggests a future partial normalization for the equipment hierarchy.
+    The newer INSEE BPE file changed its schema and nomenclature, and it suggests a future partial normalization for the equipment hierarchy.
   </div>
 </div>
 
@@ -354,8 +354,8 @@ ul.task-list li input[type="checkbox"] {
 <figcaption>Le casino in Lavelanet</figcaption>
 </figure>
 </div>
-<p>The <strong>Base permanente des équipements (BPE)</strong> is INSEE’s annual inventory of services and facilities accessible to the population — from post offices and schools to swimming pools, medical practices, and hotels. It is a living source: INSEE updates the nomenclature every year as sources and classifications evolve.</p>
-<p>When I compared the 2025 BPE file with the previous 2024 file I had archived, I found changes in both the <strong>CSV layout</strong> and the <strong>equipment nomenclature</strong>.</p>
+<p>The <strong>Base permanente des équipements (BPE)</strong> is INSEE’s annual inventory of services and facilities accessible to the population — from post offices and schools to swimming pools, medical practices, and hotels. <strong>It is a living source: INSEE updates the nomenclature every year as sources and classifications evolve.</strong></p>
+<p>When I compared the 2025 BPE file with the previous 2024 file I had archived (<strong>an LLM does that</strong>), I found changes in both the <strong>CSV layout</strong> and the <strong>equipment nomenclature</strong>.</p>
 <section id="what-changed-in-the-files" class="level2">
 <h2 class="anchored" data-anchor-id="what-changed-in-the-files">What changed in the files</h2>
 <section id="csv-layout" class="level3">
@@ -417,7 +417,7 @@ ul.task-list li input[type="checkbox"] {
 <li>keep <code>dim_equipment</code> as the equipment-type dimension, joined to its subdomain and from there to its domain;</li>
 <li>keep <code>fact_equipment</code> at the same grain (commune × year × equipment type).</li>
 </ul>
-<p>That would make domain-level rollups and filters cleaner, avoid repeating labels, and give the hierarchy explicit keys if the equipment model grows. I would only extract these levels — a partial snowflake — not normalize every attribute, since the dimension is small and easy to use as a star.</p>
+<p>That would make domain-level rollups and filters cleaner, avoid repeating labels, and give the hierarchy explicit keys if the equipment model grows. <strong>I would only extract these levels — a partial snowflake — not normalize every attribute, since the dimension is small and easy to use as a star</strong>.</p>
 <p>Other things I would like to revisit as BPE becomes a multi-year “BPE en évolution” series:</p>
 <ul>
 <li><strong>Versioned nomenclature:</strong> codes change over time (<code>A101</code> → <code>A140</code>), so the dimension may need year-validity or mapping rules rather than assuming one stable code list.</li>

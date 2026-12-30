@@ -1,7 +1,7 @@
 ---
 title: "BPE 2024 → 2025: what changed in INSEE's equipment data"
 date: 2026-12-30
-description: "The newer INSEE BPE file changed its schema and nomenclature — and it suggests a future partial normalization for the equipment hierarchy."
+description: "The newer INSEE BPE file changed its schema and nomenclature, and it suggests a future partial normalization for the equipment hierarchy."
 lang: en
 image: "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/f38bd36f-bfc7-4fbf-931e-93a12b13a823/dl4q1zb-37100dc7-3c8d-4200-8966-c0ec87e1ddab.jpg/v1/fill/w_1031,h_775,q_70,strp/lavelanet_le_casino_by_ericnarro_dl4q1zb-pre.jpg?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9OTYyIiwicGF0aCI6Ii9mL2YzOGJkMzZmLWJmYzctNGZiZi05MzFlLTkzYTEyYjEzYTgyMy9kbDRxMXpiLTM3MTAwZGM3LTNjOGQtNDIwMC04OTY2LWMwZWM4N2UxZGRhYi5qcGciLCJ3aWR0aCI6Ijw9MTI4MCJ9XV0sImF1ZCI6WyJ1cm46c2VydmljZTppbWFnZS5vcGVyYXRpb25zIl19.gb2JS6Yf34tBXY_IQDtKx9meSUJW_aQovLC44fXA9Fo"
 ---
@@ -10,10 +10,10 @@ image: "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/f38bd36f-bfc7-
 
 The **Base permanente des équipements (BPE)** is INSEE's annual inventory of
 services and facilities accessible to the population — from post offices and
-schools to swimming pools, medical practices, and hotels. It is a living source:
-INSEE updates the nomenclature every year as sources and classifications evolve.
+schools to swimming pools, medical practices, and hotels. **It is a living source:
+INSEE updates the nomenclature every year as sources and classifications evolve.**
 
-When I compared the 2025 BPE file with the previous 2024 file I had archived, I
+When I compared the 2025 BPE file with the previous 2024 file I had archived (**an LLM does that**), I
 found changes in both the **CSV layout** and the **equipment nomenclature**.
 
 ## What changed in the files
@@ -87,9 +87,7 @@ is tiny and convenient, but the repeated hierarchy is a good candidate for
 - keep `fact_equipment` at the same grain (commune × year × equipment type).
 
 That would make domain-level rollups and filters cleaner, avoid repeating labels,
-and give the hierarchy explicit keys if the equipment model grows. I would only
-extract these levels — a partial snowflake — not normalize every attribute, since
-the dimension is small and easy to use as a star.
+and give the hierarchy explicit keys if the equipment model grows. **I would only extract these levels — a partial snowflake — not normalize every attribute, since the dimension is small and easy to use as a star**.
 
 Other things I would like to revisit as BPE becomes a multi-year "BPE en
 évolution" series:
