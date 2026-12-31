@@ -5,7 +5,7 @@
 
 
 select source_id
-from "french_towns"."main"."fact_equipment"
+from "memory"."main"."fact_equipment"
 where source_id is null
 
 

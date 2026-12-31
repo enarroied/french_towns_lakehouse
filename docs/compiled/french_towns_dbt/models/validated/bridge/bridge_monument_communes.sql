@@ -60,7 +60,11 @@ SELECT
     r.monument_reference,
     r.commune_code,
     r.is_primary,
-    c.id IS NOT NULL AS commune_exists
+    c.commune_entity_id IS NOT NULL AS commune_exists
 FROM ranked r
-LEFT JOIN "french_towns"."main"."dim_communes" c
-    ON r.commune_code = c.id
+LEFT JOIN (
+    SELECT DISTINCT commune_entity_id
+    FROM "polaris"."lakehouse"."dim_communes"
+    WHERE is_current
+) c
+    ON r.commune_code = c.commune_entity_id

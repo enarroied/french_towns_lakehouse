@@ -2,15 +2,17 @@
 
 WITH prepare_join AS (
     SELECT
-        g.commune_id AS id,
-        g.geometry,
+        g.geography_entity_id AS id,
+        ST_GeomFromWKB(g.geometry_wkb) AS geometry,
         c.department_code,
         c.flag_corsica,
         c.flag_metropole,
-        ST_Envelope(g.geometry) AS bbox
-    FROM "french_towns"."main"."dim_geography" g
-    JOIN "french_towns"."main"."dim_communes" c
-        ON g.commune_id = c.id
+        ST_Envelope(ST_GeomFromWKB(g.geometry_wkb)) AS bbox
+    FROM "polaris"."lakehouse"."dim_geography" g
+    JOIN "polaris"."lakehouse"."dim_communes" c
+        ON g.geography_entity_id = c.commune_entity_id
+    WHERE g.is_current
+      AND c.is_current
 ),
 suspected AS (
     SELECT
@@ -29,6 +31,7 @@ suspected AS (
           END
 )
 SELECT
+    parcel_id || '|' || neighbor_id AS neighbour_entity_id,
     parcel_id,
     neighbor_id
 FROM suspected

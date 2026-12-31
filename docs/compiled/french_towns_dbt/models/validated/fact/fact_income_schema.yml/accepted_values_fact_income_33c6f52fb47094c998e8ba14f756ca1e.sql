@@ -8,7 +8,7 @@ with all_values as (
         methodology_version as value_field,
         count(*) as n_records
 
-    from "french_towns"."main"."fact_income"
+    from "memory"."main"."fact_income"
     group by methodology_version
 
 )

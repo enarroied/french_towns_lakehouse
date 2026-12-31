@@ -2,7 +2,7 @@
 
 WITH metropole_drom AS (
     SELECT
-        c.COM::CHAR(5)                  AS id,
+        c.COM::CHAR(5)                  AS commune_entity_id,
         c.NCCENR::VARCHAR(255)          AS name,
         c.NCC::VARCHAR(255)             AS name_upper,
         NULLIF(c.ARR, '')::VARCHAR(4)   AS arrondissement_code,
@@ -43,7 +43,7 @@ WITH metropole_drom AS (
 ),
 com AS (
     SELECT
-        COM_COMER::CHAR(5)              AS id,
+        COM_COMER::CHAR(5)              AS commune_entity_id,
         NCCENR::VARCHAR(255)            AS name,
         NCC::VARCHAR(255)               AS name_upper,
         NULL::VARCHAR(4)                AS arrondissement_code,

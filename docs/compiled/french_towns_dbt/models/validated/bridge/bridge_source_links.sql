@@ -5,13 +5,14 @@ WITH links AS (
 
 SELECT
     'fact_population' AS target_table,
-    id || '|' || year AS target_key,
+    commune_entity_id || '|' || year AS target_key,
     s.source_id
-FROM "french_towns"."main"."fact_population" t
+FROM "memory"."main"."fact_population" t
 CROSS JOIN (
-    SELECT source_id FROM "french_towns"."main"."dim_source"
+    SELECT source_id FROM "memory"."main"."dim_source"
     WHERE source_name IN ('historical_population', 'family', 'migration', 'births', 'deaths')
 ) s
+
 
 
 UNION ALL
@@ -19,13 +20,14 @@ UNION ALL
 
 SELECT
     'fact_salaries' AS target_table,
-    id || '|' || year AS target_key,
+    commune_entity_id || '|' || year AS target_key,
     s.source_id
-FROM "french_towns"."main"."fact_salaries" t
+FROM "memory"."main"."fact_salaries" t
 CROSS JOIN (
-    SELECT source_id FROM "french_towns"."main"."dim_source"
+    SELECT source_id FROM "memory"."main"."dim_source"
     WHERE source_name IN ('salaries')
 ) s
+
 
 
 UNION ALL
@@ -33,13 +35,14 @@ UNION ALL
 
 SELECT
     'fact_equipment' AS target_table,
-    commune_id || '|' || year || '|' || equipment_type_id AS target_key,
+    commune_entity_id || '|' || year || '|' || equipment_type_id AS target_key,
     s.source_id
-FROM "french_towns"."main"."fact_equipment" t
+FROM "memory"."main"."fact_equipment" t
 CROSS JOIN (
-    SELECT source_id FROM "french_towns"."main"."dim_source"
+    SELECT source_id FROM "memory"."main"."dim_source"
     WHERE source_name IN ('bpe')
 ) s
+
 
 
 UNION ALL
@@ -47,13 +50,16 @@ UNION ALL
 
 SELECT
     'dim_communes' AS target_table,
-    id AS target_key,
+    commune_entity_id AS target_key,
     s.source_id
-FROM "french_towns"."main"."dim_communes" t
+FROM "polaris"."lakehouse"."dim_communes" t
 CROSS JOIN (
-    SELECT source_id FROM "french_towns"."main"."dim_source"
+    SELECT source_id FROM "memory"."main"."dim_source"
     WHERE source_name IN ('cog_ensemble')
 ) s
+
+WHERE t.is_current
+
 
 
 UNION ALL
@@ -61,13 +67,16 @@ UNION ALL
 
 SELECT
     'dim_geography' AS target_table,
-    commune_id AS target_key,
+    geography_entity_id AS target_key,
     s.source_id
-FROM "french_towns"."main"."dim_geography" t
+FROM "polaris"."lakehouse"."dim_geography" t
 CROSS JOIN (
-    SELECT source_id FROM "french_towns"."main"."dim_source"
+    SELECT source_id FROM "memory"."main"."dim_source"
     WHERE source_name IN ('french_communes')
 ) s
+
+WHERE t.is_current
+
 
 
 UNION ALL
@@ -75,13 +84,16 @@ UNION ALL
 
 SELECT
     'dim_zip_codes' AS target_table,
-    id::VARCHAR AS target_key,
+    zip_code_entity_id::VARCHAR AS target_key,
     s.source_id
-FROM "french_towns"."main"."dim_zip_codes" t
+FROM "polaris"."lakehouse"."dim_zip_codes" t
 CROSS JOIN (
-    SELECT source_id FROM "french_towns"."main"."dim_source"
+    SELECT source_id FROM "memory"."main"."dim_source"
     WHERE source_name IN ('zip_codes')
 ) s
+
+WHERE t.is_current
+
 
 
 UNION ALL
@@ -91,11 +103,12 @@ SELECT
     'dim_equipment' AS target_table,
     equipment_type_id::VARCHAR AS target_key,
     s.source_id
-FROM "french_towns"."main"."dim_equipment" t
+FROM "memory"."main"."dim_equipment" t
 CROSS JOIN (
-    SELECT source_id FROM "french_towns"."main"."dim_source"
+    SELECT source_id FROM "memory"."main"."dim_source"
     WHERE source_name IN ('dim_equipment')
 ) s
+
 
 
 UNION ALL
@@ -106,28 +119,28 @@ SELECT
     'dim_labels' AS target_table,
     id || '|' || COALESCE(label_type, '') AS target_key,
     m.source_id
-FROM "french_towns"."main"."dim_labels" t
+FROM "memory"."main"."dim_labels" t
 JOIN (
     
-    SELECT 'petites_cites' AS match_value, source_id FROM "french_towns"."main"."dim_source" WHERE source_name = 'petites_cites'
+    SELECT 'petites_cites' AS match_value, source_id FROM "memory"."main"."dim_source" WHERE source_name = 'petites_cites'
     UNION ALL
     
-    SELECT 'villes_fleuries' AS match_value, source_id FROM "french_towns"."main"."dim_source" WHERE source_name = 'villes_fleuries'
+    SELECT 'villes_fleuries' AS match_value, source_id FROM "memory"."main"."dim_source" WHERE source_name = 'villes_fleuries'
     UNION ALL
     
-    SELECT 'plus_beaux_villages' AS match_value, source_id FROM "french_towns"."main"."dim_source" WHERE source_name = 'plus_beaux_villages'
+    SELECT 'plus_beaux_villages' AS match_value, source_id FROM "memory"."main"."dim_source" WHERE source_name = 'plus_beaux_villages'
     UNION ALL
     
-    SELECT 'villes_prudentes' AS match_value, source_id FROM "french_towns"."main"."dim_source" WHERE source_name = 'villes_prudentes'
+    SELECT 'villes_prudentes' AS match_value, source_id FROM "memory"."main"."dim_source" WHERE source_name = 'villes_prudentes'
     UNION ALL
     
-    SELECT 'village_etape' AS match_value, source_id FROM "french_towns"."main"."dim_source" WHERE source_name = 'village_etape'
+    SELECT 'village_etape' AS match_value, source_id FROM "memory"."main"."dim_source" WHERE source_name = 'village_etape'
     UNION ALL
     
-    SELECT 'famille_plus' AS match_value, source_id FROM "french_towns"."main"."dim_source" WHERE source_name = 'famille_plus'
+    SELECT 'famille_plus' AS match_value, source_id FROM "memory"."main"."dim_source" WHERE source_name = 'famille_plus'
     UNION ALL
     
-    SELECT 'ville_sportive' AS match_value, source_id FROM "french_towns"."main"."dim_source" WHERE source_name = 'ville_sportive'
+    SELECT 'ville_sportive' AS match_value, source_id FROM "memory"."main"."dim_source" WHERE source_name = 'ville_sportive'
     
     
 ) m ON t.label_type = m.match_value
@@ -138,13 +151,14 @@ UNION ALL
 
 SELECT
     'bridge_communes_zip_codes' AS target_table,
-    commune_id || '|' || zip_code_id::VARCHAR AS target_key,
+    commune_entity_id || '|' || zip_code_entity_id::VARCHAR AS target_key,
     s.source_id
-FROM "french_towns"."main"."bridge_communes_zip_codes" t
+FROM "memory"."main"."bridge_communes_zip_codes" t
 CROSS JOIN (
-    SELECT source_id FROM "french_towns"."main"."dim_source"
+    SELECT source_id FROM "memory"."main"."dim_source"
     WHERE source_name IN ('zip_codes')
 ) s
+
 
 
 UNION ALL
@@ -152,13 +166,16 @@ UNION ALL
 
 SELECT
     'dim_neighbour_communes' AS target_table,
-    parcel_id || '|' || neighbor_id AS target_key,
+    neighbour_entity_id AS target_key,
     s.source_id
-FROM "french_towns"."main"."dim_neighbour_communes" t
+FROM "polaris"."lakehouse"."dim_neighbour_communes" t
 CROSS JOIN (
-    SELECT source_id FROM "french_towns"."main"."dim_source"
+    SELECT source_id FROM "memory"."main"."dim_source"
     WHERE source_name IN ('french_communes')
 ) s
+
+WHERE t.is_current
+
 
 
 UNION ALL
@@ -166,13 +183,16 @@ UNION ALL
 
 SELECT
     'dim_criminality_indicateur' AS target_table,
-    indicateur_id::VARCHAR AS target_key,
+    criminality_indicateur_entity_id::VARCHAR AS target_key,
     s.source_id
-FROM "french_towns"."main"."dim_criminality_indicateur" t
+FROM "polaris"."lakehouse"."dim_criminality_indicateur" t
 CROSS JOIN (
-    SELECT source_id FROM "french_towns"."main"."dim_source"
+    SELECT source_id FROM "memory"."main"."dim_source"
     WHERE source_name IN ('criminality')
 ) s
+
+WHERE t.is_current
+
 
 
 UNION ALL
@@ -180,13 +200,14 @@ UNION ALL
 
 SELECT
     'fact_criminality' AS target_table,
-    commune_id || '|' || annee || '|' || indicateur_id AS target_key,
+    commune_entity_id || '|' || annee || '|' || criminality_indicateur_entity_id AS target_key,
     s.source_id
-FROM "french_towns"."main"."fact_criminality" t
+FROM "memory"."main"."fact_criminality" t
 CROSS JOIN (
-    SELECT source_id FROM "french_towns"."main"."dim_source"
+    SELECT source_id FROM "memory"."main"."dim_source"
     WHERE source_name IN ('criminality')
 ) s
+
 
 
 )

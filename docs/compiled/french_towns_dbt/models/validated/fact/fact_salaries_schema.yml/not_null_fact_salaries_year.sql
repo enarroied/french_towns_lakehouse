@@ -5,7 +5,7 @@
 
 
 select year
-from "french_towns"."main"."fact_salaries"
+from "memory"."main"."fact_salaries"
 where year is null
 
 

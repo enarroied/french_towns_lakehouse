@@ -36,10 +36,16 @@ filtered AS (
             ELSE id
         END AS id_mapped
     FROM income_base
+),
+communes_current AS (
+    SELECT commune_entity_id, id AS commune_id
+    FROM "polaris"."lakehouse"."dim_communes"
+    WHERE is_current
 )
 
 SELECT
-    id_mapped                                   AS id,
+    c.commune_id,
+    id_mapped                                   AS commune_entity_id,
     year,
     methodology_version,
     nb_tax_households,
@@ -61,6 +67,8 @@ SELECT
     housing_benefits_share,
     tax_share,
     year * 10000 + 101                          AS date_id
-FROM filtered
-WHERE id = id_mapped
-ORDER BY id, year
+FROM filtered f
+LEFT JOIN communes_current c
+    ON f.id_mapped = c.commune_entity_id
+WHERE f.id = f.id_mapped
+ORDER BY f.id_mapped, f.year

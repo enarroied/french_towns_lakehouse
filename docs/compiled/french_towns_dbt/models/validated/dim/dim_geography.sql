@@ -1,5 +1,6 @@
 
 
+
 WITH source AS (
     SELECT
         code::CHAR(5)                   AS commune_id,
@@ -57,12 +58,14 @@ island_communes AS (
     )
 )
 SELECT
+    source.commune_id                  AS geography_entity_id,
     source.commune_id,
     source.name,
     source.department_code,
     source.region_code,
     source.epci,
-    source.geometry,
+    ST_AsWKB(source.geometry)          AS geometry_wkb,
+    4326                               AS geometry_srid,
     mz.commune_id IS NOT NULL          AS is_mountain,
     COALESCE(l.is_coast, false)        AS is_coast,
     COALESCE(l.has_estuary, false)     AS has_estuary,
@@ -72,7 +75,8 @@ SELECT
     a.altitude_moyenne,
     COALESCE(ic.is_insular, false)             AS is_insular,
     COALESCE(ic.is_island_commune, false)      AS is_island_commune,
-    ST_Centroid(source.geometry)       AS centroid,
+    ST_AsWKB(ST_Centroid(source.geometry))     AS centroid_wkb,
+    4326                               AS centroid_srid,
     CASE
         WHEN LENGTH(source.department_code) = 2 AND source.department_code NOT IN ('2A', '2B')
             THEN ST_Area(ST_Transform(source.geometry, 'EPSG:4326', 'EPSG:2154'))  / 1000000
@@ -100,14 +104,16 @@ SELECT
     ST_YMax(source.geometry)                   AS bbox_ymax,
     ST_Perimeter(source.geometry)              AS perimeter,
     ST_NumGeometries(source.geometry) > 1      AS is_multipolygon,
-    CASE
-        WHEN ST_GeometryType(source.geometry) = 'POLYGON'
-            THEN ST_NumInteriorRings(source.geometry)
-        WHEN ST_GeometryType(source.geometry) = 'MULTIPOLYGON'
-            THEN (SELECT SUM(ST_NumInteriorRings(d.geom))
-                  FROM UNNEST(ST_Dump(source.geometry)) AS t(d))
-        ELSE NULL
-    END AS number_enclaves
+    CAST(
+        CASE
+            WHEN ST_GeometryType(source.geometry) = 'POLYGON'
+                THEN ST_NumInteriorRings(source.geometry)
+            WHEN ST_GeometryType(source.geometry) = 'MULTIPOLYGON'
+                THEN (SELECT SUM(ST_NumInteriorRings(d.geom))
+                      FROM UNNEST(ST_Dump(source.geometry)) AS t(d))
+            ELSE NULL
+        END AS DOUBLE
+    ) AS number_enclaves
 FROM source
 LEFT JOIN mountain_zones mz ON source.commune_id = mz.commune_id
 LEFT JOIN littoral l ON source.commune_id = l.commune_id

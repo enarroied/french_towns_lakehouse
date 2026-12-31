@@ -5,7 +5,7 @@
 
 
 select id
-from "french_towns"."main"."dim_communes"
+from "polaris"."lakehouse"."dim_communes"
 where id is null
 
 

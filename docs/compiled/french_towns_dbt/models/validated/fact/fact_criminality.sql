@@ -55,9 +55,11 @@ aggregated AS (
 )
 
 SELECT
-    a.commune_id,
+    c.commune_id,
+    a.commune_id AS commune_entity_id,
     a.annee,
-    i.indicateur_id,
+    i.id AS criminality_indicateur_id,
+    i.criminality_indicateur_entity_id,
     a.nombre,
     a.taux_pour_mille,
     a.est_diffuse,
@@ -66,6 +68,16 @@ SELECT
     a.insee_pop,
     a.insee_log
 FROM aggregated a
-JOIN "french_towns"."main"."dim_criminality_indicateur" i
+JOIN (
+    SELECT id, criminality_indicateur_entity_id, name_fr
+    FROM "polaris"."lakehouse"."dim_criminality_indicateur"
+    WHERE is_current
+) i
     ON a.indicateur = i.name_fr
-ORDER BY a.commune_id, a.annee, i.indicateur_id
+JOIN (
+    SELECT commune_entity_id, id AS commune_id
+    FROM "polaris"."lakehouse"."dim_communes"
+    WHERE is_current
+) c
+    ON a.commune_id = c.commune_entity_id
+ORDER BY a.commune_id, a.annee, i.criminality_indicateur_entity_id

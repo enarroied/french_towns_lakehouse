@@ -5,7 +5,7 @@
 
 
 select annee
-from "french_towns"."main"."fact_criminality"
+from "memory"."main"."fact_criminality"
 where annee is null
 
 

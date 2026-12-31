@@ -4,13 +4,13 @@
 
 with child as (
     select equipment_type_id as from_field
-    from "french_towns"."main"."fact_equipment"
+    from "memory"."main"."fact_equipment"
     where equipment_type_id is not null
 ),
 
 parent as (
     select equipment_type_id as to_field
-    from "french_towns"."main"."dim_equipment"
+    from "memory"."main"."dim_equipment"
 )
 
 select

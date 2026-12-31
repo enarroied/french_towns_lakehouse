@@ -4,13 +4,13 @@
 
 with child as (
     select commune_id as from_field
-    from "french_towns"."main"."fact_equipment"
+    from "memory"."main"."fact_equipment"
     where commune_id is not null
 ),
 
 parent as (
     select id as to_field
-    from "french_towns"."main"."dim_communes"
+    from "polaris"."lakehouse"."dim_communes"
 )
 
 select

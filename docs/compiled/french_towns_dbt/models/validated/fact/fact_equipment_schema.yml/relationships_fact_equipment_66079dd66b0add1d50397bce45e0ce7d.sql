@@ -4,13 +4,13 @@
 
 with child as (
     select source_id as from_field
-    from "french_towns"."main"."fact_equipment"
+    from "memory"."main"."fact_equipment"
     where source_id is not null
 ),
 
 parent as (
     select source_id as to_field
-    from "french_towns"."main"."dim_source"
+    from "memory"."main"."dim_source"
 )
 
 select

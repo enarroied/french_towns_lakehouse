@@ -2,7 +2,7 @@
 
 with meet_condition as(
   select *
-  from "french_towns"."main"."dim_zip_codes"
+  from "polaris"."lakehouse"."dim_zip_codes"
 ),
 
 validation_errors as (

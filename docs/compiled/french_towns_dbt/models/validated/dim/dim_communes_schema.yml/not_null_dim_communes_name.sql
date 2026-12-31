@@ -5,7 +5,7 @@
 
 
 select name
-from "french_towns"."main"."dim_communes"
+from "polaris"."lakehouse"."dim_communes"
 where name is null
 
 

@@ -8,7 +8,7 @@ with all_values as (
         year as value_field,
         count(*) as n_records
 
-    from "french_towns"."main"."fact_salaries"
+    from "memory"."main"."fact_salaries"
     group by year
 
 )

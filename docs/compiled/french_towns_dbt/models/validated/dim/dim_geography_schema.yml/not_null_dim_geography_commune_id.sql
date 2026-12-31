@@ -5,7 +5,7 @@
 
 
 select commune_id
-from "french_towns"."main"."dim_geography"
+from "polaris"."lakehouse"."dim_geography"
 where commune_id is null
 
 

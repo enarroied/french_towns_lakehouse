@@ -8,7 +8,7 @@ with all_values as (
         flag_prefecture as value_field,
         count(*) as n_records
 
-    from "french_towns"."main"."dim_communes"
+    from "polaris"."lakehouse"."dim_communes"
     group by flag_prefecture
 
 )

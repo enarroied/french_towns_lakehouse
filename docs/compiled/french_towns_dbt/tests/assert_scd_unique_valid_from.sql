@@ -1,0 +1,72 @@
+
+
+
+SELECT
+    'dim_communes' AS model_name,
+    CAST(commune_entity_id AS VARCHAR) AS entity_key,
+    valid_from,
+    COUNT(*) AS version_count
+FROM "polaris"."lakehouse"."dim_communes"
+GROUP BY 1, 2, 3
+HAVING COUNT(*) > 1
+
+UNION ALL
+
+
+SELECT
+    'dim_geography' AS model_name,
+    CAST(geography_entity_id AS VARCHAR) AS entity_key,
+    valid_from,
+    COUNT(*) AS version_count
+FROM "polaris"."lakehouse"."dim_geography"
+GROUP BY 1, 2, 3
+HAVING COUNT(*) > 1
+
+UNION ALL
+
+
+SELECT
+    'dim_zip_codes' AS model_name,
+    CAST(zip_code_entity_id AS VARCHAR) AS entity_key,
+    valid_from,
+    COUNT(*) AS version_count
+FROM "polaris"."lakehouse"."dim_zip_codes"
+GROUP BY 1, 2, 3
+HAVING COUNT(*) > 1
+
+UNION ALL
+
+
+SELECT
+    'dim_neighbour_communes' AS model_name,
+    CAST(neighbour_entity_id AS VARCHAR) AS entity_key,
+    valid_from,
+    COUNT(*) AS version_count
+FROM "polaris"."lakehouse"."dim_neighbour_communes"
+GROUP BY 1, 2, 3
+HAVING COUNT(*) > 1
+
+UNION ALL
+
+
+SELECT
+    'dim_monument' AS model_name,
+    CAST(monument_entity_id AS VARCHAR) AS entity_key,
+    valid_from,
+    COUNT(*) AS version_count
+FROM "polaris"."lakehouse"."dim_monument"
+GROUP BY 1, 2, 3
+HAVING COUNT(*) > 1
+
+UNION ALL
+
+
+SELECT
+    'dim_criminality_indicateur' AS model_name,
+    CAST(criminality_indicateur_entity_id AS VARCHAR) AS entity_key,
+    valid_from,
+    COUNT(*) AS version_count
+FROM "polaris"."lakehouse"."dim_criminality_indicateur"
+GROUP BY 1, 2, 3
+HAVING COUNT(*) > 1
+

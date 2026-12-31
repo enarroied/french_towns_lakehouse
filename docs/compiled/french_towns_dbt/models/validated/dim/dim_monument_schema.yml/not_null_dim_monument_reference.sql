@@ -5,7 +5,7 @@
 
 
 select reference
-from "french_towns"."main"."dim_monument"
+from "polaris"."lakehouse"."dim_monument"
 where reference is null
 
 

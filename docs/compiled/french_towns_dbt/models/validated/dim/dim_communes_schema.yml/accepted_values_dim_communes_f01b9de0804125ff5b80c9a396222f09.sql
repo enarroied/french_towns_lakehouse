@@ -8,7 +8,7 @@ with all_values as (
         territory_type as value_field,
         count(*) as n_records
 
-    from "french_towns"."main"."dim_communes"
+    from "polaris"."lakehouse"."dim_communes"
     group by territory_type
 
 )

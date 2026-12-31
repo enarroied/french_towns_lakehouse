@@ -10,17 +10,23 @@ WITH equipment_base AS (
     WHERE GEO_OBJECT = 'COM'
       AND FACILITY_TYPE != '_T'
     GROUP BY GEO, TIME_PERIOD, FACILITY_TYPE
+),
+communes_current AS (
+    SELECT commune_entity_id, id AS commune_id
+    FROM "polaris"."lakehouse"."dim_communes"
+    WHERE is_current
 )
 SELECT
-    c.id                                    AS commune_id,
+    c.commune_id,
+    e.id                                    AS commune_entity_id,
     e.year,
     e.year * 10000 + 101                    AS date_id,
     eq.equipment_type_id,
     1                   AS source_id,
     e.count
 FROM equipment_base e
-LEFT JOIN "french_towns"."main"."dim_communes" c
-    ON e.id = c.id
-LEFT JOIN "french_towns"."main"."dim_equipment" eq
+JOIN communes_current c
+    ON e.id = c.commune_entity_id
+LEFT JOIN "memory"."main"."dim_equipment" eq
     ON e.equipment_code = eq.equipment_code
-ORDER BY commune_id, year, equipment_type_id
+ORDER BY e.id, e.year, eq.equipment_type_id

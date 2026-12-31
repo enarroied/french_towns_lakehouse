@@ -2,7 +2,7 @@
 
 with meet_condition as(
   select *
-  from "french_towns"."main"."fact_income"
+  from "memory"."main"."fact_income"
 ),
 
 validation_errors as (

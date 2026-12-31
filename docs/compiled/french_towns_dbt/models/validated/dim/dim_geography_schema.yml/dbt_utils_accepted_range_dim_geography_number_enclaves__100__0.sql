@@ -2,7 +2,7 @@
 
 with meet_condition as(
   select *
-  from "french_towns"."main"."dim_geography"
+  from "polaris"."lakehouse"."dim_geography"
 ),
 
 validation_errors as (

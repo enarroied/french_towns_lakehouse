@@ -5,7 +5,7 @@
 
 
 select date
-from "french_towns"."main"."dim_calendar"
+from "memory"."main"."dim_calendar"
 where date is null
 
 

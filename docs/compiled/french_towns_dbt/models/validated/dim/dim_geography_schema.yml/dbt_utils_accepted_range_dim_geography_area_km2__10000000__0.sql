@@ -2,7 +2,7 @@
 
 with meet_condition as(
   select *
-  from (select * from "french_towns"."main"."dim_geography" where area_km2 IS NOT NULL) dbt_subquery
+  from (select * from "polaris"."lakehouse"."dim_geography" where area_km2 IS NOT NULL) dbt_subquery
 ),
 
 validation_errors as (
