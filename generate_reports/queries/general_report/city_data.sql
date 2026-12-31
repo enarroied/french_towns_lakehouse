@@ -1,22 +1,26 @@
 WITH ranked_pop AS (
     SELECT *,
-        ROW_NUMBER() OVER (PARTITION BY id ORDER BY year DESC) AS rn
-    FROM silver.fact_population
+        ROW_NUMBER() OVER (PARTITION BY commune_entity_id ORDER BY year DESC) AS rn
+    FROM gold.mart_population_evolution
     WHERE population IS NOT NULL
 ),
 latest_pop AS (
-    SELECT id, year, population, year_evolution_percent AS population_growth_pct
+    SELECT
+        commune_entity_id,
+        year,
+        population,
+        population_evolution_rate * 100 AS population_growth_pct
     FROM ranked_pop
     WHERE rn = 1
 ),
 ranked_inc AS (
     SELECT *,
-        ROW_NUMBER() OVER (PARTITION BY id ORDER BY year DESC) AS rn
-    FROM silver.fact_income
+        ROW_NUMBER() OVER (PARTITION BY commune_entity_id ORDER BY year DESC) AS rn
+    FROM gold.fact_income
     WHERE median_income IS NOT NULL
 ),
 latest_inc AS (
-    SELECT id, year, median_income
+    SELECT commune_entity_id, year, median_income
     FROM ranked_inc
     WHERE rn = 1
 ),
@@ -24,13 +28,13 @@ dept_avg AS (
     SELECT
         AVG(lp.population) AS dept_avg_population,
         AVG(li.median_income) AS dept_avg_income
-    FROM silver.dim_communes c
-    LEFT JOIN latest_pop lp ON c.id = lp.id
-    LEFT JOIN latest_inc li ON c.id = li.id
+    FROM gold.dim_communes c
+    LEFT JOIN latest_pop lp ON c.commune_entity_id = lp.commune_entity_id
+    LEFT JOIN latest_inc li ON c.commune_entity_id = li.commune_entity_id
     WHERE c.department_code = ?
 )
 SELECT
-    c.id,
+    c.commune_entity_id AS id,
     c.name,
     c.department_code,
     c.department_name,
@@ -43,9 +47,9 @@ SELECT
     li.year AS latest_income_year,
     da.dept_avg_income,
     li.median_income / NULLIF(da.dept_avg_income, 0) AS income_ratio
-FROM silver.dim_communes c
-LEFT JOIN latest_pop lp ON c.id = lp.id
-LEFT JOIN latest_inc li ON c.id = li.id
+FROM gold.dim_communes c
+LEFT JOIN latest_pop lp ON c.commune_entity_id = lp.commune_entity_id
+LEFT JOIN latest_inc li ON c.commune_entity_id = li.commune_entity_id
 CROSS JOIN dept_avg da
 WHERE c.department_code = ?
 ORDER BY lp.population DESC NULLS LAST

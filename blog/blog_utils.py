@@ -12,6 +12,17 @@ from dotenv import load_dotenv
 
 load_dotenv(find_dotenv())
 
+# SCD Type 2 conformed tables: the `gold` local view exposes current rows,
+# mirroring the previous one-row-per-entity semantics of the old Gold tables.
+SCD_TABLES = {
+    "dim_communes",
+    "dim_geography",
+    "dim_zip_codes",
+    "dim_neighbour_communes",
+    "dim_monument",
+    "dim_criminality_indicateur",
+}
+
 GOLD_TABLES = [
     "dim_communes",
     "dim_geography",
@@ -28,6 +39,12 @@ GOLD_TABLES = [
     "fact_unemployment",
     "dim_criminality_indicateur",
     "fact_criminality",
+    "dim_monument",
+    "bridge_monument_communes",
+    "dim_commune_monument_stats",
+    "fact_classification_history",
+    "fact_income",
+    "mart_population_evolution",
 ]
 
 
@@ -52,8 +69,10 @@ def _connect() -> duckdb.DuckDBPyConnection:
     """)
     conn.execute("CREATE SCHEMA IF NOT EXISTS gold;")
     for tbl in GOLD_TABLES:
+        where = " WHERE is_current" if tbl in SCD_TABLES else ""
         conn.execute(
-            f"CREATE OR REPLACE VIEW gold.{tbl} AS SELECT * FROM polaris.lakehouse.{tbl}"
+            f"CREATE OR REPLACE VIEW gold.{tbl} AS "
+            f"SELECT * FROM polaris.lakehouse.{tbl}{where}"
         )
     return conn
 

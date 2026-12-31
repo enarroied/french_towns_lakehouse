@@ -1,5 +1,12 @@
 # DuckDB 2.x and Apache Polaris upgrade runbook
 
+> **Note (Issue #141):** the six SCD dimensions were migrated to the dbt-owned
+> schema and recreated in Polaris; legacy `dim_monument` Iceberg snapshots 1–3
+> remain preserved only in the cold backup
+> (`/home/eric/lakehouse_backups/2026-12-31_issue141_baseline/`). See
+> [SCD2 migration & rollback](scd2-migration.md) for the current table layout
+> and active history.
+
 This runbook documents the Issue #143 upgrade from:
 
 - DuckDB `1.5.6` to `2.0.1`

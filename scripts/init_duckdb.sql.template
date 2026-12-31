@@ -28,16 +28,16 @@ ATTACH IF NOT EXISTS 'french_towns' AS polaris (
 CREATE SCHEMA IF NOT EXISTS gold;
 
 CREATE OR REPLACE VIEW gold.dim_communes AS
-    SELECT * FROM polaris.lakehouse.dim_communes;
+    SELECT * FROM polaris.lakehouse.dim_communes WHERE is_current;
 
 CREATE OR REPLACE VIEW gold.dim_geography AS
-    SELECT * FROM polaris.lakehouse.dim_geography;
+    SELECT * FROM polaris.lakehouse.dim_geography WHERE is_current;
 
 CREATE OR REPLACE VIEW gold.dim_neighbour_communes AS
-    SELECT * FROM polaris.lakehouse.dim_neighbour_communes;
+    SELECT * FROM polaris.lakehouse.dim_neighbour_communes WHERE is_current;
 
 CREATE OR REPLACE VIEW gold.dim_zip_codes AS
-    SELECT * FROM polaris.lakehouse.dim_zip_codes;
+    SELECT * FROM polaris.lakehouse.dim_zip_codes WHERE is_current;
 
 CREATE OR REPLACE VIEW gold.bridge_communes_zip_codes AS
     SELECT * FROM polaris.lakehouse.bridge_communes_zip_codes;
@@ -67,7 +67,7 @@ CREATE OR REPLACE VIEW gold.fact_unemployment AS
     SELECT * FROM polaris.lakehouse.fact_unemployment;
 
 CREATE OR REPLACE VIEW gold.dim_monument AS
-    SELECT * FROM polaris.lakehouse.dim_monument;
+    SELECT * FROM polaris.lakehouse.dim_monument WHERE is_current;
 
 CREATE OR REPLACE VIEW gold.bridge_monument_communes AS
     SELECT * FROM polaris.lakehouse.bridge_monument_communes;
@@ -79,7 +79,7 @@ CREATE OR REPLACE VIEW gold.fact_classification_history AS
     SELECT * FROM polaris.lakehouse.fact_classification_history;
 
 CREATE OR REPLACE VIEW gold.dim_criminality_indicateur AS
-    SELECT * FROM polaris.lakehouse.dim_criminality_indicateur;
+    SELECT * FROM polaris.lakehouse.dim_criminality_indicateur WHERE is_current;
 
 CREATE OR REPLACE VIEW gold.fact_criminality AS
     SELECT * FROM polaris.lakehouse.fact_criminality;
@@ -87,27 +87,30 @@ CREATE OR REPLACE VIEW gold.fact_criminality AS
 CREATE OR REPLACE VIEW gold.fact_income AS
     SELECT * FROM polaris.lakehouse.fact_income;
 
+CREATE OR REPLACE VIEW gold.mart_population_evolution AS
+    SELECT * FROM polaris.lakehouse.mart_population_evolution;
+
 CREATE OR REPLACE VIEW gold.v_criminality_wide AS
     SELECT
-      commune_id,
+      commune_entity_id AS commune_id,
       annee,
-      MAX(CASE WHEN indicateur_id = 1 THEN nombre END) AS cambriolages_logement,
-      MAX(CASE WHEN indicateur_id = 2 THEN nombre END) AS vols_vehicules,
-      MAX(CASE WHEN indicateur_id = 3 THEN nombre END) AS vols_accessoires_vehicules,
-      MAX(CASE WHEN indicateur_id = 4 THEN nombre END) AS vols_cambriolages_dependances,
-      MAX(CASE WHEN indicateur_id = 5 THEN nombre END) AS destructions_degradations,
-      MAX(CASE WHEN indicateur_id = 6 THEN nombre END) AS violences_physiques_chantage,
-      MAX(CASE WHEN indicateur_id = 7 THEN nombre END) AS violences_sexuelles,
-      MAX(CASE WHEN indicateur_id = 8 THEN nombre END) AS menaces,
-      MAX(CASE WHEN indicateur_id = 9 THEN nombre END) AS violences_intrafamiliales,
-      MAX(CASE WHEN indicateur_id = 10 THEN nombre END) AS stup_usage_revente,
-      MAX(CASE WHEN indicateur_id = 11 THEN nombre END) AS atteintes_vehicules_vols_accessoires,
-      MAX(CASE WHEN indicateur_id = 12 THEN nombre END) AS escroqueries_infractions_economiques,
-      MAX(CASE WHEN indicateur_id = 13 THEN nombre END) AS destructions_degats_incendies_volontaires,
-      MAX(CASE WHEN indicateur_id = 14 THEN nombre END) AS coups_blessures_volontaires,
-      MAX(CASE WHEN indicateur_id = 15 THEN nombre END) AS homicides
+      MAX(CASE WHEN criminality_indicateur_entity_id = 1 THEN nombre END) AS cambriolages_logement,
+      MAX(CASE WHEN criminality_indicateur_entity_id = 2 THEN nombre END) AS vols_vehicules,
+      MAX(CASE WHEN criminality_indicateur_entity_id = 3 THEN nombre END) AS vols_accessoires_vehicules,
+      MAX(CASE WHEN criminality_indicateur_entity_id = 4 THEN nombre END) AS vols_cambriolages_dependances,
+      MAX(CASE WHEN criminality_indicateur_entity_id = 5 THEN nombre END) AS destructions_degradations,
+      MAX(CASE WHEN criminality_indicateur_entity_id = 6 THEN nombre END) AS violences_physiques_chantage,
+      MAX(CASE WHEN criminality_indicateur_entity_id = 7 THEN nombre END) AS violences_sexuelles,
+      MAX(CASE WHEN criminality_indicateur_entity_id = 8 THEN nombre END) AS menaces,
+      MAX(CASE WHEN criminality_indicateur_entity_id = 9 THEN nombre END) AS violences_intrafamiliales,
+      MAX(CASE WHEN criminality_indicateur_entity_id = 10 THEN nombre END) AS stup_usage_revente,
+      MAX(CASE WHEN criminality_indicateur_entity_id = 11 THEN nombre END) AS atteintes_vehicules_vols_accessoires,
+      MAX(CASE WHEN criminality_indicateur_entity_id = 12 THEN nombre END) AS escroqueries_infractions_economiques,
+      MAX(CASE WHEN criminality_indicateur_entity_id = 13 THEN nombre END) AS destructions_degats_incendies_volontaires,
+      MAX(CASE WHEN criminality_indicateur_entity_id = 14 THEN nombre END) AS coups_blessures_volontaires,
+      MAX(CASE WHEN criminality_indicateur_entity_id = 15 THEN nombre END) AS homicides
     FROM polaris.lakehouse.fact_criminality
-    GROUP BY commune_id, annee;
+    GROUP BY commune_entity_id, annee;
 
 
 -- ---------- Silver layer (validated parquet via MinIO) ----------
@@ -129,16 +132,16 @@ CREATE SECRET IF NOT EXISTS minio_creds (
 CREATE SCHEMA IF NOT EXISTS silver;
 
 CREATE OR REPLACE VIEW silver.dim_communes AS
-    SELECT * FROM read_parquet('s3://validated/dim_communes.parquet');
+    SELECT * FROM polaris.lakehouse.dim_communes;
 
 CREATE OR REPLACE VIEW silver.dim_geography AS
-    SELECT * FROM read_parquet('s3://validated/dim_geography.parquet');
+    SELECT * FROM polaris.lakehouse.dim_geography;
 
 CREATE OR REPLACE VIEW silver.dim_neighbour_communes AS
-    SELECT * FROM read_parquet('s3://validated/dim_neighbour_communes.parquet');
+    SELECT * FROM polaris.lakehouse.dim_neighbour_communes;
 
 CREATE OR REPLACE VIEW silver.dim_zip_codes AS
-    SELECT * FROM read_parquet('s3://validated/dim_zip_codes.parquet');
+    SELECT * FROM polaris.lakehouse.dim_zip_codes;
 
 CREATE OR REPLACE VIEW silver.dim_labels AS
     SELECT * FROM read_parquet('s3://validated/dim_labels.parquet');
@@ -171,7 +174,7 @@ CREATE OR REPLACE VIEW silver.fact_unemployment AS
     SELECT * FROM read_parquet('s3://validated/fact_unemployment.parquet');
 
 CREATE OR REPLACE VIEW silver.dim_monument AS
-    SELECT * FROM read_parquet('s3://validated/dim_monument.parquet');
+    SELECT * FROM polaris.lakehouse.dim_monument;
 
 CREATE OR REPLACE VIEW silver.bridge_monument_communes AS
     SELECT * FROM read_parquet('s3://validated/bridge_monument_communes.parquet');
@@ -184,3 +187,6 @@ CREATE OR REPLACE VIEW silver.fact_classification_history AS
 
 CREATE OR REPLACE VIEW silver.fact_income AS
     SELECT * FROM read_parquet('s3://validated/fact_income.parquet');
+
+CREATE OR REPLACE VIEW silver.dim_criminality_indicateur AS
+    SELECT * FROM polaris.lakehouse.dim_criminality_indicateur;

@@ -3,15 +3,17 @@ version: 2
 models:
   - name: bridge_communes_zip_codes
     description: "Bridge table linking communes to their postal codes. Each row represents a unique commune-zip code relationship."
+    meta:
+      grain: [commune_entity_id, zip_code_entity_id]
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
-            combination_of_columns: ['commune_id', 'zip_code_id']
+            combination_of_columns: ['commune_entity_id', 'zip_code_entity_id']
             severity: error
 
     columns:
-      - name: commune_id
-        description: "INSEE commune code (5-character identifier)"
+      - name: commune_entity_id
+        description: "INSEE commune code (stable entity FK to dim_communes.commune_entity_id)"
         data_type: CHAR(5)
         tests:
           - not_null:
@@ -20,16 +22,21 @@ models:
           - relationships:
               arguments:
                 to: ref('dim_communes')
-                field: id
+                field: commune_entity_id
                 severity: error
 
-      - name: zip_code_id
-        description: "Postal code as integer (for numerical operations)"
+      - name: zip_code_entity_id
+        description: "Postal code as integer (stable entity FK to dim_zip_codes.zip_code_entity_id)"
         data_type: INTEGER
         tests:
           - not_null:
               arguments:
                   severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_zip_codes')
+                field: zip_code_entity_id
+                severity: error
 
       - name: zip_code_char
         description: "Postal code as 5-character string (preserves leading zeros)"

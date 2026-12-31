@@ -3,25 +3,25 @@ from flows_bronze.shared.audit import init_run
 from flows_bronze.shared.audit import preflight
 from flows_gold.shared.connection import get_duckdb_connection
 from flows_gold.shared.fact_loader import append_new_rows
-from flows_gold.shared.scd2 import run_scd2
+from flows_gold.shared.fact_loader import drop_table_if_exists
 from flows_gold.shared.validation import assert_validated_exists
 from prefect import flow
 
 
-DIM_TABLES = [
-    ("dim_monument", ["reference"]),
-]
-
+# dim_monument is an SCD Type 2 dimension owned and historized by dbt in Silver.
 BRIDGE_TABLES = [
     ("bridge_monument_communes", ["monument_reference", "commune_code"]),
 ]
 
 FACT_TABLES = [
-    ("fact_classification_history", ["monument_reference", "event_date"]),
+    (
+        "fact_classification_history",
+        ["monument_id", "event_date", "new_protection_level"],
+    ),
 ]
 
 AGGREGATE_TABLES = [
-    ("dim_commune_monument_stats", ["commune_id"]),
+    ("dim_commune_monument_stats", ["commune_entity_id"]),
 ]
 
 
@@ -35,23 +35,12 @@ def integration_current_cultural_heritage() -> None:
     try:
         conn = get_duckdb_connection()
 
-        for table_name, nk in DIM_TABLES:
+        for table_name, nk in [*BRIDGE_TABLES, *FACT_TABLES, *AGGREGATE_TABLES]:
             assert_validated_exists(conn, table_name)
-            run_scd2(conn, table_name, nk)
-
-        for table_name, nk in BRIDGE_TABLES:
-            assert_validated_exists(conn, table_name)
+            drop_table_if_exists(conn, table_name)
             append_new_rows(conn, table_name, nk)
 
-        for table_name, nk in FACT_TABLES:
-            assert_validated_exists(conn, table_name)
-            append_new_rows(conn, table_name, nk)
-
-        for table_name, nk in AGGREGATE_TABLES:
-            assert_validated_exists(conn, table_name)
-            append_new_rows(conn, table_name, nk)
-
-        finalize_run(run_id=run_id, status="SUCCESS", number_files=4)
+        finalize_run(run_id=run_id, status="SUCCESS", number_files=3)
     except Exception:
         finalize_run(run_id=run_id, status="FAILED")
         raise

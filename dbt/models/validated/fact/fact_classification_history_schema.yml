@@ -3,19 +3,41 @@ version: 2
 models:
   - name: fact_classification_history
     description: "Historical classification events for each monument — one row per dated event"
+    meta:
+      grain: [monument_entity_id, event_date, new_protection_level]
+      required_dimensions: [monument]
+
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
-            combination_of_columns: ['monument_reference', 'event_date', 'new_protection_level']
+            combination_of_columns: ['monument_entity_id', 'event_date', 'new_protection_level']
             severity: warn
 
     columns:
-      - name: monument_reference
-        description: "Monument reference (FK → dim_monument)"
+      - name: monument_id
+        description: "SCD2 version FK to dim_monument.id (version used when the fact was loaded)"
+        data_type: VARCHAR
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_monument')
+                field: id
+                severity: error
+
+      - name: monument_entity_id
+        description: "Stable monument reference (FK to dim_monument.monument_entity_id)"
         data_type: VARCHAR(10)
         tests:
           - not_null:
               arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_monument')
+                field: monument_entity_id
                 severity: error
 
       - name: event_date

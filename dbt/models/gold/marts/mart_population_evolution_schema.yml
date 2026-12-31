@@ -1,0 +1,137 @@
+version: 2
+
+models:
+  - name: mart_population_evolution
+    description: |
+      Consumer-shaped population evolution mart: one row per current commune
+      and census year, with year-over-year evolution, ranks within department
+      and region, and current commune attributes. Built from the Silver
+      population fact and the SCD Type 2 commune dimension.
+    meta:
+      grain: [commune_entity_id, year]
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ['commune_entity_id', 'year']
+            severity: error
+
+    columns:
+      - name: id
+        description: "Deterministic row key derived from commune_entity_id and year"
+        data_type: VARCHAR
+        tests:
+          - unique:
+              arguments:
+                severity: error
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: commune_id
+        description: "Current SCD Type 2 version FK to dim_communes.id"
+        data_type: VARCHAR
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_communes')
+                field: id
+                severity: error
+
+      - name: commune_entity_id
+        description: "Stable INSEE commune code (FK to dim_communes.commune_entity_id)"
+        data_type: CHAR(5)
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_communes')
+                field: commune_entity_id
+                severity: error
+
+      - name: year
+        description: "Census year"
+        data_type: INTEGER
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: commune_name
+        description: "Current official commune name"
+        data_type: VARCHAR
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: department_code
+        description: "INSEE department code"
+        data_type: VARCHAR
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: department_name
+        description: "Department name"
+        data_type: VARCHAR
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: region_code
+        description: "INSEE region code"
+        data_type: VARCHAR
+
+      - name: region_name
+        description: "Region name"
+        data_type: VARCHAR
+
+      - name: territory_type
+        description: "METROPOLE_DROM or COM"
+        data_type: VARCHAR
+
+      - name: commune_valid_from
+        description: "Start date of the current commune dimension version"
+        data_type: DATE
+
+      - name: population
+        description: "Total population count (NULL for years/communes without a published population value)"
+        data_type: INTEGER
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 3000000
+                where: "population IS NOT NULL"
+                severity: warn
+
+      - name: population_evolution
+        description: "Population change compared with the previous census year"
+        data_type: INTEGER
+
+      - name: population_evolution_rate
+        description: "Relative population change vs previous year as a decimal ratio (0.01 = +1%)"
+        data_type: DOUBLE
+
+      - name: department_rank
+        description: "Population rank within the department for the year (1 = largest)"
+        data_type: BIGINT
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: region_rank
+        description: "Population rank within the region for the year (1 = largest)"
+        data_type: BIGINT
+        tests:
+          - not_null:
+              arguments:
+                severity: error

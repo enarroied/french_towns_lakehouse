@@ -1,7 +1,7 @@
 ---
 title: "Architecture Overview"
 description: "How data moves from non-dbt ingestion in Bronze to a dbt star schema in Silver and business-oriented marts in Gold."
-date: 2026-12-30
+date: 2026-12-31
 ---
 
 The lakehouse follows a medallion architecture with clear ownership at each
@@ -17,7 +17,7 @@ serving layer.
     <div style="align-self:center; color:var(--bs-secondary-color); font-size:1.3rem;">→</div>
     <div style="flex:1 1 135px; border:1px solid var(--bs-border-color); border-radius:10px; padding:0.7rem 0.85rem; background:var(--bs-secondary-bg);"><strong>Bronze</strong><br/>non-dbt ingestion<br/><span style="color:var(--bs-secondary-color);">flows_bronze<br/>MinIO staging-current</span></div>
     <div style="align-self:center; color:var(--bs-secondary-color); font-size:1.3rem;">→</div>
-    <div style="flex:1 1 135px; border:1px solid var(--bs-border-color); border-radius:10px; padding:0.7rem 0.85rem; background:var(--bs-secondary-bg);"><strong>Silver</strong><br/>dbt star schema<br/><span style="color:var(--bs-secondary-color);">validated Parquet<br/>dims/facts/bridges</span></div>
+    <div style="flex:1 1 135px; border:1px solid var(--bs-border-color); border-radius:10px; padding:0.7rem 0.85rem; background:var(--bs-secondary-bg);"><strong>Silver</strong><br/>dbt star schema<br/><span style="color:var(--bs-secondary-color);">SCD2 Iceberg dims<br/>validated Parquet facts/bridges</span></div>
     <div style="align-self:center; color:var(--bs-secondary-color); font-size:1.3rem;">→</div>
     <div style="flex:1 1 135px; border:1px solid var(--bs-border-color); border-radius:10px; padding:0.7rem 0.85rem; background:var(--bs-secondary-bg);"><strong>Gold</strong><br/>data marts<br/><span style="color:var(--bs-secondary-color);">DuckDB Iceberg<br/>Polaris</span></div>
   </div>
@@ -37,34 +37,35 @@ serving layer.
   history is not lost. Bronze stays source-faithful; ingestion and business
   modeling do not belong in dbt.
 - **Silver: conformed star schema (dbt).** `flows_silver` runs dbt models
-  backed by DuckDB to read staged sources from MinIO and write conformed Parquet
-  tables — dimensions, facts, and bridges — into the `validated` bucket. Schema
-  tests enforce uniqueness, non-null keys, allowed values, and relationships.
-  Silver is the reusable star schema that every mart should build on.
-- **Gold: data marts (target).** Gold is intended to hold domain- and
-  consumer-oriented marts composed from Silver for dashboards, reports, and
-  analyses rather than re-implementing ingestion or creating a competing star
-  model. Today, `flows_gold` loads validated Parquet into Apache Iceberg tables
-  in the `lakehouse` namespace via DuckDB's Iceberg extension and applies SCD
-  Type 2 historization to dimensions; facts and bridges are loaded with
-  append/replace semantics and provenance links.
+  backed by DuckDB to read staged sources from MinIO. Six SCD Type 2 dimensions
+  are historized directly in Polaris Iceberg (`materialized='iceberg_scd2'`);
+  facts, bridges, and Type 1 dimensions are written as conformed Parquet tables
+  to the `validated` bucket. Schema and singular tests enforce keys, dual FKs,
+  and SCD validity invariants. Silver is the reusable star schema that every
+  mart builds on.
+- **Gold: data marts.** dbt builds consumer-oriented Iceberg marts (`mart_*`,
+  for example `mart_population_evolution`) from Silver. `flows_gold` loads
+  validated Parquet facts, bridges, and Type 1 dimensions into Polaris Iceberg
+  `lakehouse` with full-reload semantics and source-provenance links. SCD Type 2
+  history is owned only by dbt.
 - **Presentation / consumers** includes this Quarto site, interactive
   dashboards, generated reports, and the local DuckDB view file
-  (`~/Documents/lakehouse.duckdb`) with lazy `silver` views over Silver Parquet
-  and `gold` views over Gold Iceberg for ad-hoc SQL.
+  (`~/Documents/lakehouse.duckdb`) with lazy `silver` views and `gold` views
+  over marts/current dimensions for ad-hoc SQL.
 
-## Current state vs target direction
+## Current implementation
 
-| Layer | Current implementation | Target direction |
-|-------|------------------------|------------------|
+| Layer | Current implementation | Direction |
+|-------|------------------------|-----------|
 | Bronze | Non-dbt Python/Prefect ingestion into MinIO with PostgreSQL audit | Keep raw, source-faithful, and outside dbt |
-| Silver | dbt validated star schema (dimensions, facts, bridges) with schema tests | Shared conformed star schema and home for shared history |
-| Gold | `flows_gold` loads Iceberg tables and applies SCD2 to dimensions | Domain data marts built on the Silver star schema |
+| Silver | dbt star schema: SCD2 dimensions in Polaris Iceberg + Parquet facts/bridges/Type 1; dbt schema/singular tests | Shared conformed star schema and home for shared history |
+| Gold | dbt `mart_*` Iceberg tables + Polaris `lakehouse` facts/bridges loaded by `flows_gold` | Domain data marts consumed by presentation |
 
-The main planned evolution is placing shared SCD Type 2 history with the
-conformed Silver dimensions so every Gold mart can use consistent validity and
-point-in-time joins, then building consumer-facing marts in Gold. This branch
-documents the target architecture only; the database layout is unchanged.
+SCD2 history now lives with the conformed Silver dimensions (`dim_*`), with
+deterministic keys and validity windows documented in
+[`docs/scd2-migration.md`](../../../docs/scd2-migration.md). Gold marts build
+on that reusable Silver core; `mart_population_evolution` (Issue #117) is the
+first mart and is consumed by reports, the dashboard builder, and a blog query.
 
 ## Components
 

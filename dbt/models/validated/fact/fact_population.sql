@@ -90,9 +90,15 @@ all_years AS (
         UNION
         SELECT id, year FROM migration_base
     )
+),
+communes_current AS (
+    SELECT commune_entity_id, id AS commune_id
+    FROM {{ ref('dim_communes') }}
+    WHERE is_current
 )
 SELECT
-    a.id,
+    c.commune_id,
+    a.id AS commune_entity_id,
     a.year,
     a.year * 10000 + 101 AS date_id,
     p.population,
@@ -125,6 +131,8 @@ SELECT
     mg.number_female,
     mg.number_total
 FROM all_years a
+JOIN communes_current c
+    ON a.id = c.commune_entity_id
 LEFT JOIN unified_population_base p
     ON a.id = p.id AND a.year = p.year
 LEFT JOIN unified_population_base pp

@@ -52,8 +52,8 @@ A self-hosted data lakehouse for French municipal and administrative data. The p
 A work-in-progress **medallion lakehouse** for French communes and related public data:
 
 - **Bronze** (`flows_bronze`) — ingests raw files from open government APIs, portals, scrapers, and custom parsers into MinIO `staging-current`, with MD5-based change detection, PostgreSQL audit logging, and old-version archival in `evidence-archive`.
-- **Silver** (`flows_silver` + `dbt/models/validated`) — dbt models read staged sources from MinIO and write conformed Parquet tables to the `validated` bucket: dimensions, facts, and bridge tables in a star schema, with dbt schema tests.
-- **Gold** (`flows_gold` + Apache Polaris) — loads validated Parquet into Apache Iceberg tables in the Polaris `lakehouse` catalog, applying SCD Type 2 historization to dimensions and maintaining source-provenance links.
+- **Silver** (`flows_silver` + `dbt/models/validated`) — dbt models read staged sources from MinIO, materialize six SCD Type 2 dimensions directly into Polaris Iceberg (`materialized='iceberg_scd2'`), and write conformed Parquet facts, bridges, and Type 1 dimensions to the `validated` bucket.
+- **Gold** (`flows_gold` + `dbt/models/gold/marts` + Apache Polaris) — dbt builds consumer-shaped marts (`mart_*`) in Polaris Iceberg from Silver; `flows_gold` loads validated facts/bridges/Type 1 dimensions and provides SCD-aware serving tables and source-provenance links.
 - **Presentation** — Quarto blog/dashboards, PDF/PNG reports, and DuckDB views for interactive querying.
 
 The data model follows a star schema (dimensions, facts, and many-to-many bridges). The project also builds the blog, dashboards, and commune reports from the lakehouse.
@@ -70,7 +70,7 @@ The data model follows a star schema (dimensions, facts, and many-to-many bridge
 | Compute | DuckDB 2.0.1 |
 | Object Storage | MinIO (S3-compatible) |
 | Iceberg Catalog | Apache Polaris 1.10.0 (pinned) |
-| Gold Integration | DuckDB Iceberg extension + Polaris (`flows_gold`) |
+| Gold | dbt Iceberg materializations (SCD dims, marts) + `flows_gold` loader |
 | Metadata & Audit | PostgreSQL 16 |
 | Presentation | Quarto, Altair, Great Tables, WeasyPrint |
 | Package Manager | uv (flat workspace) |
@@ -379,9 +379,11 @@ You can browse MinIO from your browser at http://localhost:19001.
 
 ![MinIO browser](./img/minio.jpg)
 
-The pipeline produces Parquet files in `validated` (Silver) and Iceberg tables in
-Polaris `lakehouse` (Gold). The diagram below is the original specification sketch;
-the code and the tables in this README are the current source of truth.
+The pipeline produces SCD Type 2 dimensions and Gold marts as Iceberg tables in
+Polaris `lakehouse`, and current-state Parquet files in `validated` for Silver
+facts, bridges, and Type 1 dimensions. The diagram below is the original
+specification sketch; the code and the tables in this README are the current
+source of truth.
 
 ![Architecture specification sketch](img/specs.png)
 
@@ -390,8 +392,8 @@ the code and the tables in this README are the current source of truth.
 | Layer | Folder(s) | What it does |
 |-------|-----------|--------------|
 | Bronze | `flows_bronze/` | Downloads sources, scrapes labels, parses PDFs, checks MD5 hashes against the audit DB, archives old staged files to `evidence-archive`, writes new timestamped files to `staging-current` |
-| Silver | `flows_silver/` + `dbt/models/validated/` | dbt models read `s3://staging-current` and materialize external Parquet tables to `s3://validated` (dimensions, facts, bridges), with dbt schema tests and output audit logging |
-| Gold | `flows_gold/` | Loads validated Parquet into Polaris Iceberg tables in `polaris.lakehouse` via DuckDB's Iceberg extension; applies SCD2 to dimensions and append/replace loading to facts and bridges |
+| Silver | `flows_silver/` + `dbt/models/validated/` | dbt models read `s3://staging-current`; six SCD2 dimensions materialize to Polaris Iceberg, while facts, bridges, and Type 1 dimensions materialize as external Parquet in `s3://validated` with dbt schema/singular tests and output audit logging |
+| Gold | `flows_gold/` + `dbt/models/gold/marts/` | dbt builds `mart_*` tables in Polaris Iceberg from Silver; `flows_gold` loads validated facts/bridges/Type 1 dimensions into `polaris.lakehouse` via DuckDB's Iceberg extension |
 | Presentation | `blog/`, `generate_reports/`, `scripts/` | Quarto site/dashboards, PDF/PNG reports, dashboard data exports, and DuckDB query views |
 
 ### MinIO Bucket Structure
@@ -404,24 +406,30 @@ the code and the tables in this README are the current source of truth.
 | `validated-historical` | Historical validated snapshots (when used) |
 | `rejected` | Records rejected during validation |
 | `evidence-archive` | Previous staged and validated file versions archived before replacement |
-| `lakehouse` | Polaris Iceberg warehouse location (Gold tables) |
+| `lakehouse` | Polaris Iceberg warehouse location: dbt-owned SCD dimensions, Gold `mart_*` tables, and integrated facts/bridges/Type 1 dimensions |
 
 ### dbt Model Layers
 
-dbt models live under `dbt/models/` and materialize as external Parquet files on
-MinIO (`dbt_project.yml` sets `+external_root: 's3://validated'`).
+dbt models live under `dbt/models/`. The default materialization is external
+Parquet on MinIO (`dbt_project.yml` sets `+external_root: 's3://validated'`), with
+explicit Iceberg materializations for SCD dimensions and Gold marts. The `dev`
+profile attaches Polaris on each DuckDB worker connection; the `ci` target is
+docs-only/offline.
 
 | Folder | Status | Purpose |
 |--------|--------|---------|
 | `models/sources.yml` | Active | Declares external dbt sources pointing at `s3://staging-current` |
-| `models/validated/dim/` | Active | Dimension models (`dim_*`) |
-| `models/validated/fact/` | Active | Fact models (`fact_*`) |
+| `models/validated/dim/` | Active | Dimension models (`dim_*`); six SCD2 dimensions materialize to Polaris Iceberg via `iceberg_scd2` |
+| `models/validated/fact/` | Active | Fact models (`fact_*`) with dual FK keys to SCD dimensions |
 | `models/validated/bridge/` | Active | Bridge/relationship models (`bridge_*`) |
+| `models/gold/marts/` | Active | Gold consumer-shaped marts (`mart_*`) materialized to Polaris Iceberg via `iceberg_table` |
 | `models/staging/` | Scaffold | Reserved for future dbt staging models |
-| `models/lakehouse/` | Scaffold | Reserved for future dbt-owned SCD/historization models; SCD2 is currently implemented in `flows_gold` |
+| `models/lakehouse/` | Docs | Implementation notes for the dbt SCD/mart materializations |
 
-There are currently 21 validated dbt models. The future plan to move SCD2 history
-into Silver (dbt) and build Gold marts is tracked separately in #141.
+There are currently 22 dbt models: 21 star-schema/validated models (including
+the six SCD dimensions) plus `mart_population_evolution`. Historical migration,
+validation, and rollback for #141 are documented in
+[`docs/scd2-migration.md`](docs/scd2-migration.md).
 
 ---
 
@@ -527,36 +535,41 @@ remaining label sources. The download timeout is configured for slow public APIs
 (120s read timeout).
 
 **Step 2 — Silver dbt run.** `flows_silver` validates that the required staging
-files exist, runs `dbt` from `dbt/` via `flows_bronze/shared/dbt.py`, and writes
-external Parquet models to `s3://validated/<model>.parquet` (dimensions, facts,
-bridges). dbt schema tests run as part of each transformation flow. `flows_silver`
-archives previous validated outputs to `evidence-archive` and logs upload metadata.
+files exist and runs `dbt` from `dbt/` via `flows_bronze/shared/dbt.py`. Six SCD
+Type 2 dimensions merge directly into Polaris Iceberg (`polaris.lakehouse.dim_*`)
+with deterministic keys; facts, bridges, and Type 1 dimensions write external
+Parquet to `s3://validated/<model>.parquet`. dbt schema and singular tests run as
+part of each transformation flow. `flows_silver` archives previous validated
+Parquet outputs to `evidence-archive` and logs upload metadata.
 
-**Step 3 — Gold integration.** `flows_gold` uses DuckDB with the Iceberg and httpfs
-extensions to read `s3://validated` and write Polaris Iceberg tables in the
-`lakehouse` namespace. SCD2 dimensions are updated with `flows_gold/shared/scd2.py`;
-facts and bridges use full-refresh/append loading via `fact_loader.py`. Existing
-history is preserved in the Polaris/Iceberg tables.
+**Step 3 — Gold integration and marts.** dbt builds Gold `mart_*` tables (for
+example `mart_population_evolution`) in Polaris Iceberg from Silver. `flows_gold`
+uses DuckDB with the Iceberg and httpfs extensions to load validated Parquet
+facts, bridges, and Type 1 dimensions into Polaris `lakehouse` with full-reload
+semantics. SCD2 history is owned only by dbt; no Python flow maintains it.
 
 **Step 4 — Presentation.** Blog, dashboards, PDF reports, and DuckDB views consume
-the Silver/Gold layers (see [Query the LakeHouse](#query-the-lakehouse) and
-[Generate Reports](#generate-reports)).
+Gold marts and SCD-aware tables (see [Query the LakeHouse](#query-the-lakehouse)
+and [Generate Reports](#generate-reports)).
 
 ### Run dbt in Isolation
 
 ```bash
-# Export S3/MinIO settings from .env first (used by the on-run-start MinIO secret)
+# Export MinIO/Polaris settings from .env (the dev profile creates secrets and attaches Polaris)
 set -a; source .env; set +a
 
 cd dbt
 uv run dbt deps
 uv run dbt debug --profiles-dir .
-uv run dbt run --profiles-dir .
-uv run dbt test --profiles-dir .
+uv run dbt build --profiles-dir .
 ```
 
-`profiles.yml` points DuckDB at `../french_towns.duckdb`. External models write to
-MinIO at `s3://validated/<name>.parquet`; ensure MinIO is running before dbt runs.
+`profiles.yml` points DuckDB at `../french_towns.duckdb`, creates MinIO/Polaris
+secrets per worker connection, and attaches Polaris as `polaris`. SCD dimensions
+and Gold marts are written to Polaris `lakehouse`; external models write Parquet
+to MinIO at `s3://validated/<name>.parquet`. Ensure MinIO and Polaris are running
+before dbt runs. The `ci` target is used by docs-only builds without warehouse
+access.
 
 ---
 
@@ -609,21 +622,23 @@ french_towns_lakehouse/
 │   └── transformation/             # dbt transformation flows
 ├── flows_gold/                     # Gold integration workspace member
 │   ├── pyproject.toml
-│   ├── shared/                     # DuckDB/Iceberg connection, SCD2, fact loader
+│   ├── shared/                     # DuckDB/Iceberg connection, fact loader
 │   └── integration/                # Integration flows
 ├── dbt/                            # Shared dbt project
 │   ├── dbt_project.yml
 │   ├── profiles.yml
-│   ├── macros/
+│   ├── macros/                     # Iceberg/SCD materializations, schema overrides
+│   ├── tests/                      # SCD invariant singular tests
 │   ├── packages.yml
 │   └── models/
 │       ├── sources.yml             # External MinIO source definitions
 │       ├── staging/                # Scaffold (future staging models)
 │       ├── validated/
-│       │   ├── dim/                # Dimension models
-│       │   ├── fact/               # Fact models
+│       │   ├── dim/                # Dimension models (SCD2 + Type 1)
+│       │   ├── fact/               # Fact models (dual FKs to SCD dims)
 │       │   └── bridge/             # Bridge models
-│       └── lakehouse/              # Scaffold (future dbt SCD models)
+│       ├── gold/marts/             # Consumer-shaped Gold marts (mart_*)
+│       └── lakehouse/              # SCD/mart implementation notes
 ├── blog/                           # Quarto site and dashboards (workspace member)
 │   ├── pyproject.toml
 │   ├── _quarto.yml
@@ -636,7 +651,7 @@ french_towns_lakehouse/
 ├── generate_reports/               # PDF/PNG report generator (workspace member)
 │   ├── pyproject.toml
 │   ├── cli.py, renderer.py, config.py, utils.py
-│   └── queries/general_report/     # SQL queries against Silver views
+│   └── queries/general_report/     # SQL queries against Gold views/marts
 ├── data_sources/                   # Reference CSVs, generators, source notes
 ├── seeds/                          # Ingestion seed lists
 ├── scripts/                        # Utility and dashboard refresh scripts
@@ -823,8 +838,8 @@ live Gold Iceberg tables or Silver MinIO Parquet files.
 
 | Schema | Layer | Backend | Requires |
 |--------|-------|---------|----------|
-| `gold` | Business dimensions + facts | Polaris Iceberg catalog | Running Polaris + MinIO |
-| `silver` | Conformed Parquet | MinIO S3 | Running MinIO |
+| `gold` | Current SCD dimensions, facts/bridges, and Gold `mart_*` views | Polaris Iceberg catalog | Running Polaris + MinIO |
+| `silver` | Conformed Silver tables: full SCD history in Polaris + validated Parquet facts/bridges/Type 1 | Polaris + MinIO S3 | Running Polaris + MinIO |
 
 Create/refresh the views with `bash scripts/refresh_lakehouse_views.sh` (uses
 `scripts/init_duckdb.sql.template`, `.env`, and the DuckDB CLI; override the target
@@ -858,12 +873,14 @@ ATTACH IF NOT EXISTS 'french_towns' AS polaris (
 4. Click **Finish** and query:
 
 ```sql
--- Gold: business-ready dimensions and facts
+-- Gold: current dimensions, facts, and marts
 SELECT * FROM gold.dim_communes LIMIT 10;
-SELECT id, year, population FROM gold.fact_population WHERE year = 2021 LIMIT 10;
+SELECT commune_entity_id, commune_id, year, population
+FROM gold.fact_population WHERE year = 2021 LIMIT 10;
+SELECT * FROM gold.mart_population_evolution WHERE year = 2023 LIMIT 10;
 
--- Silver: validated Parquet (identical data, no Polaris dependency)
-SELECT * FROM silver.dim_communes LIMIT 10;
+-- Silver: SCD Type 2 history lives in Polaris; full history is exposed here
+SELECT * FROM silver.dim_communes WHERE is_current LIMIT 10;
 ```
 
 **Important:** The init SQL runs automatically every time DBeaver connects — there
@@ -900,12 +917,11 @@ SELECT name, department_name FROM gold.dim_communes LIMIT 5;
 ### Example Queries
 
 ```sql
--- Top 10 most populous communes in 2021
-SELECT c.name, c.department_name, p.population
-FROM gold.dim_communes c
-JOIN gold.fact_population p ON c.id = p.id
-WHERE p.year = 2021
-ORDER BY p.population DESC
+-- Top 10 most populous communes in 2021 (Gold mart or facts + current dim)
+SELECT commune_name, department_name, population
+FROM gold.mart_population_evolution
+WHERE year = 2021
+ORDER BY population DESC
 LIMIT 10;
 
 -- Gender pay gap by region (2023)
@@ -915,15 +931,23 @@ SELECT c.region_name,
        ROUND(100.0 * (AVG(s.mean_salary_men) - AVG(s.mean_salary_women))
              / AVG(s.mean_salary_men), 1) AS gap_pct
 FROM gold.dim_communes c
-JOIN gold.fact_salaries s ON c.id = s.id
+JOIN gold.fact_salaries s
+  ON c.commune_entity_id = s.commune_entity_id
 WHERE c.flag_metropole = 1
   AND s.year = 2023
 GROUP BY c.region_name
 ORDER BY gap_pct DESC;
 
--- Time travel: commune names as they existed on 2025-01-01 (Iceberg snapshot query)
-SELECT * FROM polaris.lakehouse.dim_communes
-FOR SYSTEM_TIME AS OF TIMESTAMP '2025-01-01 00:00:00';
+-- Point-in-time join using the version key
+SELECT c.name, c.department_name, f.year, f.population
+FROM gold.fact_population f
+JOIN gold.dim_communes c ON f.commune_id = c.id
+WHERE f.commune_entity_id = '75056' AND f.year = 2023;
+
+-- Time travel: inspect available Iceberg snapshots and query an earlier state
+SELECT snapshot_id, timestamp_ms, operation
+FROM iceberg_snapshots('polaris.lakehouse.dim_communes');
+SELECT * FROM polaris.lakehouse.dim_communes AT (VERSION => <snapshot_id>);
 ```
 
 ### Adding New Tables
@@ -932,7 +956,8 @@ When a new table is added to the lakehouse via the integration pipeline:
 
 1. Add a view in [`scripts/init_duckdb.sql.template`](scripts/init_duckdb.sql.template):
    `CREATE OR REPLACE VIEW gold.<table> AS SELECT * FROM polaris.lakehouse.<table>;`
-   (and a matching `silver.<table>` view over `s3://validated/<table>.parquet` if applicable).
+   (add `WHERE is_current` for SCD dimension views; add matching `silver.<table>`
+   views over `s3://validated/<table>.parquet` or full SCD history in Polaris as applicable).
 2. Run `bash scripts/refresh_lakehouse_views.sh` to sync the `.duckdb` file.
 3. In DBeaver: right-click the connection → **Refresh**.
 
@@ -951,8 +976,8 @@ the `IF NOT EXISTS` DDL statements.
 
 ## Generate Reports
 
-Generate PDF summaries and PNG/HTML slides from the Silver Parquet layer (MinIO
-`validated` bucket):
+Generate PDF summaries and PNG/HTML slides from Gold views and the
+`mart_population_evolution` mart (attached Polaris catalog):
 
 ```bash
 # Specific department
@@ -976,8 +1001,8 @@ uv run python -m generate_reports.cli --department 75 --limit 5
   - Slides 4–6: Median income (Filosofi `fact_income`: hero KPI, trend chart, comparison)
 - `output/{department_code}_summary.pdf` — department summary with Great Tables
 
-The report generator reads `s3://validated/{dim_communes,dim_geography,fact_population,fact_income}.parquet`,
-so MinIO and a valid `.env` must be available.
+The report generator reads Gold `mart_population_evolution`, `dim_communes`, and
+`fact_income` views from Polaris, so Polaris and a valid `.env` must be available.
 
 ---
 
@@ -990,6 +1015,7 @@ so MinIO and a valid `.env` must be available.
 - **Integration Pipelines:** [flows_gold/integration/README.md](flows_gold/integration/README.md)
 - **Naming conventions:** [naming/README.md](naming/README.md)
 - **DuckDB/Polaris upgrade & Iceberg repair:** [docs/duckdb-polaris-upgrade.md](docs/duckdb-polaris-upgrade.md)
+- **SCD2 migration & rollback (#141):** [docs/scd2-migration.md](docs/scd2-migration.md)
 
 ---
 

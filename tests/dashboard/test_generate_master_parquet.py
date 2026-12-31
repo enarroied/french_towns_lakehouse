@@ -81,6 +81,7 @@ def conn(mp_mod) -> duckdb.DuckDBPyConnection:
         """
         CREATE TABLE polaris.lakehouse.dim_communes (
             id VARCHAR,
+            commune_entity_id VARCHAR,
             name VARCHAR,
             department_code VARCHAR,
             department_name VARCHAR,
@@ -91,35 +92,37 @@ def conn(mp_mod) -> duckdb.DuckDBPyConnection:
         """
     )
     connection.executemany(
-        "INSERT INTO polaris.lakehouse.dim_communes VALUES (?,?,?,?,?,?,?)",
-        COMMUNES,
+        "INSERT INTO polaris.lakehouse.dim_communes VALUES (?,?,?,?,?,?,?,?)",
+        [("version-" + row[0], *row) for row in COMMUNES],
     )
     connection.execute(
         """
         CREATE TABLE polaris.lakehouse.dim_geography (
-            commune_id VARCHAR,
+            id VARCHAR,
+            geography_entity_id VARCHAR,
             area_km2 DOUBLE,
             centroid_wkb BLOB,
             is_mountain BOOLEAN,
-            is_island_commune BOOLEAN
+            is_island_commune BOOLEAN,
+            is_current BOOLEAN
         )
         """
     )
     connection.executemany(
-        "INSERT INTO polaris.lakehouse.dim_geography VALUES (?,?,?,?,?)",
-        GEOGRAPHY,
+        "INSERT INTO polaris.lakehouse.dim_geography VALUES (?,?,?,?,?,?,?)",
+        [("version-" + row[0], *row, True) for row in GEOGRAPHY],
     )
     connection.execute(
         """
-        CREATE TABLE polaris.lakehouse.fact_population (
-            id VARCHAR,
+        CREATE TABLE polaris.lakehouse.mart_population_evolution (
+            commune_entity_id VARCHAR,
             year INTEGER,
             population BIGINT
         )
         """
     )
     connection.executemany(
-        "INSERT INTO polaris.lakehouse.fact_population VALUES (?,?,?)",
+        "INSERT INTO polaris.lakehouse.mart_population_evolution VALUES (?,?,?)",
         POPULATION,
     )
     yield connection

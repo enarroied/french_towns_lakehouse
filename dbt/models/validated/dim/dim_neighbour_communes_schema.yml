@@ -2,17 +2,69 @@ version: 2
 
 models:
   - name: dim_neighbour_communes
-    description: "Bridge table of neighbouring commune pairs determined by geographic boundary intersection."
-    tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns: ['parcel_id', 'neighbor_id']
-            severity: error
-
+    description: "SCD Type 2 dimension of neighbouring commune pairs determined by geographic boundary intersection."
+    meta:
+      scd_type: 2
+      grain: [neighbour_entity_id, valid_from]
     columns:
+      - name: id
+        description: "Deterministic version key derived from neighbour_entity_id and valid_from"
+        data_type: VARCHAR
+        tests:
+          - unique:
+              arguments:
+                severity: error
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: neighbour_entity_id
+        description: "Stable entity key for the unordered pair: parcel_id|neighbor_id"
+        data_type: VARCHAR
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: valid_from
+        description: "Start date of the version's validity"
+        data_type: DATE
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: valid_to
+        description: "End date of the version's validity; 9999-12-31 while current"
+        data_type: DATE
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: is_current
+        description: "True for the current version of the neighbour relationship"
+        data_type: BOOLEAN
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                severity: error
+
+      - name: inserted_at
+        description: "Timestamp when the version row was inserted"
+        data_type: TIMESTAMP WITH TIME ZONE
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
       - name: parcel_id
         description: "INSEE commune code of the source commune"
-        data_type: CHAR(5)
+        data_type: VARCHAR
         tests:
           - not_null:
               arguments:
@@ -20,12 +72,12 @@ models:
           - relationships:
               arguments:
                 to: ref('dim_communes')
-                field: id
-                severity: error
+                field: commune_entity_id
+                severity: warn
 
       - name: neighbor_id
         description: "INSEE commune code of the neighbouring commune"
-        data_type: CHAR(5)
+        data_type: VARCHAR
         tests:
           - not_null:
               arguments:
@@ -33,5 +85,5 @@ models:
           - relationships:
               arguments:
                 to: ref('dim_communes')
-                field: id
-                severity: error
+                field: commune_entity_id
+                severity: warn

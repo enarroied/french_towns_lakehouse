@@ -214,13 +214,13 @@ def load_geometry(conn: duckdb.DuckDBPyConnection) -> gpd.GeoDataFrame:
     df = conn.execute(
         f"""
         SELECT
-            commune_id AS code,
+            geography_entity_id AS code,
             name,
             department_code,
             geometry_wkb AS wkb
         FROM {CATALOG_TABLE}
         WHERE is_current
-        ORDER BY commune_id
+        ORDER BY geography_entity_id
         """
     ).fetch_df()
 

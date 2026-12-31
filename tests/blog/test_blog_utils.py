@@ -7,6 +7,7 @@ import pandas as pd
 import polars as pl
 import pytest
 from blog.blog_utils import GOLD_TABLES
+from blog.blog_utils import SCD_TABLES
 from blog.blog_utils import sql_to_df
 
 
@@ -81,8 +82,14 @@ class TestConnectCaching:
 
 class TestGoldTables:
     def test_gold_tables_list_is_known(self):
-
         assert isinstance(GOLD_TABLES, list)
         assert all(isinstance(t, str) for t in GOLD_TABLES)
         assert "dim_communes" in GOLD_TABLES
-        assert len(GOLD_TABLES) == 15
+        assert "mart_population_evolution" in GOLD_TABLES
+        assert len(GOLD_TABLES) == 21
+
+    def test_scd_tables_are_declared(self):
+        assert "dim_communes" in SCD_TABLES
+        assert "dim_geography" in SCD_TABLES
+        assert "dim_monument" in SCD_TABLES
+        assert "mart_population_evolution" not in SCD_TABLES

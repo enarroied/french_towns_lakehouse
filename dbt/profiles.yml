@@ -8,8 +8,36 @@ french_towns_dbt:
       extensions:
         - spatial
         - httpfs
+        - iceberg
+      secrets:
+        - type: s3
+          name: minio_secret
+          key_id: "{{ env_var('AWS_ACCESS_KEY_ID', 'eric') }}"
+          secret: "{{ env_var('AWS_SECRET_ACCESS_KEY', 'eric1234') }}"
+          endpoint: "{{ env_var('AWS_ENDPOINT', 'localhost:19000') }}"
+          region: us-east-1
+          use_ssl: false
+          url_style: path
+        - type: iceberg
+          name: polaris_secret
+          client_id: "{{ env_var('POLARIS_CLIENT_ID', 'eric') }}"
+          client_secret: "{{ env_var('POLARIS_CLIENT_SECRET', 'eric1234') }}"
+          uri: http://localhost:8181/api/catalog
+      attach:
+        - path: french_towns
+          type: iceberg
+          alias: polaris
+          options:
+            uri: http://localhost:8181/api/catalog
+            secret: polaris_secret
       settings:
         # Preserve pre-DuckDB-2.0 axis-order output for deterministic baseline
         # compatibility. Enabling this changes geometry areas/centroids and
         # should be tracked as a separate data-fix change.
         geometry_always_xy: false
+
+    # Docs-only target used by CI (no MinIO/Polaris available).
+    ci:
+      type: duckdb
+      path: ':memory:'
+      threads: 1

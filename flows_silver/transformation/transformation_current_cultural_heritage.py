@@ -49,16 +49,17 @@ def transformation_current_cultural_heritage() -> None:
         validate_inputs(source_names=INPUT_SOURCES)
         run_stage_external_sources()
         run_models()
+        # dim_monument is a dbt-owned SCD Type 2 Iceberg table; the bridge,
+        # aggregate dimension and fact remain validated Parquet outputs.
         handle_outputs(
             model_names=[
-                "dim_monument",
                 "bridge_monument_communes",
                 "dim_commune_monument_stats",
                 "fact_classification_history",
             ],
             run_id=run_id,
         )
-        finalize_run(run_id=run_id, status="SUCCESS", number_files=4)
+        finalize_run(run_id=run_id, status="SUCCESS", number_files=3)
     except Exception:
         finalize_run(run_id=run_id, status="FAILED")
         raise

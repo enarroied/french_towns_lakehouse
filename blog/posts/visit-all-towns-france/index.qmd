@@ -90,11 +90,16 @@ SINGLE_ISLAND_COMMUNES: set[str] = {
 # Belle-Île → 0.5 extra day split across 4 communes
 BELLE_ILE_COMMUNES: set[str] = {"56009", "56114", "56152", "56241"}
 
-GOLD_TABLES = ["dim_communes", "dim_geography", "fact_population", "dim_commune_monument_stats"]
+GOLD_TABLES = [
+    "dim_communes",
+    "dim_geography",
+    "dim_commune_monument_stats",
+    "mart_population_evolution",
+]
 
 COMMUNE_QUERY = """
     SELECT
-        c.id                              AS commune_id,
+        c.commune_entity_id               AS commune_id,
         c.name                            AS name,
         c.department_code                 AS department_code,
         c.department_name                 AS department_name,
@@ -110,10 +115,12 @@ COMMUNE_QUERY = """
         ST_X(ST_GeomFromWKB(g.centroid_wkb)) AS longitude,
         ST_Y(ST_GeomFromWKB(g.centroid_wkb)) AS latitude
     FROM gold.dim_communes c
-    LEFT JOIN gold.dim_geography g ON c.id = g.commune_id AND g.is_current
-    LEFT JOIN gold.dim_commune_monument_stats s ON c.id = s.commune_id
-    LEFT JOIN (SELECT id, population FROM gold.fact_population WHERE year = 2023) p
-        ON c.id = p.id
+    LEFT JOIN gold.dim_geography g
+        ON c.commune_entity_id = g.geography_entity_id AND g.is_current
+    LEFT JOIN gold.dim_commune_monument_stats s
+        ON c.commune_entity_id = s.commune_entity_id
+    LEFT JOIN gold.mart_population_evolution p
+        ON c.commune_entity_id = p.commune_entity_id AND p.year = 2023
     WHERE c.is_current
     ORDER BY c.department_code, c.name
 """

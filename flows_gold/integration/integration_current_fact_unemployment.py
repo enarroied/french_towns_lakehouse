@@ -9,7 +9,7 @@ from prefect import flow
 
 
 FACT_TABLES = [
-    ("fact_unemployment", ["commune_code", "year"]),
+    ("fact_unemployment", ["commune_entity_id", "year"]),
 ]
 
 

@@ -1,4 +1,4 @@
-{% macro bridge_source_links_simple(model_name, target_key_expr, source_names) %}
+{% macro bridge_source_links_simple(model_name, target_key_expr, source_names, where_clause='') %}
 
 SELECT
     '{{ model_name }}' AS target_table,
@@ -9,6 +9,9 @@ CROSS JOIN (
     SELECT source_id FROM {{ ref('dim_source') }}
     WHERE source_name IN ('{{ source_names | join("', '") }}')
 ) s
+{% if where_clause %}
+WHERE {{ where_clause }}
+{% endif %}
 
 {% endmacro %}
 

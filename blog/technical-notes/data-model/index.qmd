@@ -1,13 +1,15 @@
 ---
 title: "Data Model: Silver Star Schema"
-description: "Dimensions, facts, bridges, keys, tests, and the SCD2 direction for the Silver layer."
-date: 2026-12-30
+description: "Dimensions, facts, bridges, deterministic SCD2 keys, tests, and Gold marts."
+date: 2026-12-31
 ---
 
 The validated data model follows a Kimball-style star schema in Silver. dbt
 models under `dbt/models/validated/` are organized into dimensions, facts, and
-bridges. They are materialized as conformed Parquet tables in the `validated`
-bucket and form the reusable core that Gold data marts build on.
+bridges. Six SCD Type 2 dimensions are materialized directly into Polaris
+Iceberg; facts, bridges, and Type 1 dimensions are materialized as conformed
+Parquet tables in the `validated` bucket. They form the reusable core that Gold
+data marts build on.
 
 ::: {.callout-tip}
 ## Explore the live model
@@ -16,25 +18,26 @@ The [generated star schema map](../../docs/star-schema.html) is rebuilt from
 dbt's manifest and relationship tests with `dbterd` whenever the dbt docs are
 regenerated. For model definitions, column descriptions, tests, and lineage,
 see the [dbt docs](https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview).
-This page documents the Silver star schema; Gold data marts will get their own
-reference page as they are built out.
+This page documents the Silver star schema; Gold data marts are documented in
+their model YAML and dbt docs.
 :::
 
 ## Dimensions
 
 Dimensions (`dim_*`) describe the entities that give facts their context:
 communes, geography, calendar dates, sources, equipment types, criminality
-indicators, monuments, labels, ZIP codes, and neighbour relationships. They use
-stable natural business keys — for example, the five-character INSEE commune
-code — alongside descriptive attributes.
+indicators, monuments, labels, ZIP codes, and neighbour relationships. SCD Type 2
+dimensions carry a deterministic version key `id`, a stable
+`<entity>_entity_id`, `valid_from`, `valid_to`, `is_current`, and `inserted_at`;
+Type 1 dimensions remain single-row reference tables.
 
 ## Facts
 
 Facts (`fact_*`) record measurements at a declared grain: population by commune
 and year, salaries by commune, unemployment, income, local equipment,
-criminality, and classification history. Their foreign keys point back to
-dimensions, typically the commune dimension, and composite uniqueness tests pin
-down the grain.
+criminality, and classification history. Facts referencing SCD dimensions carry
+both the point-in-time version FK (`<dim>_id`) and the stable entity FK
+(`<dim>_entity_id`); composite uniqueness tests pin down the grain.
 
 ## Bridges
 
@@ -45,29 +48,32 @@ attributes.
 
 ## Keys, history, and tests
 
-- **Natural keys** identify business entities and appear across Silver models.
-- **SCD Type 2** historization is currently applied in Gold by
-  `flows_gold/shared/scd2.py`, adding `surrogate_key`, `effective_date`,
-  `expiry_date`, `is_current`, and `inserted_at` columns to dimension history,
-  while Silver dimensions hold the conformed current attributes.
-- **Target direction:** shared SCD Type 2 history should live with the
-  conformed Silver dimensions (or a shared history model), so every mart uses
-  the same validity windows and point-in-time joins instead of re-implementing
-  history per consumer. The current Gold-side SCD2 is a transitional state; the
-  database layout is not changing in this branch.
-- **dbt schema tests** encode data contracts: uniqueness, not-null constraints,
-  accepted values, composite key checks, and `relationships` tests. The
-  relationship tests are also what power the generated star-schema map.
+- **SCD Type 2 dimensions** are owned by dbt Silver (`materialized='iceberg_scd2'`)
+  and persisted in Polaris Iceberg. Version keys are deterministic
+  (`id = md5(entity_id || '|' || valid_from)`), current rows use
+  `valid_to = DATE '9999-12-31'`, and updates are date-granularity merges.
+  Existing history was migrated with validated row/version checks; see
+  [`docs/scd2-migration.md`](../../../docs/scd2-migration.md).
+- **Facts** reference SCD dimensions with dual FKs (version id + entity id).
+  Historical commune codes absent from the current COG
+  (`fact_income`, `fact_unemployment`) keep `commune_entity_id` with a NULL
+  `commune_id` and documented naming exceptions.
+- **dbt tests** encode data contracts: uniqueness, not-null constraints,
+  accepted values, composite key checks, `relationships`, and singular SCD
+  invariant tests (one current row per entity, sentinel validity, unique
+  `valid_from`, positive intervals, deterministic keys). The relationship tests
+  also power the generated star-schema map.
 
-## Gold data marts (planned)
+## Gold data marts
 
-Gold is intended to compose business-oriented marts from the Silver star
-schema for specific consumers and use cases — for example commune profiles,
-demographic trends, equipment and services access, cultural heritage and
-labels, criminality, or income. Marts should select and join Silver dimensions,
-facts, and bridges rather than duplicating the star model or reaching back into
-Bronze. They will be documented separately once their grains, sources, and
-consumers are defined.
+Gold composes consumer-shaped Iceberg marts (`mart_*`) from the Silver star
+schema. The first mart, `mart_population_evolution` (Issue #117), provides one
+row per current commune and census year with population evolution and
+department/region ranks. It is built from `fact_population` and the current
+`dim_communes` SCD version, and consumed by reports, the visited-towns
+dashboard builder, and the visit-all-towns blog query. Future marts follow the
+same pattern: join Silver dimensions/facts/bridges rather than reaching into
+Bronze.
 
 ## Keeping the reference current
 

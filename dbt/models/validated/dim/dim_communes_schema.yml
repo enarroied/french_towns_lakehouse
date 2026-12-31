@@ -2,15 +2,62 @@ version: 2
 
 models:
   - name: dim_communes
-    description: "Administrative dimension of all French communes including COM territories — built from INSEE COG"
+    description: "SCD Type 2 administrative dimension of all French communes including COM territories — built from INSEE COG"
+    meta:
+      scd_type: 2
+      grain: [commune_entity_id, valid_from]
     columns:
       - name: id
-        description: "INSEE commune code (5-character identifier)"
-        data_type: CHAR(5)
+        description: "Deterministic version key derived from commune_entity_id and valid_from"
+        data_type: VARCHAR
         tests:
           - unique:
               arguments:
                 severity: error
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: commune_entity_id
+        description: "Stable INSEE commune code (5-character identifier)"
+        data_type: VARCHAR
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: valid_from
+        description: "Start date of the version's validity"
+        data_type: DATE
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: valid_to
+        description: "End date of the version's validity; 9999-12-31 while current"
+        data_type: DATE
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: is_current
+        description: "True for the current version of the commune"
+        data_type: BOOLEAN
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                severity: error
+
+      - name: inserted_at
+        description: "Timestamp when the version row was inserted"
+        data_type: TIMESTAMP WITH TIME ZONE
+        tests:
           - not_null:
               arguments:
                 severity: error

@@ -7,6 +7,7 @@ Usage:
 
 import argparse
 import csv
+import os
 import time
 from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures import as_completed
@@ -15,11 +16,16 @@ from pathlib import Path
 import duckdb
 import numpy as np
 import rasterio
+from dotenv import find_dotenv
+from dotenv import load_dotenv
 from pyproj import Transformer
 from rasterio.features import geometry_mask
 from rasterio.windows import from_bounds
 from shapely import wkb
 from shapely.ops import transform
+
+
+load_dotenv(find_dotenv())
 
 
 COG_PATH = "/home/eric/data/bdalti/MNT_FRANCE-BDALTI_25M_L93_lzw.COG.TIF"
@@ -37,16 +43,33 @@ def reproject_to_2154(geom_wkb_hex: str):
 
 
 def get_communes(limit: int | None = 50000, test: bool = False) -> list[tuple]:
-    """Fetch communes with geometry from dim_geography.parquet (EPSG:4326)."""
+    """Fetch current communes with geometry from the Silver SCD geography table."""
     conn = duckdb.connect()
     conn.execute("INSTALL spatial; LOAD spatial;")
+    conn.execute("INSTALL iceberg; LOAD iceberg;")
+    conn.execute(f"""
+        CREATE SECRET polaris_secret (
+            TYPE iceberg,
+            CLIENT_ID '{os.environ["POLARIS_CLIENT_ID"]}',
+            CLIENT_SECRET '{os.environ["POLARIS_CLIENT_SECRET"]}',
+            URI 'http://localhost:8181/api/catalog'
+        )
+    """)
+    conn.execute("""
+        ATTACH 'french_towns' AS polaris (
+            TYPE iceberg,
+            URI 'http://localhost:8181/api/catalog',
+            SECRET 'polaris_secret'
+        )
+    """)
 
     query = """
         SELECT
             commune_id,
-            ST_AsWKB(geometry) AS geom_wkb
-        FROM read_parquet('s3://validated/dim_geography.parquet')
-        WHERE geometry IS NOT NULL
+            geometry_wkb AS geom_wkb
+        FROM polaris.lakehouse.dim_geography
+        WHERE is_current
+          AND geometry_wkb IS NOT NULL
     """
     if test:
         query += """

@@ -1,33 +1,66 @@
-# LakeHouse Models
+# LakeHouse SCD and Mart Materializations
 
-See [root README](../../README.md) for complete documentation.
+See [root README](../../../README.md) for complete documentation.
 
 ## Purpose
 
-LakeHouse models implement the final dimensional model with historization:
+This directory holds reference documentation for the dbt-owned Iceberg
+materializations and Gold marts. Model SQL lives next to the rest of the dbt
+project:
 
-- **SCD Type 2** for dimensions: `valid_from`, `valid_to`, `is_current`
-- **Surrogate keys** using `dbt_utils.generate_surrogate_key`
-- **Append-only INSERT** for facts with duplicate detection
+- Silver SCD Type 2 dimensions: `dbt/models/validated/dim/dim_*.sql` with
+  `materialized='iceberg_scd2'`
+- Silver Type 1 dimensions, facts, and bridges: `dbt/models/validated/` with
+  `materialized='external'` (Parquet in `s3://validated`)
+- Gold marts: `dbt/models/gold/marts/mart_*.sql` with
+  `materialized='iceberg_table'`
 
-## Naming Convention
+## Persistent state
 
-```
-lh_{dimension/fact}_{entity_name}
-```
+The Iceberg tables in Polaris `french_towns.lakehouse` are the persistent state
+for SCD Type 2 history. The dbt DuckDB profile attaches the Polaris catalog on
+each worker connection (`dbt/profiles.yml`), so dbt reads and writes the
+historized tables directly. External Parquet remains stateless for current
+facts, bridges, and Type 1 dimensions.
 
-Examples:
-- `lh_dim_commune` — commune dimension with SCD Type 2
-- `lh_fact_population` — population fact (append-only)
+## SCD Type 2 contract
 
-## To Be Implemented (M2-M4)
+Each historized dimension carries:
 
-- [ ] `lh_dim_commune` — SCD Type 2 commune dimension
-- [ ] `lh_dim_department` — SCD Type 2 department dimension
-- [ ] `lh_dim_region` — SCD Type 2 region dimension
-- [ ] `lh_dim_date` — date dimension
-- [ ] `lh_fact_population` — append-only population facts
-- [ ] `lh_fact_salaries` — append-only salary facts
-- [ ] `lh_bridge_commune_lineage` — commune merge/split tracking
+| Column | Meaning |
+|--------|---------|
+| `id` | Deterministic version key: `md5(<entity_key> \|\| '\|' \|\| valid_from)` |
+| `<entity>_entity_id` | Stable natural/entity key across versions |
+| `valid_from` | Start of the version's validity (DATE) |
+| `valid_to` | End of validity (DATE); `9999-12-31` while current |
+| `is_current` | Boolean current-version flag |
+| `inserted_at` | Row insertion timestamp |
 
-See [dbt documentation](https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview) for full lineage.
+`dbt/macros/iceberg_scd2.sql` performs an idempotent merge:
+
+- new entity -> insert current version dated `CURRENT_DATE`;
+- changed current version from an earlier day -> expire at `CURRENT_DATE` and
+  insert a new version;
+- changed current version created today -> update it in place (DATE-granularity
+  history cannot represent two distinct validity days on the same date);
+- entity missing from source -> expire its current version.
+
+The merge runs with `auto_begin=False` because the Iceberg REST catalog cannot
+combine table updates with rename/drop requests in one DuckDB transaction.
+
+## Invariants and tests
+
+Singular tests in `dbt/tests/` enforce, for every model listed in the
+`scd_models` project variable:
+
+- exactly one current row per entity;
+- sentinel `valid_to` iff `is_current`;
+- unique `valid_from` per entity;
+- `valid_to > valid_from`;
+- deterministic `id` formula.
+
+Schema tests in each `*_schema.yml` add uniqueness/not-null/reference checks.
+Facts carry dual FKs (`<dim>_id` version FK and `<dim>_entity_id` stable FK).
+
+See [`docs/scd2-migration.md`](../../../docs/scd2-migration.md) for migration,
+validation, backup, and rollback procedures.

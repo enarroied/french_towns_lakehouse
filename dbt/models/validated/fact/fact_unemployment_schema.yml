@@ -2,17 +2,32 @@ version: 2
 
 models:
   - name: fact_unemployment
-    description: "Unemployment and labor force statistics by commune and year from INSEE base-cc-emploi-pop-active (2006-2022), including year-over-year evolutions and data reliability flags based on labor force sample size"
+    description: "Unemployment and labor force statistics by commune and year from INSEE base-cc-emploi-pop-active (2006-2022), including year-over-year evolutions and data reliability flags based on labor force sample size. Some historical commune codes are no longer in the current COG and therefore have a NULL commune_id version FK."
+    meta:
+      grain: [commune_entity_id, year]
+      required_dimensions: [commune]
 
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
-            combination_of_columns: ['commune_code', 'year']
+            combination_of_columns: ['commune_entity_id', 'year']
             severity: error
 
     columns:
-      - name: commune_code
-        description: "INSEE commune code (5-character identifier)"
+      - name: commune_id
+        description: "SCD2 version FK to dim_communes.id; NULL for historical commune codes absent from the current COG"
+        data_type: VARCHAR
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_communes')
+                field: id
+                severity: warn
+              config:
+                where: "commune_id is not null"
+
+      - name: commune_entity_id
+        description: "INSEE commune code (5-character identifier; stable entity key, FK to dim_communes.commune_entity_id)"
         data_type: CHAR(5)
         tests:
           - not_null:
@@ -21,8 +36,8 @@ models:
           - relationships:
               arguments:
                 to: ref('dim_communes')
-                field: id
-                severity: error
+                field: commune_entity_id
+                severity: warn
 
       - name: year
         description: "Reference year for the employment data"

@@ -26,7 +26,14 @@ else
   PYTHON="python3"
 fi
 
-(cd "$DBT_DIR" && "$DBT" docs generate --profiles-dir . --empty-catalog)
+# CI has no warehouse services: use the offline ci target for docs generation.
+if [ "${CI:-false}" = "true" ]; then
+  DBT_TARGET="${DBT_TARGET:-ci}"
+else
+  DBT_TARGET="${DBT_TARGET:-dev}"
+fi
+
+(cd "$DBT_DIR" && "$DBT" docs generate --profiles-dir . --empty-catalog --target "$DBT_TARGET")
 
 rm -rf "$DOCS_DIR"
 mkdir -p "$DOCS_DIR"

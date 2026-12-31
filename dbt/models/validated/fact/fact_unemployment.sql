@@ -5,7 +5,7 @@
 
 WITH source AS (
     SELECT
-        CODGEO::CHAR(5)                                            AS commune_code,
+        CODGEO::CHAR(5)                                            AS commune_entity_id,
         year::INTEGER                                               AS year,
 
         {{ legacy_decimal_18_3('ACT1564') }}                        AS labor_force_count_total_15_64,
@@ -116,10 +116,16 @@ with_rates AS (
 
 prev AS (
     SELECT * FROM with_rates
+),
+communes_current AS (
+    SELECT commune_entity_id, id AS commune_id
+    FROM {{ ref('dim_communes') }}
+    WHERE is_current
 )
 
 SELECT
-    c.commune_code,
+    dc.commune_id,
+    c.commune_entity_id,
     c.year,
 
     c.labor_force_count_total_15_64,
@@ -180,5 +186,7 @@ SELECT
 
 FROM with_rates c
 LEFT JOIN prev p
-    ON c.commune_code = p.commune_code AND c.year = p.year + 1
-ORDER BY c.commune_code, c.year
+    ON c.commune_entity_id = p.commune_entity_id AND c.year = p.year + 1
+LEFT JOIN communes_current dc
+    ON c.commune_entity_id = dc.commune_entity_id
+ORDER BY c.commune_entity_id, c.year

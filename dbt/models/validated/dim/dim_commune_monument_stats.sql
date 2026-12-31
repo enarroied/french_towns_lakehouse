@@ -10,6 +10,7 @@ WITH monument_domains AS (
         m.protection_level,
         m.protection_scope
     FROM {{ ref('dim_monument') }} m
+    WHERE m.is_current
 ),
 
 commune_monuments AS (
@@ -25,7 +26,7 @@ commune_monuments AS (
 )
 
 SELECT
-    c.id AS commune_id,
+    c.commune_entity_id AS commune_entity_id,
     COALESCE(COUNT(DISTINCT cm.monument_reference), 0) AS total_monuments,
 
     COUNT(DISTINCT CASE WHEN cm.domain = 'architecture religieuse'
@@ -63,7 +64,11 @@ SELECT
     COUNT(DISTINCT CASE WHEN cm.protection_scope = 'partiellement'
         THEN cm.monument_reference END) AS partial_protection_count
 
-FROM {{ ref('dim_communes') }} c
+FROM (
+    SELECT DISTINCT commune_entity_id
+    FROM {{ ref('dim_communes') }}
+    WHERE is_current
+) c
 LEFT JOIN commune_monuments cm
-    ON c.id = cm.commune_code
-GROUP BY c.id
+    ON c.commune_entity_id = cm.commune_code
+GROUP BY c.commune_entity_id
