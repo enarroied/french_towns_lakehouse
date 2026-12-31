@@ -3,17 +3,20 @@ version: 2
 models:
   - name: fact_equipment
     description: "Equipment counts per French commune per year by equipment type — sourced from INSEE BPE (Base Permanente des Équipements)"
+    meta:
+      grain: [commune_entity_id, year, equipment_type_id]
+      required_dimensions: [commune, equipment]
 
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
-            combination_of_columns: ['commune_id', 'year', 'equipment_type_id']
+            combination_of_columns: ['commune_entity_id', 'year', 'equipment_type_id']
             severity: error
 
     columns:
       - name: commune_id
-        description: "INSEE commune code (FK to dim_communes)"
-        data_type: CHAR(5)
+        description: "SCD2 version FK to dim_communes.id (version used when the fact was loaded)"
+        data_type: VARCHAR
         tests:
           - not_null:
               arguments:
@@ -22,6 +25,19 @@ models:
               arguments:
                 to: ref('dim_communes')
                 field: id
+                severity: error
+
+      - name: commune_entity_id
+        description: "Stable INSEE commune code (FK to dim_communes.commune_entity_id)"
+        data_type: CHAR(5)
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_communes')
+                field: commune_entity_id
                 severity: error
 
       - name: year

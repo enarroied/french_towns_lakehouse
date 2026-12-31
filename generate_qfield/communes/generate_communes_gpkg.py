@@ -18,7 +18,11 @@ import sqlite3
 from pathlib import Path
 
 import duckdb
+from dotenv import find_dotenv
+from dotenv import load_dotenv
 
+
+load_dotenv(find_dotenv())
 
 DEFAULT_PROJECT_DIR = Path.home() / "qgis_projects" / "communes"
 
@@ -52,35 +56,51 @@ def create_gpkg(department: str | None, project_dir: Path) -> int:
 
     conn = duckdb.connect()
     conn.execute("INSTALL spatial; LOAD spatial;")
-    conn.execute(
-        "CREATE SECRET minio_secret (TYPE s3, PROVIDER config, "
-        f"KEY_ID '{os.environ.get('AWS_ACCESS_KEY_ID', 'eric')}', "
-        f"SECRET '{os.environ.get('AWS_SECRET_ACCESS_KEY', 'eric1234')}', "
-        f"ENDPOINT '{os.environ.get('AWS_ENDPOINT', 'localhost:19000')}', "
-        "REGION 'us-east-1', USE_SSL false, URL_STYLE 'path')"
-    )
+    conn.execute("INSTALL iceberg; LOAD iceberg;")
+    conn.execute(f"""
+        CREATE SECRET polaris_secret (
+            TYPE iceberg,
+            CLIENT_ID '{os.environ["POLARIS_CLIENT_ID"]}',
+            CLIENT_SECRET '{os.environ["POLARIS_CLIENT_SECRET"]}',
+            URI 'http://localhost:8181/api/catalog'
+        )
+    """)
+    conn.execute("""
+        ATTACH 'french_towns' AS polaris (
+            TYPE iceberg,
+            URI 'http://localhost:8181/api/catalog',
+            SECRET 'polaris_secret'
+        )
+    """)
 
-    where = f"WHERE department_code = '{department}'" if department else ""
+    where = f"AND c.department_code = '{department}'" if department else ""
 
     conn.execute(f"""
         COPY (
-            SELECT c.id::VARCHAR(5) AS id,
+            SELECT c.commune_entity_id::VARCHAR(5) AS id,
                    c.name::VARCHAR(255) AS name,
                    c.department_code::VARCHAR(3) AS department_code,
                    c.department_name::VARCHAR(255) AS department_name,
-                   g.centroid AS geom,
+                   ST_GeomFromWKB(g.centroid_wkb) AS geom,
                    FALSE AS visited,
                    NULL::DATE AS visit_date,
                    NULL::VARCHAR AS photo
-            FROM read_parquet('s3://validated/dim_communes.parquet') c
-            JOIN read_parquet('s3://validated/dim_geography.parquet') g
-                ON c.id = g.commune_id
+            FROM polaris.lakehouse.dim_communes c
+            JOIN polaris.lakehouse.dim_geography g
+                ON c.commune_entity_id = g.geography_entity_id
+               AND g.is_current
+            WHERE c.is_current
             {where}
         ) TO '{gpkg_path}' (FORMAT GDAL, DRIVER 'GPKG')
     """)
 
     count = conn.execute(
-        f"SELECT count(*) FROM read_parquet('s3://validated/dim_communes.parquet') {where}"
+        f"""
+        SELECT count(*)
+        FROM polaris.lakehouse.dim_communes c
+        WHERE c.is_current
+        {where}
+        """
     ).fetchone()[0]
     conn.close()
     return count

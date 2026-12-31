@@ -1,4 +1,4 @@
 SELECT year, median_income
-FROM silver.fact_income
-WHERE id = ?
+FROM gold.fact_income
+WHERE commune_entity_id = ?
 ORDER BY year DESC

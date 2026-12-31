@@ -8,34 +8,39 @@ from dotenv import load_dotenv
 load_dotenv(find_dotenv())
 
 
-def setup_duckdb_connection() -> duckdb.DuckDBPyConnection:
-    conn = duckdb.connect()
-    conn.execute("LOAD httpfs;")
+GOLD_TABLES = [
+    "dim_communes",
+    "fact_income",
+    "mart_population_evolution",
+]
 
+SCD_TABLES = {"dim_communes"}
+
+
+def setup_duckdb_connection() -> duckdb.DuckDBPyConnection:
+    """Open a DuckDB connection attached to Polaris with gold views."""
+    conn = duckdb.connect()
+    conn.execute("LOAD iceberg;")
     conn.execute(f"""
-        CREATE SECRET minio_creds (
-            TYPE s3,
-            KEY_ID '{os.environ["AWS_ACCESS_KEY_ID"]}',
-            SECRET '{os.environ["AWS_SECRET_ACCESS_KEY"]}',
-            ENDPOINT '{os.environ["AWS_ENDPOINT"]}',
-            REGION 'us-east-1',
-            USE_SSL false,
-            URL_STYLE 'path'
+        CREATE SECRET polaris_secret (
+            TYPE iceberg,
+            CLIENT_ID '{os.environ["POLARIS_CLIENT_ID"]}',
+            CLIENT_SECRET '{os.environ["POLARIS_CLIENT_SECRET"]}',
+            URI 'http://localhost:8181/api/catalog'
         )
     """)
-
-    conn.execute("CREATE SCHEMA IF NOT EXISTS silver;")
-
-    parquet_files = {
-        "dim_communes": "s3://validated/dim_communes.parquet",
-        "dim_geography": "s3://validated/dim_geography.parquet",
-        "fact_population": "s3://validated/fact_population.parquet",
-        "fact_income": "s3://validated/fact_income.parquet",
-    }
-
-    for name, path in parquet_files.items():
-        conn.execute(
-            f"CREATE OR REPLACE VIEW silver.{name} AS SELECT * FROM read_parquet('{path}')"
+    conn.execute("""
+        ATTACH 'french_towns' AS polaris (
+            TYPE iceberg,
+            URI 'http://localhost:8181/api/catalog',
+            SECRET 'polaris_secret'
         )
-
+    """)
+    conn.execute("CREATE SCHEMA IF NOT EXISTS gold;")
+    for name in GOLD_TABLES:
+        where = " WHERE is_current" if name in SCD_TABLES else ""
+        conn.execute(
+            f"CREATE OR REPLACE VIEW gold.{name} AS "
+            f"SELECT * FROM polaris.lakehouse.{name}{where}"
+        )
     return conn

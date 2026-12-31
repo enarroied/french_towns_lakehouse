@@ -128,7 +128,7 @@ def build_commune_data(conn: duckdb.DuckDBPyConnection) -> None:
         CREATE OR REPLACE TEMP TABLE commune_data AS
         WITH communes AS (
             SELECT
-                c.id,
+                c.commune_entity_id AS id,
                 c.name,
                 c.department_code,
                 c.department_name,
@@ -141,9 +141,12 @@ def build_commune_data(conn: duckdb.DuckDBPyConnection) -> None:
                 g.is_island_commune,
                 p.population
             FROM polaris.lakehouse.dim_communes c
-            JOIN polaris.lakehouse.dim_geography g ON c.id = g.commune_id
-            LEFT JOIN polaris.lakehouse.fact_population p
-                ON c.id = p.id AND p.year = $population_year
+            JOIN polaris.lakehouse.dim_geography g
+                ON c.commune_entity_id = g.geography_entity_id
+               AND g.is_current
+            LEFT JOIN polaris.lakehouse.mart_population_evolution p
+                ON c.commune_entity_id = p.commune_entity_id
+               AND p.year = $population_year
             WHERE c.is_current
         )
         SELECT

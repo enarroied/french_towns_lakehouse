@@ -2,17 +2,69 @@ version: 2
 
 models:
   - name: dim_monument
-    description: "Monument-level dimension — one row per French historical monument (Mérimée database)"
-    tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns: ['reference']
-            severity: error
-
+    description: "SCD Type 2 monument-level dimension — one row per monument version (Mérimée database)"
+    meta:
+      scd_type: 2
+      grain: [monument_entity_id, valid_from]
     columns:
+      - name: id
+        description: "Deterministic version key derived from monument_entity_id and valid_from"
+        data_type: VARCHAR
+        tests:
+          - unique:
+              arguments:
+                severity: error
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: monument_entity_id
+        description: "Stable monument identifier (PAXXXXXXXX format)"
+        data_type: VARCHAR
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: valid_from
+        description: "Start date of the version's validity"
+        data_type: DATE
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: valid_to
+        description: "End date of the version's validity; 9999-12-31 while current"
+        data_type: DATE
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: is_current
+        description: "True for the current version of the monument"
+        data_type: BOOLEAN
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                severity: error
+
+      - name: inserted_at
+        description: "Timestamp when the version row was inserted"
+        data_type: TIMESTAMP WITH TIME ZONE
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
       - name: reference
-        description: "Unique monument identifier (PAXXXXXXXX format)"
-        data_type: VARCHAR(10)
+        description: "Unique monument identifier (PAXXXXXXXX format); business-key alias of monument_entity_id"
+        data_type: VARCHAR
         tests:
           - not_null:
               arguments:
@@ -20,7 +72,7 @@ models:
 
       - name: name
         description: "Monument name (denomination de l'édifice)"
-        data_type: VARCHAR(255)
+        data_type: VARCHAR
         tests:
           - not_null:
               arguments:
@@ -28,67 +80,67 @@ models:
 
       - name: alternative_name
         description: "Alternative name (autre appellation)"
-        data_type: VARCHAR(255)
+        data_type: VARCHAR
 
       - name: domain
         description: "Category domain (architecture domestique, religieuse, militaire, etc.)"
-        data_type: VARCHAR(100)
+        data_type: VARCHAR
 
       - name: denomination
         description: "Specific monument type (église, château, maison, etc.)"
-        data_type: VARCHAR(255)
+        data_type: VARCHAR
 
       - name: nature
         description: "Legal instrument type (arrêté, liste, décret)"
-        data_type: VARCHAR(50)
+        data_type: VARCHAR
 
       - name: protection_level
         description: "Current protection level (classé, inscrit)"
-        data_type: VARCHAR(10)
+        data_type: VARCHAR
 
       - name: protection_scope
         description: "Protection scope (partiellement or NULL for full)"
-        data_type: VARCHAR(20)
+        data_type: VARCHAR
 
       - name: first_protection_date
         description: "Earliest protection date from the history string"
-        data_type: DATE
+        data_type: TIMESTAMP
 
       - name: last_protection_date
         description: "Latest protection date from the history string"
-        data_type: DATE
+        data_type: TIMESTAMP
 
       - name: legal_status
         description: "Legal status of the building (propriété publique, privée, etc.)"
-        data_type: VARCHAR(255)
+        data_type: VARCHAR
 
       - name: current_use
         description: "Current use of the monument"
-        data_type: VARCHAR(255)
+        data_type: VARCHAR
 
       - name: century
         description: "Main construction century"
-        data_type: VARCHAR(255)
+        data_type: VARCHAR
 
       - name: author
         description: "Architect or builder"
-        data_type: VARCHAR(255)
+        data_type: VARCHAR
 
       - name: conservation_state
         description: "State of conservation"
-        data_type: VARCHAR(100)
+        data_type: VARCHAR
 
       - name: cadastre
         description: "Cadastral reference"
-        data_type: VARCHAR(255)
+        data_type: VARCHAR
 
       - name: lieu_dit
         description: "Hamlet or locality name"
-        data_type: VARCHAR(255)
+        data_type: VARCHAR
 
       - name: vocable
         description: "Dedication for religious buildings"
-        data_type: VARCHAR(255)
+        data_type: VARCHAR
 
       - name: description
         description: "Free-text description of the monument"
@@ -100,15 +152,15 @@ models:
 
       - name: source_url
         description: "Link to the monument's archive page (Archives MH)"
-        data_type: VARCHAR(255)
+        data_type: VARCHAR
 
       - name: palissy_url
         description: "Link to the furnishings database"
-        data_type: VARCHAR(255)
+        data_type: VARCHAR
 
       - name: primary_commune_code
         description: "First INSEE commune code listed (may be the main commune)"
-        data_type: VARCHAR(5)
+        data_type: VARCHAR
 
       - name: longitude
         description: "Longitude (WGS84)"
@@ -129,7 +181,3 @@ models:
                 min_value: 41
                 max_value: 52
                 severity: warn
-
-      - name: geometry
-        description: "Point geometry (WGS84)"
-        data_type: GEOMETRY

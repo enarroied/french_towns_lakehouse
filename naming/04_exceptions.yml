@@ -2,7 +2,27 @@
 # Approved by the repo owner. Each entry must have reason, added_by, added_on,
 # and an optional expires_on so exceptions don't become permanent by accident.
 
-exceptions: []
+exceptions:
+  - rule: scd_reference.both_not_null
+    model: fact_income
+    column: commune_id
+    reason: >-
+      Historical Filosofi commune codes no longer present in the current COG;
+      commune_entity_id is preserved and commune_id is NULL until historical
+      commune mapping / #117 / #100 follow-up.
+    added_by: issue-141
+    added_on: 2026-12-31
+    expires_on: 2027-06-30
+  - rule: scd_reference.both_not_null
+    model: fact_unemployment
+    column: commune_id
+    reason: >-
+      Historical unemployment commune codes no longer present in the current
+      COG; commune_entity_id is preserved and commune_id is NULL until
+      historical commune mapping / #117 / #100 follow-up.
+    added_by: issue-141
+    added_on: 2026-12-31
+    expires_on: 2027-06-30
 
 # Example entry:
 # - rule: assert_no_banned_measure_synonyms

@@ -2,17 +2,68 @@ version: 2
 
 models:
   - name: dim_criminality_indicateur
-    description: "Lookup table mapping criminal offense indicator codes (1-15) to French and English labels and counting units"
-
-    tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns: ['indicateur_id']
-            severity: error
-
+    description: "SCD Type 2 lookup table mapping criminal offense indicator codes (1-15) to French and English labels and counting units"
+    meta:
+      scd_type: 2
+      grain: [criminality_indicateur_entity_id, valid_from]
     columns:
+      - name: id
+        description: "Deterministic version key derived from criminality_indicateur_entity_id and valid_from"
+        data_type: VARCHAR
+        tests:
+          - unique:
+              arguments:
+                severity: error
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: criminality_indicateur_entity_id
+        description: "Stable offense indicator code (1-15)"
+        data_type: INTEGER
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: valid_from
+        description: "Start date of the version's validity"
+        data_type: DATE
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: valid_to
+        description: "End date of the version's validity; 9999-12-31 while current"
+        data_type: DATE
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: is_current
+        description: "True for the current version of the offense indicator"
+        data_type: BOOLEAN
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                severity: error
+
+      - name: inserted_at
+        description: "Timestamp when the version row was inserted"
+        data_type: TIMESTAMP WITH TIME ZONE
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
       - name: indicateur_id
-        description: "Surrogate key for the offense indicator type"
+        description: "Offense indicator code carried from the source (business-key alias of criminality_indicateur_entity_id)"
         data_type: INTEGER
         tests:
           - not_null:
@@ -21,29 +72,23 @@ models:
 
       - name: name_fr
         description: "Offense indicator name in French (as in the source data)"
-        data_type: VARCHAR(100)
+        data_type: VARCHAR
         tests:
           - not_null:
-              arguments:
-                severity: error
-          - unique:
               arguments:
                 severity: error
 
       - name: name_en
         description: "Offense indicator name translated to English"
-        data_type: VARCHAR(100)
+        data_type: VARCHAR
         tests:
           - not_null:
-              arguments:
-                severity: error
-          - unique:
               arguments:
                 severity: error
 
       - name: unite_de_compte_fr
         description: "Counting unit in French (Victime, Infraction, Mis en cause, Véhicule, Victime entendue)"
-        data_type: VARCHAR(50)
+        data_type: VARCHAR
         tests:
           - not_null:
               arguments:
@@ -51,7 +96,7 @@ models:
 
       - name: unite_de_compte_en
         description: "Counting unit translated to English"
-        data_type: VARCHAR(50)
+        data_type: VARCHAR
         tests:
           - not_null:
               arguments:

@@ -4,17 +4,17 @@
 ) }}
 
 WITH links AS (
-{{ bridge_source_links_simple('fact_population', "id || '|' || year", ['historical_population', 'family', 'migration', 'births', 'deaths']) }}
+{{ bridge_source_links_simple('fact_population', "commune_entity_id || '|' || year", ['historical_population', 'family', 'migration', 'births', 'deaths']) }}
 UNION ALL
-{{ bridge_source_links_simple('fact_salaries', "id || '|' || year", ['salaries']) }}
+{{ bridge_source_links_simple('fact_salaries', "commune_entity_id || '|' || year", ['salaries']) }}
 UNION ALL
-{{ bridge_source_links_simple('fact_equipment', "commune_id || '|' || year || '|' || equipment_type_id", ['bpe']) }}
+{{ bridge_source_links_simple('fact_equipment', "commune_entity_id || '|' || year || '|' || equipment_type_id", ['bpe']) }}
 UNION ALL
-{{ bridge_source_links_simple('dim_communes', "id", ['cog_ensemble']) }}
+{{ bridge_source_links_simple('dim_communes', "commune_entity_id", ['cog_ensemble'], where_clause='t.is_current') }}
 UNION ALL
-{{ bridge_source_links_simple('dim_geography', "commune_id", ['french_communes']) }}
+{{ bridge_source_links_simple('dim_geography', "geography_entity_id", ['french_communes'], where_clause='t.is_current') }}
 UNION ALL
-{{ bridge_source_links_simple('dim_zip_codes', "id::VARCHAR", ['zip_codes']) }}
+{{ bridge_source_links_simple('dim_zip_codes', "zip_code_entity_id::VARCHAR", ['zip_codes'], where_clause='t.is_current') }}
 UNION ALL
 {{ bridge_source_links_simple('dim_equipment', "equipment_type_id::VARCHAR", ['dim_equipment']) }}
 UNION ALL
@@ -28,13 +28,13 @@ UNION ALL
     'ville_sportive': 'ville_sportive',
 }) }}
 UNION ALL
-{{ bridge_source_links_simple('bridge_communes_zip_codes', "commune_id || '|' || zip_code_id::VARCHAR", ['zip_codes']) }}
+{{ bridge_source_links_simple('bridge_communes_zip_codes', "commune_entity_id || '|' || zip_code_entity_id::VARCHAR", ['zip_codes']) }}
 UNION ALL
-{{ bridge_source_links_simple('dim_neighbour_communes', "parcel_id || '|' || neighbor_id", ['french_communes']) }}
+{{ bridge_source_links_simple('dim_neighbour_communes', "neighbour_entity_id", ['french_communes'], where_clause='t.is_current') }}
 UNION ALL
-{{ bridge_source_links_simple('dim_criminality_indicateur', 'indicateur_id::VARCHAR', ['criminality']) }}
+{{ bridge_source_links_simple('dim_criminality_indicateur', 'criminality_indicateur_entity_id::VARCHAR', ['criminality'], where_clause='t.is_current') }}
 UNION ALL
-{{ bridge_source_links_simple('fact_criminality', "commune_id || '|' || annee || '|' || indicateur_id", ['criminality']) }}
+{{ bridge_source_links_simple('fact_criminality', "commune_entity_id || '|' || annee || '|' || criminality_indicateur_entity_id", ['criminality']) }}
 )
 
 SELECT

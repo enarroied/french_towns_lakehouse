@@ -2,11 +2,14 @@ version: 2
 
 models:
   - name: dim_zip_codes
-    description: "Dimension table of French postal codes with commune and department counts"
+    description: "SCD Type 2 dimension of French postal codes with commune and department counts"
+    meta:
+      scd_type: 2
+      grain: [zip_code_entity_id, valid_from]
     columns:
       - name: id
-        description: "Postal code as integer (primary key)"
-        data_type: INTEGER
+        description: "Deterministic version key derived from zip_code_entity_id and valid_from"
+        data_type: VARCHAR
         tests:
           - unique:
               arguments:
@@ -15,9 +18,53 @@ models:
               arguments:
                 severity: error
 
+      - name: zip_code_entity_id
+        description: "Postal code as integer (stable entity key)"
+        data_type: INTEGER
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: valid_from
+        description: "Start date of the version's validity"
+        data_type: DATE
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: valid_to
+        description: "End date of the version's validity; 9999-12-31 while current"
+        data_type: DATE
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: is_current
+        description: "True for the current version of the postal code"
+        data_type: BOOLEAN
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                severity: error
+
+      - name: inserted_at
+        description: "Timestamp when the version row was inserted"
+        data_type: TIMESTAMP WITH TIME ZONE
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+
       - name: zip_code_char
         description: "Postal code as 5-character string (preserves leading zeros)"
-        data_type: CHAR(5)
+        data_type: VARCHAR
         tests:
           - not_null:
               arguments:
@@ -25,7 +72,7 @@ models:
 
       - name: zip_code_main_department
         description: "First 2 digits of postal code (department identifier)"
-        data_type: CHAR(2)
+        data_type: VARCHAR
         tests:
           - not_null:
               arguments:

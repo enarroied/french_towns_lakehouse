@@ -1,19 +1,25 @@
 {{ config(
-    materialized='external',
-    location='s3://validated/' ~ this.name ~ '.parquet'
+    materialized='iceberg_scd2',
+    database='polaris',
+    schema='lakehouse',
+    alias='dim_neighbour_communes',
+    scd_entity_key='neighbour_entity_id',
+    tags=['scd2']
 ) }}
 
 WITH prepare_join AS (
     SELECT
-        g.commune_id AS id,
-        g.geometry,
+        g.geography_entity_id AS id,
+        ST_GeomFromWKB(g.geometry_wkb) AS geometry,
         c.department_code,
         c.flag_corsica,
         c.flag_metropole,
-        ST_Envelope(g.geometry) AS bbox
+        ST_Envelope(ST_GeomFromWKB(g.geometry_wkb)) AS bbox
     FROM {{ ref('dim_geography') }} g
     JOIN {{ ref('dim_communes') }} c
-        ON g.commune_id = c.id
+        ON g.geography_entity_id = c.commune_entity_id
+    WHERE g.is_current
+      AND c.is_current
 ),
 suspected AS (
     SELECT
@@ -32,6 +38,7 @@ suspected AS (
           END
 )
 SELECT
+    parcel_id || '|' || neighbor_id AS neighbour_entity_id,
     parcel_id,
     neighbor_id
 FROM suspected

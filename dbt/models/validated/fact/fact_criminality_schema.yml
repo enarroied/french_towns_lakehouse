@@ -3,20 +3,41 @@ version: 2
 models:
   - name: fact_criminality
     description: "Crime statistics per commune per year per offense type (2016-2025): counts and rates per 1,000 inhabitants from police and gendarmerie records"
+    meta:
+      grain: [commune_entity_id, annee, criminality_indicateur_entity_id]
+      required_dimensions: [commune, criminality_indicateur]
 
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
-            combination_of_columns: ['commune_id', 'annee', 'indicateur_id']
+            combination_of_columns: ['commune_entity_id', 'annee', 'criminality_indicateur_entity_id']
             severity: error
 
     columns:
       - name: commune_id
-        description: "INSEE commune code (5-character identifier)"
+        description: "SCD2 version FK to dim_communes.id (version used when the fact was loaded)"
+        data_type: VARCHAR
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_communes')
+                field: id
+                severity: error
+
+      - name: commune_entity_id
+        description: "Stable INSEE commune code (5-character identifier, FK to dim_communes.commune_entity_id)"
         data_type: CHAR(5)
         tests:
           - not_null:
               arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_communes')
+                field: commune_entity_id
                 severity: error
 
       - name: annee
@@ -32,8 +53,21 @@ models:
                 max_value: 2025
                 severity: error
 
-      - name: indicateur_id
-        description: "Foreign key to dim_criminality_indicateur"
+      - name: criminality_indicateur_id
+        description: "SCD2 version FK to dim_criminality_indicateur.id (version used when the fact was loaded)"
+        data_type: VARCHAR
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_criminality_indicateur')
+                field: id
+                severity: error
+
+      - name: criminality_indicateur_entity_id
+        description: "Stable offense indicator code (1-15), FK to dim_criminality_indicateur.criminality_indicateur_entity_id"
         data_type: INTEGER
         tests:
           - not_null:
@@ -42,7 +76,7 @@ models:
           - relationships:
               arguments:
                 to: ref('dim_criminality_indicateur')
-                field: indicateur_id
+                field: criminality_indicateur_entity_id
                 severity: error
 
       - name: nombre

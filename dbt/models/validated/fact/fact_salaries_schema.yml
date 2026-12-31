@@ -6,17 +6,21 @@ models:
       Mean salaries by sex and socio-professional category per French commune by year.
       Based on INSEE data using PCS-ESE (Professions et Catégories Socioprofessionnelles - Emploi Salarié).
 
+    meta:
+      grain: [commune_entity_id, year]
+      required_dimensions: [commune]
+
     # Model-level tests
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
-            combination_of_columns: ['id', 'year']
+            combination_of_columns: ['commune_entity_id', 'year']
             severity: error
 
     columns:
-      - name: id
-        description: "INSEE commune code (5-character identifier, foreign key to dim_communes.id)"
-        data_type: CHAR(5)
+      - name: commune_id
+        description: "SCD2 version FK to dim_communes.id (version used when the fact was loaded)"
+        data_type: VARCHAR
         tests:
           - not_null:
               arguments:
@@ -25,6 +29,19 @@ models:
               arguments:
                 to: ref('dim_communes')
                 field: id
+                severity: error
+
+      - name: commune_entity_id
+        description: "Stable INSEE commune code (5-character identifier, FK to dim_communes.commune_entity_id)"
+        data_type: CHAR(5)
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_communes')
+                field: commune_entity_id
                 severity: error
 
       - name: year

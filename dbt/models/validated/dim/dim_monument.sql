@@ -1,6 +1,10 @@
 {{ config(
-    materialized='external',
-    location='s3://validated/' ~ this.name ~ '.parquet'
+    materialized='iceberg_scd2',
+    database='polaris',
+    schema='lakehouse',
+    alias='dim_monument',
+    scd_entity_key='monument_entity_id',
+    tags=['scd2']
 ) }}
 
 WITH source AS (
@@ -58,10 +62,11 @@ with_code_commune AS (
     SELECT
         w.* EXCLUDE (raw_code, mapped_code),
         w.mapped_code AS primary_commune_code,
-        c.id IS NOT NULL AS commune_found_by_code
+        c.commune_entity_id IS NOT NULL AS commune_found_by_code
     FROM with_clean_code w
     LEFT JOIN {{ ref('dim_communes') }} c
-        ON w.mapped_code = c.id
+        ON w.mapped_code = c.commune_entity_id
+       AND c.is_current
 ),
 
 with_spatial_fallback AS (
@@ -75,11 +80,12 @@ with_spatial_fallback AS (
     FROM with_code_commune w
     LEFT JOIN {{ ref('dim_geography') }} g
         ON NOT w.commune_found_by_code
+        AND g.is_current
         AND w.longitude IS NOT NULL
         AND w.longitude BETWEEN g.bbox_xmin AND g.bbox_xmax
         AND w.latitude BETWEEN g.bbox_ymin AND g.bbox_ymax
         AND ST_Contains(
-            g.geometry,
+            ST_GeomFromWKB(g.geometry_wkb),
             ST_Point(w.longitude, w.latitude)
         )
 ),
@@ -133,6 +139,7 @@ with_dates AS (
 )
 
 SELECT
+    reference AS monument_entity_id,
     reference,
     name,
     alternative_name,

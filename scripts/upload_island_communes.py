@@ -117,9 +117,10 @@ def main() -> None:
 
     print("Fetching all communes…")
     df: pd.DataFrame = conn.execute("""
-        SELECT id, name, department_code
+        SELECT commune_entity_id AS id, name, department_code
         FROM polaris.lakehouse.dim_communes
-        ORDER BY id
+        WHERE is_current
+        ORDER BY commune_entity_id
     """).fetchdf()
 
     print(f"  Loaded {len(df)} communes")

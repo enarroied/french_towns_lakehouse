@@ -48,17 +48,13 @@ def transformation_current_dim_geography() -> None:
         validate_inputs(source_names=INPUT_SOURCES)
         run_stage_external_sources()
         run_dim_communes()
+        # SCD Type 2 dimensions are materialized directly to Polaris/Iceberg by
+        # dbt; only the bridge remains a validated Parquet output.
         handle_outputs(
-            model_names=[
-                "dim_communes",
-                "dim_geography",
-                "dim_neighbour_communes",
-                "dim_zip_codes",
-                "bridge_communes_zip_codes",
-            ],
+            model_names=["bridge_communes_zip_codes"],
             run_id=run_id,
         )
-        finalize_run(run_id=run_id, status="SUCCESS", number_files=5)
+        finalize_run(run_id=run_id, status="SUCCESS", number_files=1)
     except Exception:
         finalize_run(run_id=run_id, status="FAILED")
         raise

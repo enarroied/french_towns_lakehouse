@@ -33,6 +33,11 @@ TABLES = [
     "dim_criminality_indicateur",
     "fact_criminality",
     "fact_income",
+    "dim_monument",
+    "bridge_monument_communes",
+    "dim_commune_monument_stats",
+    "fact_classification_history",
+    "mart_population_evolution",
 ]
 
 API_BASE = "http://localhost:8181/api/catalog/v1"

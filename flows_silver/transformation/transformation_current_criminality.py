@@ -49,14 +49,13 @@ def transformation_current_criminality() -> None:
         validate_inputs(source_names=INPUT_SOURCES)
         run_stage_external_sources()
         run_models()
+        # dim_criminality_indicateur is a dbt-owned SCD Type 2 Iceberg table;
+        # only the fact remains a validated Parquet output.
         handle_outputs(
-            model_names=[
-                "dim_criminality_indicateur",
-                "fact_criminality",
-            ],
+            model_names=["fact_criminality"],
             run_id=run_id,
         )
-        finalize_run(run_id=run_id, status="SUCCESS", number_files=2)
+        finalize_run(run_id=run_id, status="SUCCESS", number_files=1)
     except Exception:
         finalize_run(run_id=run_id, status="FAILED")
         raise

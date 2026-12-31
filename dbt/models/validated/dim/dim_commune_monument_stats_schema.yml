@@ -3,19 +3,26 @@ version: 2
 models:
   - name: dim_commune_monument_stats
     description: "Commune-level aggregation of monument counts by category and protection level"
+    meta:
+      grain: [commune_entity_id]
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
-            combination_of_columns: ['commune_id']
+            combination_of_columns: ['commune_entity_id']
             severity: error
 
     columns:
-      - name: commune_id
-        description: "INSEE commune code (FK → dim_communes)"
+      - name: commune_entity_id
+        description: "INSEE commune code (stable entity FK → dim_communes.commune_entity_id)"
         data_type: CHAR(5)
         tests:
           - not_null:
               arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_communes')
+                field: commune_entity_id
                 severity: error
 
       - name: total_monuments

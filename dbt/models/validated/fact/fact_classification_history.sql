@@ -13,6 +13,13 @@ WITH source AS (
     WHERE date_et_typologie_de_la_protection IS NOT NULL
       AND date_et_typologie_de_la_protection != ''
 ),
+monuments_current AS (
+    SELECT
+        id AS monument_id,
+        reference AS monument_entity_id
+    FROM {{ ref('dim_monument') }}
+    WHERE is_current
+),
 
 exploded AS (
     SELECT
@@ -85,12 +92,15 @@ with_event_type AS (
 )
 
 SELECT
-    monument_reference,
-    event_date,
-    new_protection_level,
-    new_protection_scope,
-    previous_protection_level,
-    previous_protection_scope,
-    event_type
-FROM with_event_type
-ORDER BY monument_reference, event_date
+    m.monument_id,
+    e.monument_reference AS monument_entity_id,
+    e.event_date,
+    e.new_protection_level,
+    e.new_protection_scope,
+    e.previous_protection_level,
+    e.previous_protection_scope,
+    e.event_type
+FROM with_event_type e
+JOIN monuments_current m
+    ON e.monument_reference = m.monument_entity_id
+ORDER BY e.monument_reference, e.event_date

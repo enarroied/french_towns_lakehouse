@@ -17,7 +17,11 @@ import os
 from pathlib import Path
 
 import duckdb
+from dotenv import find_dotenv
+from dotenv import load_dotenv
 
+
+load_dotenv(find_dotenv())
 
 OUT_DIR = Path(__file__).parent / "out"
 GPKG_PATH = OUT_DIR / "monuments.gpkg"
@@ -26,15 +30,24 @@ GPKG_PATH = OUT_DIR / "monuments.gpkg"
 def create_gpkg(department: str | None) -> int:
     conn = duckdb.connect()
     conn.execute("INSTALL spatial; LOAD spatial;")
-    conn.execute(
-        "CREATE SECRET minio_secret (TYPE s3, PROVIDER config, "
-        f"KEY_ID '{os.environ.get('AWS_ACCESS_KEY_ID', 'eric')}', "
-        f"SECRET '{os.environ.get('AWS_SECRET_ACCESS_KEY', 'eric1234')}', "
-        f"ENDPOINT '{os.environ.get('AWS_ENDPOINT', 'localhost:19000')}', "
-        "REGION 'us-east-1', USE_SSL false, URL_STYLE 'path')"
-    )
+    conn.execute("INSTALL iceberg; LOAD iceberg;")
+    conn.execute(f"""
+        CREATE SECRET polaris_secret (
+            TYPE iceberg,
+            CLIENT_ID '{os.environ["POLARIS_CLIENT_ID"]}',
+            CLIENT_SECRET '{os.environ["POLARIS_CLIENT_SECRET"]}',
+            URI 'http://localhost:8181/api/catalog'
+        )
+    """)
+    conn.execute("""
+        ATTACH 'french_towns' AS polaris (
+            TYPE iceberg,
+            URI 'http://localhost:8181/api/catalog',
+            SECRET 'polaris_secret'
+        )
+    """)
 
-    where = f"WHERE c.department_code = '{department}'" if department else ""
+    where = f"AND c.department_code = '{department}'" if department else ""
 
     conn.execute(f"""
         COPY (
@@ -54,18 +67,24 @@ def create_gpkg(department: str | None) -> int:
                 ST_Point(m.longitude, m.latitude) AS geom,
                 FALSE                             AS visited,
                 NULL::VARCHAR                     AS photo
-            FROM read_parquet('s3://validated/dim_monument.parquet') m
-            JOIN read_parquet('s3://validated/bridge_monument_communes.parquet') b
-                ON m.reference = b.monument_reference
-            JOIN read_parquet('s3://validated/dim_communes.parquet') c
-                ON b.commune_code = c.id
+            FROM polaris.lakehouse.dim_monument m
+            JOIN polaris.lakehouse.bridge_monument_communes b
+                ON m.monument_entity_id = b.monument_reference
+            JOIN polaris.lakehouse.dim_communes c
+                ON b.commune_code = c.commune_entity_id
+               AND c.is_current
+            WHERE m.is_current
             {where}
             ORDER BY m.reference, b.is_primary DESC
         ) TO '{GPKG_PATH}' (FORMAT GDAL, DRIVER 'GPKG')
     """)
 
     count = conn.execute(
-        "SELECT count(*) FROM read_parquet('s3://validated/dim_monument.parquet')"
+        """
+        SELECT count(*)
+        FROM polaris.lakehouse.dim_monument
+        WHERE is_current
+        """
     ).fetchone()[0]
     conn.close()
     return count

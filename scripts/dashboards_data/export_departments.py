@@ -12,23 +12,12 @@ OUTPUT = Path(__file__).resolve().parents[2] / "blog" / "data" / "departments.cs
 def main() -> None:
     conn = _connect()
     query = """
-        with dpt as (
-            select
-                c.department_code,
-                c.department_name,
-                p.year,
-                p.population
-            from gold.dim_communes c
-            join gold.fact_population p
-                on c.id = p.id
-            where c.is_current = true
-        )
         select
             department_code,
             department_name,
             year,
             sum(population)::BIGINT as total_population
-        from dpt
+        from gold.mart_population_evolution
         group by all
         order by department_code, year
     """

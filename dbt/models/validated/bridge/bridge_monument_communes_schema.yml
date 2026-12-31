@@ -3,6 +3,8 @@ version: 2
 models:
   - name: bridge_monument_communes
     description: "Many-to-many bridge between monuments and communes — one row per (monument, commune) pair"
+    meta:
+      grain: [monument_reference, commune_code]
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -11,15 +13,20 @@ models:
 
     columns:
       - name: monument_reference
-        description: "Monument reference (FK → dim_monument)"
+        description: "Monument reference (stable entity key to dim_monument.monument_entity_id / reference)"
         data_type: VARCHAR(10)
         tests:
           - not_null:
               arguments:
                 severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_monument')
+                field: monument_entity_id
+                severity: error
 
       - name: commune_code
-        description: "INSEE commune code (FK → dim_communes)"
+        description: "INSEE commune code (stable entity key to dim_communes.commune_entity_id; may be historical/absent)"
         data_type: VARCHAR(5)
         tests:
           - not_null:
@@ -31,5 +38,5 @@ models:
         data_type: BOOLEAN
 
       - name: commune_exists
-        description: "True if the commune code exists in dim_communes"
+        description: "True if the commune code exists in the current dim_communes snapshot"
         data_type: BOOLEAN
