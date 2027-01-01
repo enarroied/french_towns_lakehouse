@@ -4,6 +4,8 @@ All audit tables live in the `audit` schema of the `metadata` database.
 This module owns all connections, migrations, and queries.
 """
 
+from __future__ import annotations
+
 import os
 import uuid
 from datetime import datetime
@@ -261,7 +263,7 @@ def write_file_metadata(
 
 def log_upload(
     run_id: str,
-    file_metadata: "FileMetadata",
+    file_metadata: FileMetadata,
     bucket: str | None = None,
 ) -> None:
     now = datetime.now()

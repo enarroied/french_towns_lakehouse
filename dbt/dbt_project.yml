@@ -14,12 +14,12 @@ clean-targets:
 
 models:
   french_towns_dbt:
-    +materialized: external
-    +external_root: 's3://validated'
+    +database: polaris
+    +schema: lakehouse
+    +materialized: iceberg_table
 
 vars:
   input_dir: 's3://staging-current'
-  output_dir: 's3://validated'
   scd_models:
     - name: dim_communes
       entity_key: commune_entity_id

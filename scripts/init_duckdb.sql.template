@@ -2,7 +2,7 @@
 --  Lakehouse view definitions
 --  Run this SQL once per DuckDB session (or set as DBeaver init
 --  SQL in connection settings).
---  Schemas, views and the S3 secret persist in the .duckdb file.
+--  Schemas, views and the Polaris secret persist in the .duckdb file.
 --
 --  TEMPLATE: {{VAR}} placeholders are substituted by
 --  refresh_lakehouse_views.sh from .env at runtime.
@@ -113,22 +113,7 @@ CREATE OR REPLACE VIEW gold.v_criminality_wide AS
     GROUP BY commune_entity_id, annee;
 
 
--- ---------- Silver layer (validated parquet via MinIO) ----------
-
--- httpfs is auto-loaded when DuckDB reads S3 parquet files.
--- The S3 secret `minio_creds` persists in the .duckdb file.
--- The CREATE SECRET below is a no-op if it already exists.
-
-CREATE SECRET IF NOT EXISTS minio_creds (
-    TYPE s3,
-    KEY_ID '{{MINIO_ROOT_USER}}',
-    SECRET '{{MINIO_ROOT_PASSWORD}}',
-    ENDPOINT 'localhost:19000',
-    REGION 'us-east-1',
-    USE_SSL false,
-    URL_STYLE 'path'
-);
-
+-- ---------- Silver layer (Polaris Iceberg full tables) ----------
 CREATE SCHEMA IF NOT EXISTS silver;
 
 CREATE OR REPLACE VIEW silver.dim_communes AS
@@ -144,49 +129,52 @@ CREATE OR REPLACE VIEW silver.dim_zip_codes AS
     SELECT * FROM polaris.lakehouse.dim_zip_codes;
 
 CREATE OR REPLACE VIEW silver.dim_labels AS
-    SELECT * FROM read_parquet('s3://validated/dim_labels.parquet');
-
-CREATE OR REPLACE VIEW silver.fact_population AS
-    SELECT * FROM read_parquet('s3://validated/fact_population.parquet');
-
-CREATE OR REPLACE VIEW silver.fact_salaries AS
-    SELECT * FROM read_parquet('s3://validated/fact_salaries.parquet');
-
-CREATE OR REPLACE VIEW silver.fact_equipment AS
-    SELECT * FROM read_parquet('s3://validated/fact_equipment.parquet');
-
-CREATE OR REPLACE VIEW silver.dim_equipment AS
-    SELECT * FROM read_parquet('s3://validated/dim_equipment.parquet');
-
-CREATE OR REPLACE VIEW silver.dim_source AS
-    SELECT * FROM read_parquet('s3://validated/dim_source.parquet');
-
-CREATE OR REPLACE VIEW silver.dim_calendar AS
-    SELECT * FROM read_parquet('s3://validated/dim_calendar.parquet');
-
-CREATE OR REPLACE VIEW silver.bridge_communes_zip_codes AS
-    SELECT * FROM read_parquet('s3://validated/bridge_communes_zip_codes.parquet');
-
-CREATE OR REPLACE VIEW silver.bridge_source_links AS
-    SELECT * FROM read_parquet('s3://validated/bridge_source_links.parquet');
-
-CREATE OR REPLACE VIEW silver.fact_unemployment AS
-    SELECT * FROM read_parquet('s3://validated/fact_unemployment.parquet');
+    SELECT * FROM polaris.lakehouse.dim_labels;
 
 CREATE OR REPLACE VIEW silver.dim_monument AS
     SELECT * FROM polaris.lakehouse.dim_monument;
 
-CREATE OR REPLACE VIEW silver.bridge_monument_communes AS
-    SELECT * FROM read_parquet('s3://validated/bridge_monument_communes.parquet');
-
-CREATE OR REPLACE VIEW silver.dim_commune_monument_stats AS
-    SELECT * FROM read_parquet('s3://validated/dim_commune_monument_stats.parquet');
-
-CREATE OR REPLACE VIEW silver.fact_classification_history AS
-    SELECT * FROM read_parquet('s3://validated/fact_classification_history.parquet');
-
-CREATE OR REPLACE VIEW silver.fact_income AS
-    SELECT * FROM read_parquet('s3://validated/fact_income.parquet');
-
 CREATE OR REPLACE VIEW silver.dim_criminality_indicateur AS
     SELECT * FROM polaris.lakehouse.dim_criminality_indicateur;
+
+CREATE OR REPLACE VIEW silver.dim_commune_monument_stats AS
+    SELECT * FROM polaris.lakehouse.dim_commune_monument_stats;
+
+CREATE OR REPLACE VIEW silver.dim_equipment AS
+    SELECT * FROM polaris.lakehouse.dim_equipment;
+
+CREATE OR REPLACE VIEW silver.dim_source AS
+    SELECT * FROM polaris.lakehouse.dim_source;
+
+CREATE OR REPLACE VIEW silver.dim_calendar AS
+    SELECT * FROM polaris.lakehouse.dim_calendar;
+
+CREATE OR REPLACE VIEW silver.fact_population AS
+    SELECT * FROM polaris.lakehouse.fact_population;
+
+CREATE OR REPLACE VIEW silver.fact_salaries AS
+    SELECT * FROM polaris.lakehouse.fact_salaries;
+
+CREATE OR REPLACE VIEW silver.fact_equipment AS
+    SELECT * FROM polaris.lakehouse.fact_equipment;
+
+CREATE OR REPLACE VIEW silver.fact_unemployment AS
+    SELECT * FROM polaris.lakehouse.fact_unemployment;
+
+CREATE OR REPLACE VIEW silver.fact_income AS
+    SELECT * FROM polaris.lakehouse.fact_income;
+
+CREATE OR REPLACE VIEW silver.fact_criminality AS
+    SELECT * FROM polaris.lakehouse.fact_criminality;
+
+CREATE OR REPLACE VIEW silver.fact_classification_history AS
+    SELECT * FROM polaris.lakehouse.fact_classification_history;
+
+CREATE OR REPLACE VIEW silver.bridge_communes_zip_codes AS
+    SELECT * FROM polaris.lakehouse.bridge_communes_zip_codes;
+
+CREATE OR REPLACE VIEW silver.bridge_monument_communes AS
+    SELECT * FROM polaris.lakehouse.bridge_monument_communes;
+
+CREATE OR REPLACE VIEW silver.bridge_source_links AS
+    SELECT * FROM polaris.lakehouse.bridge_source_links;

@@ -8,16 +8,6 @@ from flows_bronze.staging.staging_historical_population import (
 from flows_bronze.staging.staging_salaries import staging_salaries
 from flows_bronze.staging.staging_unemployment import staging_unemployment
 from flows_bronze.staging.staging_zip_codes import staging_zip_codes
-from flows_gold.integration.integration_current_dim_geography import (
-    integration_current_dim_geography,
-)
-from flows_gold.integration.integration_current_fact_demographics import (
-    integration_current_fact_demographics,
-)
-from flows_gold.integration.integration_current_fact_unemployment import (
-    integration_current_fact_unemployment,
-)
-from flows_gold.integration.integration_current_labels import integration_current_labels
 from flows_silver.transformation.transformation_current_dim_geography import (
     transformation_current_dim_geography,
 )
@@ -55,12 +45,6 @@ def french_towns_pipeline() -> None:
     transformation_current_fact_demographics()
     transformation_current_fact_unemployment()
     transformation_current_labels()
-
-    log("=== INTEGRATION PHASE ===")
-    integration_current_dim_geography()
-    integration_current_fact_demographics()
-    integration_current_fact_unemployment()
-    integration_current_labels()
 
     log("Pipeline complete")
 

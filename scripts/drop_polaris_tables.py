@@ -26,6 +26,7 @@ TABLES = [
     "dim_neighbour_communes",
     "fact_equipment",
     "dim_equipment",
+    "dim_labels",
     "dim_source",
     "dim_calendar",
     "bridge_source_links",

@@ -1,5 +1,14 @@
 # Issue #141 — dbt-owned SCD Type 2 and Gold marts
 
+> **Update (#149):** the architecture was consolidated after this migration:
+> all Silver/Gold models now materialize directly into Polaris Iceberg, the
+> external `validated` Parquet handoff and `flows_gold` integration loaders were
+> retired, and the `dim_geography` spatial compatibility exclusion was removed
+> in favour of modern regenerated values. See
+> [Issue #149](issue149-architecture-consolidation.md). The historical #141
+> validation evidence below remains valid; statements below describing
+> `flows_gold` or `external` Parquet reflect the #141 state at that time.
+
 This runbook documents the ownership move of SCD Type 2 history from Python
 (`flows_gold/shared/scd2.py`) into dbt Silver, the historical migration, the
 validation evidence, and backup/rollback procedures.
@@ -9,7 +18,7 @@ validation evidence, and backup/rollback procedures.
 | Layer | Owner | Storage |
 |-------|-------|---------|
 | Silver SCD2 dimensions | dbt (`iceberg_scd2` materialization) | Polaris Iceberg `french_towns.lakehouse.dim_*` |
-| Silver current facts/bridges/Type 1 dims | dbt (`external` Parquet) + `flows_gold` loader | MinIO `validated/` → Polaris `lakehouse` |
+| Silver current facts/bridges/Type 1 dims | dbt (`external` Parquet) + `flows_gold` loader at #141; retired in #149 → direct Polaris Iceberg | MinIO `validated/` → Polaris `lakehouse` (historical) |
 | Gold consumer marts | dbt (`iceberg_table` materialization) | Polaris Iceberg `french_towns.lakehouse.mart_*` |
 
 `flows_gold/shared/scd2.py` and `tests/integration/test_scd2.py` were removed.

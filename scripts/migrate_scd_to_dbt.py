@@ -34,7 +34,7 @@ import duckdb
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from flows_gold.shared.connection import get_duckdb_connection  # noqa: E402
+from flows_silver.shared.connection import get_duckdb_connection  # noqa: E402
 
 
 DEFAULT_BASELINE = Path(

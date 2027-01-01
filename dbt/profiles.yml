@@ -31,10 +31,9 @@ french_towns_dbt:
             uri: http://localhost:8181/api/catalog
             secret: polaris_secret
       settings:
-        # Preserve pre-DuckDB-2.0 axis-order output for deterministic baseline
-        # compatibility. Enabling this changes geometry areas/centroids and
-        # should be tracked as a separate data-fix change.
-        geometry_always_xy: false
+        # DuckDB 2.x spatial default: always treat geometry coordinates as
+        # X/Y (longitude/latitude for EPSG:4326), matching GeoJSON/Cog CRS.
+        geometry_always_xy: true
 
     # Docs-only target used by CI (no MinIO/Polaris available).
     ci:

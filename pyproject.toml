@@ -7,7 +7,6 @@ requires-python = ">=3.14"
 dependencies = [
     "blog",
     "flows-bronze",
-    "flows-gold",
     "flows-silver",
     "generate-reports",
     "asyncpg>=0.30.0",
@@ -39,12 +38,11 @@ dependencies = [
 package = false
 
 [tool.uv.workspace]
-members = ["flows_bronze", "flows_silver", "flows_gold", "blog", "generate_reports"]
+members = ["flows_bronze", "flows_silver", "blog", "generate_reports"]
 
 [tool.uv.sources]
 blog = { workspace = true }
 flows-bronze = { workspace = true }
-flows-gold = { workspace = true }
 flows-silver = { workspace = true }
 generate-reports = { workspace = true }
 

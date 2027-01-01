@@ -1,0 +1,207 @@
+---
+title: "Upgrading the Lakehouse One Step at a Time"
+date: 2027-01-01
+description: "Upgrading Python 3.11 → 3.14, uv, DuckDB 2.x, Polaris, and dbt using an agent, and dealing with compatibility issues."
+lang: en
+---
+
+I started this project early in 2026. The goal was, and is, to use agentic
+workflows to build a data lakehouse. The project has never been abandoned — it
+is just too big to ever be finished, so I imagine I'll come back to it now and
+then. After almost a year I decided to revisit and clean it up, because the
+naming and architecture were a mess! Since I was at it, I also decided to
+upgrade Python and the dependencies, which is always a nice exercise. This
+project was the perfect excuse to use an agent to do the upgrades.
+
+I used DeepSeek V4.1 Flash with an OpenCode Go subscription and OpenCode as the
+harness for this (like for most of the project since I started reworking on it
+in 2026/2027).
+
+Before the upgrades, the project used Python 3.11, which was in its
+security-only phase (as shown in the
+[status of Python versions](https://devguide.python.org/versions/)). I upgraded
+all the way to Python 3.14, which is stable and receiving bugfixes.
+
+An agent can do this pretty well — often faster and more consistent than I
+would have been — and you don't need a frontier model. It is a repetitive task
+that requires rigorous implementation rather than imagination.
+
+The general idea is to follow a sequence of small steps and stop every time a
+decision needs to be taken, that is, whenever there is a breaking change:
+
+1. Keep copies of all the data before making any change, in case we need to roll
+   back.
+2. Run the current project before any change and verify that there are no
+   problems before starting.
+3. Run a dependency upgrade using `uv`. So when I say I used an agent, it's
+   true, but `uv` makes this work much easier too!
+4. Run the project again and compare the outputs with the previous ones.
+5. Fix warnings as soon as they appear, using the project's documentation.
+   Today's warnings are tomorrow's breaking changes, and being ahead is the way
+   to go.
+6. Only after upgrading the dependencies, upgrade the Python version...
+7. Repeat for each remaining step: test, upgrade, fix warnings, etc.
+
+This is how we moved from Python 3.11 to 3.12, then 3.13, then 3.14.
+
+The lakehouse also went from a flat `uv` project to a `uv` workspace; from
+older dbt, DuckDB, and an unpinned Polaris to dbt 1.12.8, DuckDB 2.0.1, and
+Polaris 1.10.0; and finally from a Python-driven SCD2 implementation to
+dbt-owned Iceberg tables.
+
+The whole sequence is in git, with tags for each checkpoint:
+`issue102-baseline`, `issue102-pre-upgrade`, `issue102-deps-upgraded`,
+`issue102-py312`, `issue102-py313`, `issue102-py314`, `issue143-verified`,
+plus the architecture work from #141 and #149.
+
+Acting this way prevents catastrophic changes. However, when a library or
+dependency has a major upgrade with breaking changes, we have to make a
+decision. I could let the agent take that decision, but then this would not be
+a personal project, I guess. I ran into this with the DuckDB 2.0.1 upgrade. The
+agent made a choice that was reasonable in the short term, but I decided to go
+a different way, and I explain why below. First, though, here is an AI-generated
+changelog.
+
+## Changelog (AI-generated)
+
+The stack moved through several breaking changes at once:
+
+- **Python 3.11 → 3.14 and the uv workspace.** The project was reorganized into
+  workspace members (`flows_bronze`, `flows_silver`, blog, report generator),
+  then upgraded one Python minor at a time. Each version has its own tag and
+  test run in the git history.
+- **dbt core 1.11.10 → 1.12.8 (dbt-duckdb 1.10.1 → 1.12.0).** The dependency
+  refresh updated the dbt stack alongside the Python workspace. The later
+  Iceberg materializations and the SCD2 migration were then built on that
+  updated stack.
+- **DuckDB 1.5.6 → 2.0.1.** DuckDB 2.x changed decimal casting/rounding
+  behavior, inferred widths, and `ROUND` tie behavior. It also shipped a newer
+  `spatial` extension with different GEOS/PROJ numerical behavior.
+- **Polaris 1.4.1 → 1.10.0.** Polaris 1.9+ requires JDBC schema v6 and does not
+  auto-migrate its metadata schema. An older DuckDB-written `dim_monument`
+  delete manifest also had to be repaired (header `content=data` while the
+  manifest-list descriptor correctly said DELETE).
+- **Python SCD2 → dbt-owned Silver SCD2.** Building the six SCD Type 2
+  dimensions moved to dbt's Iceberg `iceberg_scd2` materialization, with
+  deterministic keys and validated invariants. Then the remaining facts,
+  bridges, and Type 1 dimensions moved out of the temporary external-Parquet
+  handoff so that **all dbt models materialize directly into Polaris/Iceberg**.
+
+## Dealing with breaking changes
+
+During issue #143, the goal was conservative: **do not change any existing
+output**. So the agent added compatibility helpers:
+
+- a `legacy_decimal_18_3` macro that reimplemented pre-2.0 DOUBLE → DECIMAL
+  rounding;
+- a floor-based half-up formula for criminality rates;
+- `ROUND_EVEN` to preserve an older integer cast;
+- `geometry_always_xy: false` to preserve the old spatial axis-order behavior.
+
+That was a reasonable choice for a verification upgrade: it gave a
+reproducible baseline, and the tests could prove that nothing changed. But it
+also made the SQL harder to read and, more importantly, **preserved bugs along
+with predictability**.
+
+The most visible example was spatial output. With `geometry_always_xy: false`,
+GeoJSON coordinates (longitude, latitude) were interpreted with the declared
+EPSG:4326 lat/lon axis order in the wrong direction when projecting geometry
+for area calculations. Paris came out as **268.37 km²** instead of roughly
+**105.43 km²**. The geometry itself was correct; the derived `area_km2`,
+centroid, and perimeter values were not.
+
+Pinning the old behavior would have meant keeping a wrong number forever to
+satisfy a hash comparison.
+
+## Three ways to handle an engine upgrade
+
+There are three sensible ways to handle an engine upgrade:
+
+| Approach | When it is right | Cost |
+|----------|-------------------|------|
+| **Reproduce legacy** with macros/flags/settings | Published numbers are read by external consumers, or you are verifying that an upgrade is behavior-neutral | Technical debt; old engine quirks and **bugs stay in the codebase** |
+| **Modernize and re-baseline** | Personal/dev project, no external number contracts, or the old behavior is simply wrong | Values change; you need backups, comparison reports, and transparent documentation |
+| **Production side-by-side migration** | You need both safety and correctness in production | More work: versioned tables/columns, dual-run comparisons, staged consumer cutover, deprecation window |
+
+In a production warehouse I would choose the third path rather than either
+extreme: a versioned, side-by-side migration. Generate the corrected table or
+columns next to the old ones (or under a versioned table name), compare both
+on a schedule, move consumers explicitly, and only then retire the legacy path.
+That keeps the old numbers available during the transition without turning an
+engine quirk into a permanent data contract.
+
+Reproducing legacy bugs, as the agent did, can make sense if you want to
+separate issues. Imagine you detect a bug, fix it, and suddenly your comparison
+baseline moves while you still have upgrades to make. If the agent mimics the
+old behavior using the new dependencies, you can keep comparing outputs. The
+problem is that the agent didn't tell me it was doing this (I didn't properly
+review it either, so that's my fault and my responsibility — I'm not blaming the
+agent; by definition, it's a tool). The proper behavior would have been to
+report it immediately and open a follow-up issue to revert the patches once all
+the upgrades were done. **A compatibility macro can be a short-term bridge, but
+it is not an architecture.**
+
+For this project, which is still being built and has no external consumers
+depending on exact historical values, the second path is better. After a fresh
+backup, I **removed the compatibility shims and regenerated the data**:
+
+- `legacy_decimal_18_3` was deleted and replaced with explicit modern
+  `DECIMAL(18,3)` casts in `fact_unemployment`;
+- `fact_income` uses a modern INTEGER cast again;
+- `fact_criminality` uses modern `ROUND(...)` and BIGINT counts;
+- `geometry_always_xy: true` is enabled in dbt, and `dim_geography` was reset
+  to a fresh one-version-per-commune baseline instead of being re-versioned
+  with 35,014 artificial SCD rows.
+
+Another potential problem comes with SCD Type 2 dimensional modelling. If you
+have buggy data and correct it, the proper fix is **not** to historize the
+change, because the dimension itself was not affected. If previous reports or
+consumers used the wrong data, this will create differences, but it is better
+to be proactive about it (communicating with the teams that consume the data)
+than to historize bugs.
+
+## What actually changed in the data
+
+I had the agent measure the differences against the previous state instead of
+simply overwriting it:
+
+- **Row counts:** unchanged for every pre-existing table (21 tables);
+  `dim_labels` was added as an empty placeholder.
+- **Most tables:** unchanged in business values — only `inserted_at` moved to
+  the dbt Iceberg materialization.
+- **`dim_geography`:** geometry WKB unchanged for all 35,014 communes;
+  `area_km2` changed for 34,595 communes (Paris 268.37 → 105.43 km²), centroid
+  for 34,231, perimeter only sub-ULP changes for 2,733 rows.
+- **`fact_income`:** `nb_persons` differs by ±1 on 28,697 rows after removing
+  the `ROUND_EVEN` compatibility cast.
+- **`fact_unemployment`:** 1–8 rows per count column differ by 0.001, with
+  derived unemployment rates differing by at most 0.008.
+- **`fact_criminality`:** count/population columns became BIGINT with identical
+  values; `complement_info_taux` changed for 43 rows by at most 0.01.
+- **`fact_equipment`:** count type became BIGINT; values unchanged.
+- **`dim_equipment`:** the old Gold table had stale append-only residue; the
+  new dbt table matches the current Silver source exactly.
+
+All of this is now documented in
+[`docs/issue149-architecture-consolidation.md`](../../../docs/issue149-architecture-consolidation.md),
+and the SCD history migration remains documented in
+[`docs/scd2-migration.md`](../../../docs/scd2-migration.md).
+
+## Lessons for the next upgrade
+
+1. **Upgrade in small, tagged steps.** Python 3.12, 3.13, and 3.14 each got their own commit and tests; DuckDB and Polaris were upgraded separately because they involved breaking changes.
+2. **Back up before the first write.** A cold MinIO + PostgreSQL backup and a baseline row/hash inventory make bold decisions reversible.
+3. **Decide whether you are preserving behavior or fixing it.** Doing both at once produces confusing tests and hidden debt. #143 preserved; #149 modernized; both were deliberate.
+4. **Pin or document engine behavior.** Spatial library versions and decimal casts are part of your data contract, even when they do not look like it.
+5. **Measure before/after differences.** “Tests pass” is not enough when the transformation semantics changed; list which rows and columns moved, and by how much.
+6. **Keep the layers boring.** Direct dbt → Polaris materializations removed a whole class of duplicate loaders and kept Silver and Gold in one catalog.
+
+As a human, I would lack the discipline to take each of these steps. The agent
+is way more strict here than I would have been — not to mention way faster.
+
+In fact, the only problem I detected with using the agent was that it was "too
+rigorous" in following the directives. It didn't see anything wrong with
+creating macros that reproduced bugs just for the sake of it. Those macros
+allowed it to satisfy the requirements.
+
+Overall, this was a nice experience!

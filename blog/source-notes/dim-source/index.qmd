@@ -40,13 +40,14 @@ analyse differences by provider.
 3. **Bronze staging.** The Prefect flow `staging_dim_source` sends both CSVs to
    MinIO's `staging-current` bucket through the shared staging path (MD5 check,
    audit records, and archive-before-replace).
-4. **Silver models.** `dim_source.sql` reads the latest staged `sources_*.csv`.
+4. **Silver models.** `dbt/models/silver/dim/dim_source.sql` reads the latest staged `sources_*.csv`.
    `bridge_source_links.sql` builds row-level provenance with the macros in
    `dbt/macros/source_link_macros.sql`: some models map every row to a set of
    sources, while labels use a mapping from `label_type` to the corresponding
    source.
-5. **Gold.** `flows_gold` loads `dim_source` and `bridge_source_links` into
-   Iceberg alongside the other dimensions and bridges.
+5. **Serving.** dbt materializes `dim_source` and `bridge_source_links` directly
+   as Iceberg tables in Polaris `lakehouse` alongside the other dimensions and
+   bridges.
 
 ## What comes next
 

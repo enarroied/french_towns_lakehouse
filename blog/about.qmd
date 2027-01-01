@@ -8,11 +8,10 @@ communes, departments, regions, population statistics, salaries, ZIP codes,
 municipal labels, monuments, local equipment, criminality, and more.
 
 The pipeline follows a medallion architecture (bronze → silver → gold): raw files
-are collected and audited in bronze; dbt models build the star schema in silver,
-with SCD Type 2 dimensions and Gold marts persisted as Apache Iceberg tables in
-Polaris; and `flows_gold` loads validated facts and bridges into Polaris.
-MinIO provides object storage, PostgreSQL holds metadata and audit records, and
-Prefect orchestrates the workflows.
+are collected and audited in bronze; dbt models build the Silver star schema and
+Gold marts directly as Apache Iceberg tables in Polaris. MinIO provides object
+storage, PostgreSQL holds metadata and audit records, and Prefect orchestrates
+the workflows.
 
 Use the site navigation to explore [Insights](index.qmd) for analyses from the
 data, [Technical Notes](technical-notes/index.qmd) for architecture and

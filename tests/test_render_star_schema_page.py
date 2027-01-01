@@ -85,15 +85,15 @@ def _sample_manifest() -> dict:
         "metadata": {"generated_at": "2026-12-29T10:00:00Z"},
         "nodes": {
             "model.project.dim_communes": {
-                "original_file_path": "models/validated/dim/dim_communes.sql",
+                "original_file_path": "models/silver/dim/dim_communes.sql",
                 "primary_key": ["id"],
             },
             "model.project.fact_population": {
-                "original_file_path": "models/validated/fact/fact_population.sql",
+                "original_file_path": "models/silver/fact/fact_population.sql",
                 "primary_key": ["id", "year"],
             },
             "model.project.dim_labels": {
-                "original_file_path": "models/validated/dim/dim_labels.sql",
+                "original_file_path": "models/silver/dim/dim_labels.sql",
                 "primary_key": [],
             },
         },

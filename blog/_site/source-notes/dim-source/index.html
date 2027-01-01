@@ -365,8 +365,8 @@ ul.task-list li input[type="checkbox"] {
 <li><strong>Configuration first.</strong> <code>config.yaml</code> declares each source in the <code>downloads</code>, <code>scrapers</code>, <code>custom_parsers</code>, and <code>sources</code> sections. A separate <code>source_links</code> mapping associates models with source IDs.</li>
 <li><strong>Local CSV generation.</strong> <code>data_sources/dim_source/generate_sources.py</code> reads <code>config.yaml</code> and writes <code>sources.csv</code> and <code>bridge_model_sources.csv</code>.</li>
 <li><strong>Bronze staging.</strong> The Prefect flow <code>staging_dim_source</code> sends both CSVs to MinIO’s <code>staging-current</code> bucket through the shared staging path (MD5 check, audit records, and archive-before-replace).</li>
-<li><strong>Silver models.</strong> <code>dim_source.sql</code> reads the latest staged <code>sources_*.csv</code>. <code>bridge_source_links.sql</code> builds row-level provenance with the macros in <code>dbt/macros/source_link_macros.sql</code>: some models map every row to a set of sources, while labels use a mapping from <code>label_type</code> to the corresponding source.</li>
-<li><strong>Gold.</strong> <code>flows_gold</code> loads <code>dim_source</code> and <code>bridge_source_links</code> into Iceberg alongside the other dimensions and bridges.</li>
+<li><strong>Silver models.</strong> <code>dbt/models/silver/dim/dim_source.sql</code> reads the latest staged <code>sources_*.csv</code>. <code>bridge_source_links.sql</code> builds row-level provenance with the macros in <code>dbt/macros/source_link_macros.sql</code>: some models map every row to a set of sources, while labels use a mapping from <code>label_type</code> to the corresponding source.</li>
+<li><strong>Serving.</strong> dbt materializes <code>dim_source</code> and <code>bridge_source_links</code> directly as Iceberg tables in Polaris <code>lakehouse</code> alongside the other dimensions and bridges.</li>
 </ol>
 </section>
 <section id="what-comes-next" class="level2">
