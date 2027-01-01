@@ -28,7 +28,7 @@ dim_monument,22
 bridge_monument_communes,22
 mart_commune_monument_stats,22
 fact_classification_history,22
-dim_criminality_indicateur,27
+dim_criminality_indicator,27
 fact_criminality,27
 fact_income,28
 dim_calendar,29

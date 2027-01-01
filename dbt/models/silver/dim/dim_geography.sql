@@ -52,7 +52,7 @@ altitude AS (
         commune_id::CHAR(5)  AS commune_id,
         altitude_min::INTEGER AS altitude_min,
         altitude_max::INTEGER AS altitude_max,
-        altitude_moyenne::DOUBLE AS altitude_moyenne
+        altitude_moyenne::DOUBLE AS altitude_mean
     FROM read_csv_auto(
         's3://staging-current/geography/altitude_*.csv',
         header=true
@@ -84,7 +84,7 @@ SELECT
     COALESCE(l.has_lake, false)        AS has_lake,
     a.altitude_min,
     a.altitude_max,
-    a.altitude_moyenne,
+    a.altitude_mean,
     COALESCE(ic.is_insular, false)             AS is_insular,
     COALESCE(ic.is_island_commune, false)      AS is_island_commune,
     ST_AsWKB(ST_Centroid(source.geometry))     AS centroid_wkb,
@@ -125,7 +125,7 @@ SELECT
                       FROM UNNEST(ST_Dump(source.geometry)) AS t(d))
             ELSE NULL
         END AS DOUBLE
-    ) AS number_enclaves
+    ) AS enclave_count
 FROM source
 LEFT JOIN communes_current cc ON source.commune_entity_id = cc.commune_entity_id
 LEFT JOIN mountain_zones mz ON source.commune_entity_id = mz.commune_id

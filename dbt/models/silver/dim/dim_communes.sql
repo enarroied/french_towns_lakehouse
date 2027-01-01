@@ -17,25 +17,25 @@ WITH metropole_drom AS (
         reg.LIBELLE::VARCHAR(255)       AS region_name,
         'METROPOLE_DROM'               AS territory_type,
         CASE
-            WHEN c.DEP IN ('2A', '2B') THEN 1
-            ELSE 0
-        END AS flag_corsica,
+            WHEN c.DEP IN ('2A', '2B') THEN TRUE
+            ELSE FALSE
+        END AS is_corsica,
         CASE
-            WHEN LENGTH(c.DEP) = 3 THEN 0
-            ELSE 1
-        END AS flag_metropole,
+            WHEN LENGTH(c.DEP) = 3 THEN FALSE
+            ELSE TRUE
+        END AS is_metropolitan_france,
         CASE
-            WHEN dep.CHEFLIEU = c.COM THEN 1
-            ELSE 0
-        END AS flag_prefecture,
+            WHEN dep.CHEFLIEU = c.COM THEN TRUE
+            ELSE FALSE
+        END AS is_prefecture,
         CASE
-            WHEN arr.CHEFLIEU = c.COM THEN 1
-            ELSE 0
-        END AS flag_chef_lieu_arrondissement,
+            WHEN arr.CHEFLIEU = c.COM THEN TRUE
+            ELSE FALSE
+        END AS is_arrondissement_capital,
         CASE
-            WHEN arr.CHEFLIEU = c.COM AND dep.CHEFLIEU != c.COM THEN 1
-            ELSE 0
-        END AS flag_sous_prefecture
+            WHEN arr.CHEFLIEU = c.COM AND dep.CHEFLIEU != c.COM THEN TRUE
+            ELSE FALSE
+        END AS is_subprefecture
     FROM {{ source('french_towns', 'cog_communes') }} AS c
     LEFT JOIN {{ source('french_towns', 'cog_departements') }} AS dep
         ON c.DEP = dep.DEP
@@ -57,11 +57,11 @@ com AS (
         COMER::VARCHAR(2)               AS region_code,
         LIBELLE_COMER::VARCHAR(255)     AS region_name,
         'COM'                           AS territory_type,
-        0                               AS flag_corsica,
-        0                               AS flag_metropole,
-        0                               AS flag_prefecture,
-        0                               AS flag_chef_lieu_arrondissement,
-        0                               AS flag_sous_prefecture
+        FALSE                           AS is_corsica,
+        FALSE                           AS is_metropolitan_france,
+        FALSE                           AS is_prefecture,
+        FALSE                           AS is_arrondissement_capital,
+        FALSE                           AS is_subprefecture
     FROM {{ source('french_towns', 'cog_communes_comer') }}
 )
 SELECT * FROM metropole_drom

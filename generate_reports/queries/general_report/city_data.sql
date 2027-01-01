@@ -9,7 +9,7 @@ latest_pop AS (
         commune_entity_id,
         year,
         population,
-        population_evolution_rate * 100 AS population_growth_pct
+        population_evolution_percent AS population_growth_percent
     FROM ranked_pop
     WHERE rn = 1
 ),
@@ -40,7 +40,7 @@ SELECT
     c.department_name,
     lp.population,
     lp.year AS latest_population_year,
-    lp.population_growth_pct,
+    lp.population_growth_percent,
     da.dept_avg_population,
     lp.population / NULLIF(da.dept_avg_population, 0) AS population_ratio,
     li.median_income,

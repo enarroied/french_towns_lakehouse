@@ -62,49 +62,49 @@ with_rates AS (
 
         unemployed_count_total_15_64
             / NULLIF(labor_force_count_total_15_64, 0) * 100
-            AS unemployment_rate_total_15_64,
+            AS unemployment_percent_total_15_64,
         unemployed_count_men_15_64
             / NULLIF(labor_force_count_men_15_64, 0) * 100
-            AS unemployment_rate_men_15_64,
+            AS unemployment_percent_men_15_64,
         unemployed_count_women_15_64
             / NULLIF(labor_force_count_women_15_64, 0) * 100
-            AS unemployment_rate_women_15_64,
+            AS unemployment_percent_women_15_64,
 
         unemployed_count_total_15_24
             / NULLIF(labor_force_count_total_15_24, 0) * 100
-            AS unemployment_rate_total_15_24,
+            AS unemployment_percent_total_15_24,
         unemployed_count_men_15_24
             / NULLIF(labor_force_count_men_15_24, 0) * 100
-            AS unemployment_rate_men_15_24,
+            AS unemployment_percent_men_15_24,
         unemployed_count_women_15_24
             / NULLIF(labor_force_count_women_15_24, 0) * 100
-            AS unemployment_rate_women_15_24,
+            AS unemployment_percent_women_15_24,
 
         unemployed_count_total_25_54
             / NULLIF(labor_force_count_total_25_54, 0) * 100
-            AS unemployment_rate_total_25_54,
+            AS unemployment_percent_total_25_54,
         unemployed_count_men_25_54
             / NULLIF(labor_force_count_men_25_54, 0) * 100
-            AS unemployment_rate_men_25_54,
+            AS unemployment_percent_men_25_54,
         unemployed_count_women_25_54
             / NULLIF(labor_force_count_women_25_54, 0) * 100
-            AS unemployment_rate_women_25_54,
+            AS unemployment_percent_women_25_54,
 
         unemployed_count_total_55_64
             / NULLIF(labor_force_count_total_55_64, 0) * 100
-            AS unemployment_rate_total_55_64,
+            AS unemployment_percent_total_55_64,
         unemployed_count_men_55_64
             / NULLIF(labor_force_count_men_55_64, 0) * 100
-            AS unemployment_rate_men_55_64,
+            AS unemployment_percent_men_55_64,
         unemployed_count_women_55_64
             / NULLIF(labor_force_count_women_55_64, 0) * 100
-            AS unemployment_rate_women_55_64,
+            AS unemployment_percent_women_55_64,
 
         CASE
             WHEN labor_force_count_total_15_64 >= 500 THEN 'reliable'
             WHEN labor_force_count_total_15_64 >= 200 THEN 'caution'
             ELSE 'unreliable'
-        END AS reliability_flag
+        END AS reliability_level
 
     FROM source
 ),
@@ -150,24 +150,24 @@ SELECT
     c.unemployed_count_men_55_64,
     c.unemployed_count_women_55_64,
 
-    c.unemployment_rate_total_15_64,
-    c.unemployment_rate_men_15_64,
-    c.unemployment_rate_women_15_64,
-    c.unemployment_rate_total_15_24,
-    c.unemployment_rate_men_15_24,
-    c.unemployment_rate_women_15_24,
-    c.unemployment_rate_total_25_54,
-    c.unemployment_rate_men_25_54,
-    c.unemployment_rate_women_25_54,
-    c.unemployment_rate_total_55_64,
-    c.unemployment_rate_men_55_64,
-    c.unemployment_rate_women_55_64,
+    c.unemployment_percent_total_15_64,
+    c.unemployment_percent_men_15_64,
+    c.unemployment_percent_women_15_64,
+    c.unemployment_percent_total_15_24,
+    c.unemployment_percent_men_15_24,
+    c.unemployment_percent_women_15_24,
+    c.unemployment_percent_total_25_54,
+    c.unemployment_percent_men_25_54,
+    c.unemployment_percent_women_25_54,
+    c.unemployment_percent_total_55_64,
+    c.unemployment_percent_men_55_64,
+    c.unemployment_percent_women_55_64,
 
-    c.reliability_flag,
+    c.reliability_level,
 
     p.labor_force_count_total_15_64  AS prev_labor_force_count_total_15_64,
     p.unemployed_count_total_15_64   AS prev_unemployed_count_total_15_64,
-    p.unemployment_rate_total_15_64  AS prev_unemployment_rate_total_15_64,
+    p.unemployment_percent_total_15_64  AS prev_unemployment_percent_total_15_64,
 
     CAST(
         c.labor_force_count_total_15_64 - p.labor_force_count_total_15_64
@@ -177,8 +177,8 @@ SELECT
         c.unemployed_count_total_15_64 - p.unemployed_count_total_15_64
         AS DECIMAL(18,3)
     ) AS unemployed_evolution_total_15_64,
-    c.unemployment_rate_total_15_64 - p.unemployment_rate_total_15_64
-        AS unemployment_rate_evolution_total_15_64
+    c.unemployment_percent_total_15_64 - p.unemployment_percent_total_15_64
+        AS unemployment_percent_evolution_total_15_64
 
 FROM with_rates c
 LEFT JOIN prev p

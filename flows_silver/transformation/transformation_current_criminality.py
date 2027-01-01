@@ -10,7 +10,7 @@ from prefect import flow
 from prefect import task
 
 
-MODEL_SELECTOR = "dim_criminality_indicateur fact_criminality"
+MODEL_SELECTOR = "dim_criminality_indicator fact_criminality"
 
 INPUT_SOURCES = ["criminality", "dim_criminality_indicateur"]
 

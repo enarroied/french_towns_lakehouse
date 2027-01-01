@@ -32,7 +32,7 @@ TABLES = [
     "dim_calendar",
     "bridge_source_links",
     "fact_unemployment",
-    "dim_criminality_indicateur",
+    "dim_criminality_indicator",
     "fact_criminality",
     "fact_income",
     "dim_monument",

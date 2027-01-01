@@ -165,7 +165,7 @@ models:
                 max_value: 100000
                 severity: warn
 
-      - name: number_single_father_families
+      - name: single_father_family_count
         description: "Number of single-father families"
         data_type: INTEGER
         tests:
@@ -175,7 +175,7 @@ models:
                 max_value: 100000
                 severity: warn
 
-      - name: number_single_mother_families
+      - name: single_mother_family_count
         description: "Number of single-mother families"
         data_type: INTEGER
         tests:
@@ -185,7 +185,7 @@ models:
                 max_value: 100000
                 severity: warn
 
-      - name: number_traditional_families
+      - name: traditional_family_count
         description: "Number of traditional families (married/partnered couple with children)"
         data_type: INTEGER
         tests:
@@ -195,7 +195,7 @@ models:
                 max_value: 100000
                 severity: warn
 
-      - name: number_couples_no_children_home
+      - name: couple_no_children_home_count
         description: "Number of couples without children living at home"
         data_type: INTEGER
         tests:
@@ -205,7 +205,7 @@ models:
                 max_value: 100000
                 severity: warn
 
-      - name: number_couples_children_home
+      - name: couple_children_home_count
         description: "Number of couples with children living at home"
         data_type: INTEGER
         tests:
@@ -215,38 +215,38 @@ models:
                 max_value: 100000
                 severity: warn
 
-      - name: number_french
+      - name: french_resident_count
         description: "Estimated number of non-immigrant French residents (weighted survey estimate)"
         data_type: DOUBLE
 
-      - name: number_migrant
+      - name: migrant_resident_count
         description: "Estimated number of immigrant residents (weighted survey estimate)"
         data_type: DOUBLE
 
-      - name: number_migrant_male
+      - name: migrant_male_count
         description: "Estimated number of male immigrant residents (weighted survey estimate)"
         data_type: DOUBLE
 
-      - name: number_migrant_female
+      - name: migrant_female_count
         description: "Estimated number of female immigrant residents (weighted survey estimate)"
         data_type: DOUBLE
 
-      - name: number_french_male
+      - name: french_male_count
         description: "Estimated number of male non-immigrant French residents (weighted survey estimate)"
         data_type: DOUBLE
 
-      - name: number_french_female
+      - name: french_female_count
         description: "Estimated number of female non-immigrant French residents (weighted survey estimate)"
         data_type: DOUBLE
 
-      - name: number_male
+      - name: male_resident_count
         description: "Estimated total male residents (weighted survey estimate)"
         data_type: DOUBLE
 
-      - name: number_female
+      - name: female_resident_count
         description: "Estimated total female residents (weighted survey estimate)"
         data_type: DOUBLE
 
-      - name: number_total
+      - name: total_resident_count
         description: "Estimated total residents from migration survey (weighted survey estimate)"
         data_type: DOUBLE

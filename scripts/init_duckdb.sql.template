@@ -81,8 +81,8 @@ CREATE OR REPLACE VIEW gold.mart_commune_monument_stats AS
 CREATE OR REPLACE VIEW gold.fact_classification_history AS
     SELECT * FROM polaris.lakehouse.fact_classification_history;
 
-CREATE OR REPLACE VIEW gold.dim_criminality_indicateur AS
-    SELECT * FROM polaris.lakehouse.dim_criminality_indicateur WHERE is_current;
+CREATE OR REPLACE VIEW gold.dim_criminality_indicator AS
+    SELECT * FROM polaris.lakehouse.dim_criminality_indicator WHERE is_current;
 
 CREATE OR REPLACE VIEW gold.fact_criminality AS
     SELECT * FROM polaris.lakehouse.fact_criminality;
@@ -96,25 +96,24 @@ CREATE OR REPLACE VIEW gold.mart_population_evolution AS
 CREATE OR REPLACE VIEW gold.v_criminality_wide AS
     SELECT
       commune_entity_id AS commune_id,
-      annee,
-      MAX(CASE WHEN criminality_indicateur_entity_id = 1 THEN nombre END) AS cambriolages_logement,
-      MAX(CASE WHEN criminality_indicateur_entity_id = 2 THEN nombre END) AS vols_vehicules,
-      MAX(CASE WHEN criminality_indicateur_entity_id = 3 THEN nombre END) AS vols_accessoires_vehicules,
-      MAX(CASE WHEN criminality_indicateur_entity_id = 4 THEN nombre END) AS vols_cambriolages_dependances,
-      MAX(CASE WHEN criminality_indicateur_entity_id = 5 THEN nombre END) AS destructions_degradations,
-      MAX(CASE WHEN criminality_indicateur_entity_id = 6 THEN nombre END) AS violences_physiques_chantage,
-      MAX(CASE WHEN criminality_indicateur_entity_id = 7 THEN nombre END) AS violences_sexuelles,
-      MAX(CASE WHEN criminality_indicateur_entity_id = 8 THEN nombre END) AS menaces,
-      MAX(CASE WHEN criminality_indicateur_entity_id = 9 THEN nombre END) AS violences_intrafamiliales,
-      MAX(CASE WHEN criminality_indicateur_entity_id = 10 THEN nombre END) AS stup_usage_revente,
-      MAX(CASE WHEN criminality_indicateur_entity_id = 11 THEN nombre END) AS atteintes_vehicules_vols_accessoires,
-      MAX(CASE WHEN criminality_indicateur_entity_id = 12 THEN nombre END) AS escroqueries_infractions_economiques,
-      MAX(CASE WHEN criminality_indicateur_entity_id = 13 THEN nombre END) AS destructions_degats_incendies_volontaires,
-      MAX(CASE WHEN criminality_indicateur_entity_id = 14 THEN nombre END) AS coups_blessures_volontaires,
-      MAX(CASE WHEN criminality_indicateur_entity_id = 15 THEN nombre END) AS homicides
+      year,
+      MAX(CASE WHEN criminality_indicator_entity_id = 1 THEN offense_count END) AS residential_burglary_count,
+      MAX(CASE WHEN criminality_indicator_entity_id = 2 THEN offense_count END) AS vehicle_theft_count,
+      MAX(CASE WHEN criminality_indicator_entity_id = 3 THEN offense_count END) AS vehicle_accessory_theft_count,
+      MAX(CASE WHEN criminality_indicator_entity_id = 4 THEN offense_count END) AS outbuilding_burglary_count,
+      MAX(CASE WHEN criminality_indicator_entity_id = 5 THEN offense_count END) AS property_damage_count,
+      MAX(CASE WHEN criminality_indicator_entity_id = 6 THEN offense_count END) AS physical_violence_blackmail_count,
+      MAX(CASE WHEN criminality_indicator_entity_id = 7 THEN offense_count END) AS sexual_violence_count,
+      MAX(CASE WHEN criminality_indicator_entity_id = 8 THEN offense_count END) AS threat_count,
+      MAX(CASE WHEN criminality_indicator_entity_id = 9 THEN offense_count END) AS domestic_violence_count,
+      MAX(CASE WHEN criminality_indicator_entity_id = 10 THEN offense_count END) AS drug_use_dealing_count,
+      MAX(CASE WHEN criminality_indicator_entity_id = 11 THEN offense_count END) AS vehicle_attack_accessory_theft_count,
+      MAX(CASE WHEN criminality_indicator_entity_id = 12 THEN offense_count END) AS fraud_economic_offense_count,
+      MAX(CASE WHEN criminality_indicator_entity_id = 13 THEN offense_count END) AS arson_damage_count,
+      MAX(CASE WHEN criminality_indicator_entity_id = 14 THEN offense_count END) AS assault_battery_count,
+      MAX(CASE WHEN criminality_indicator_entity_id = 15 THEN offense_count END) AS homicide_count
     FROM polaris.lakehouse.fact_criminality
-    GROUP BY commune_entity_id, annee;
-
+    GROUP BY commune_entity_id, year;
 
 -- ---------- Silver layer (Polaris Iceberg full tables) ----------
 CREATE SCHEMA IF NOT EXISTS silver;
@@ -140,8 +139,8 @@ CREATE OR REPLACE VIEW silver.dim_labels AS
 CREATE OR REPLACE VIEW silver.dim_monument AS
     SELECT * FROM polaris.lakehouse.dim_monument;
 
-CREATE OR REPLACE VIEW silver.dim_criminality_indicateur AS
-    SELECT * FROM polaris.lakehouse.dim_criminality_indicateur;
+CREATE OR REPLACE VIEW silver.dim_criminality_indicator AS
+    SELECT * FROM polaris.lakehouse.dim_criminality_indicator;
 
 
 CREATE OR REPLACE VIEW silver.dim_equipment AS

@@ -28,4 +28,4 @@ jobs:
         run: uv run vulture flows_bronze flows_silver --min-confidence 80
 
       - name: Naming conventions (warn mode)
-        run: uv run python ci/check_naming.py --warn-only
+        run: uv run python ci/check_naming.py

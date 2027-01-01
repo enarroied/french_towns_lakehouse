@@ -64,8 +64,8 @@ models:
                 values: ['filosofi_1', 'filosofi_2']
                 severity: error
 
-      - name: nb_tax_households
-        description: "Number of tax households (ménages fiscaux)"
+      - name: tax_household_count
+        description: "Number of tax households"
         data_type: INTEGER
         tests:
           - dbt_utils.accepted_range:
@@ -74,7 +74,7 @@ models:
                 max_value: 2000000
                 severity: warn
 
-      - name: nb_persons
+      - name: person_count
         description: "Number of persons in tax households"
         data_type: INTEGER
         tests:

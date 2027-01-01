@@ -105,7 +105,7 @@ COMMUNE_QUERY = """
         c.department_name                 AS department_name,
         c.region_code                     AS region_code,
         c.region_name                     AS region_name,
-        c.flag_metropole                  AS flag_metropole,
+        c.is_metropolitan_france          AS is_metropolitan_france,
         g.is_mountain                     AS is_mountain,
         g.is_coast                        AS is_coast,
         g.is_insular                      AS is_insular,
@@ -303,7 +303,7 @@ def aggregate_by_department(df: pl.DataFrame) -> pl.DataFrame:
         .agg([
             pl.first("department_name").alias("department_name"),
             pl.first("region_name").alias("region_name"),
-            pl.first("flag_metropole").alias("flag_metropole"),
+            pl.first("is_metropolitan_france").alias("is_metropolitan_france"),
             pl.len().alias("n_towns"),
             pl.sum("visit_hours").alias("total_visit_hours"),
             pl.max("overseas_travel_days").alias("overseas_travel_days"),
@@ -351,8 +351,8 @@ def build_department_summary(df: pl.DataFrame) -> pl.DataFrame:
 
 def split_mainland_and_overseas(dept_df: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
     """Split the department summary into metropolitan vs. overseas rows."""
-    mainland = dept_df.filter(pl.col("flag_metropole") == 1)
-    overseas = dept_df.filter(pl.col("flag_metropole") == 0)
+    mainland = dept_df.filter(pl.col("is_metropolitan_france"))
+    overseas = dept_df.filter(~pl.col("is_metropolitan_france"))
     return mainland, overseas
 
 
@@ -489,7 +489,7 @@ folium.TileLayer(
 for row in df.iter_rows(named=True):
     if row["longitude"] is None or row["latitude"] is None:
         continue
-    if row["flag_metropole"] != 1:
+    if not row["is_metropolitan_france"]:
         continue
     color = region_colors.get(row["region_name"], "#666")
     radius = max(3, min(row["visit_hours"], 10))
@@ -628,7 +628,7 @@ dept_tbl.columns = ["Department", "Region", "Towns", "Visit (h)", "Travel (h)", 
 #| label: overseas-intro
 #| output: asis
 
-n_overseas_communes = df.filter(pl.col("flag_metropole") == 0).height
+n_overseas_communes = df.filter(~pl.col("is_metropolitan_france")).height
 display(Markdown(f"The {n_overseas_communes} overseas communes add extra visit + travel days."))
 ```
 
@@ -637,7 +637,7 @@ display(Markdown(f"The {n_overseas_communes} overseas communes add extra visit +
 #| output: asis
 
 overseas_groups = (
-    df.filter((pl.col("flag_metropole") == 0) & (pl.col("overseas_group") != ""))
+    df.filter((~pl.col("is_metropolitan_france")) & (pl.col("overseas_group") != ""))
     .group_by("overseas_group")
     .agg([
         pl.len().alias("n_towns"),

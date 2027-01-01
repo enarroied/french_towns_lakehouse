@@ -116,8 +116,8 @@ models:
         description: "Population change compared with the previous census year"
         data_type: INTEGER
 
-      - name: population_evolution_rate
-        description: "Relative population change vs previous year as a decimal ratio (0.01 = +1%)"
+      - name: population_evolution_percent
+        description: "Relative population change vs previous year in percent (0–100 scale)"
         data_type: DOUBLE
 
       - name: department_rank

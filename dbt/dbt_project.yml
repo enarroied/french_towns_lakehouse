@@ -33,5 +33,5 @@ vars:
       entity_key: neighbour_entity_id
     - name: dim_monument
       entity_key: monument_entity_id
-    - name: dim_criminality_indicateur
-      entity_key: criminality_indicateur_entity_id
+    - name: dim_criminality_indicator
+      entity_key: criminality_indicator_entity_id

@@ -151,7 +151,5 @@ def test_scd_dual_key_requires_version_and_entity_pair():
     assert "scd_reference.dual_key" in rules
 
 
-def test_repo_project_has_no_structural_violations():
-    violations = check_naming.check_project()
-    structural = [v for v in violations if v.rule in check_naming.STRUCTURAL_RULES]
-    assert structural == []
+def test_repo_project_has_no_violations():
+    assert check_naming.check_project() == []

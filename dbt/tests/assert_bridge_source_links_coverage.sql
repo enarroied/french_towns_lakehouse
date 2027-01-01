@@ -25,7 +25,7 @@ WITH expected(target_table, source_name) AS (
         ('bridge_communes_zip_codes', 'zip_codes'),
         ('bridge_monument_communes', 'monuments_historiques'),
         ('bridge_neighbour_communes', 'french_communes'),
-        ('dim_criminality_indicateur', 'criminality'),
+        ('dim_criminality_indicator', 'criminality'),
         ('fact_criminality', 'criminality'),
         ('fact_classification_history', 'monuments_historiques'),
         ('mart_population_evolution', 'historical_population'),

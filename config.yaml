@@ -470,7 +470,7 @@ source_links:
     sources: [22]
   - model: fact_classification_history
     sources: [22]
-  - model: dim_criminality_indicateur
+  - model: dim_criminality_indicator
     sources: [27]
   - model: fact_criminality
     sources: [27]

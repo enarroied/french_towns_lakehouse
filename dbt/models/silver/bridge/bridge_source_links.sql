@@ -39,9 +39,9 @@ UNION ALL
 UNION ALL
 {{ bridge_source_links_simple('bridge_neighbour_communes', "neighbour_entity_id", ['french_communes'], where_clause='t.is_current') }}
 UNION ALL
-{{ bridge_source_links_simple('dim_criminality_indicateur', 'criminality_indicateur_entity_id::VARCHAR', ['criminality'], where_clause='t.is_current') }}
+{{ bridge_source_links_simple('dim_criminality_indicator', 'criminality_indicator_entity_id::VARCHAR', ['criminality'], where_clause='t.is_current') }}
 UNION ALL
-{{ bridge_source_links_simple('fact_criminality', "commune_entity_id || '|' || annee || '|' || criminality_indicateur_entity_id", ['criminality']) }}
+{{ bridge_source_links_simple('fact_criminality', "commune_entity_id || '|' || year || '|' || criminality_indicator_entity_id", ['criminality']) }}
 UNION ALL
 {{ bridge_source_links_simple('fact_classification_history', "monument_entity_id || '|' || event_date || '|' || COALESCE(new_protection_level, '')", ['monuments_historiques']) }}
 UNION ALL

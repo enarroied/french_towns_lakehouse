@@ -78,7 +78,7 @@ models:
               arguments:
                 severity: error
 
-      - name: number_of_communes
+      - name: commune_count
         description: "Number of distinct INSEE communes associated with this postal code"
         data_type: BIGINT
         tests:
@@ -90,7 +90,7 @@ models:
                 min_value: 1
                 severity: error
 
-      - name: number_of_departments
+      - name: department_count
         description: "Number of distinct departments associated with this postal code (usually 1, but can be >1 for border codes)"
         data_type: BIGINT
         tests:

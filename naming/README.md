@@ -4,10 +4,9 @@ Single source of truth for object and column naming in the lakehouse.
 Intended readers: dbt singular tests (via `var()`/`fromyaml`), the PR-time
 naming checker in `ci/`, and humans.
 
-> **Status: enforced in warn mode.** `ci/check_naming.py` checks declared model
-> metadata and columns at PR time (`--warn-only` in CI while the backlog is
-> cleared). dbt singular naming tests cover structural metadata, fact required
-> dimensions and SCD dual keys.
+> **Status: enforced.** `ci/check_naming.py` checks declared model metadata and
+> columns at PR time (CI fails on violations). dbt singular naming tests cover
+> structural metadata, fact required dimensions and SCD dual keys.
 
 ## Files
 
@@ -23,8 +22,7 @@ naming checker in `ci/`, and humans.
 1. **PR time** — `ci/check_naming.py` validates declared model names against
    `02_object_patterns.yml` for their layer and scans column names for banned
    tokens/synonyms, boolean prefixes and SCD dual-key pairs. It needs no
-   warehouse connection; CI runs it with `--warn-only` until the backlog is
-   cleared.
+   warehouse connection; CI fails on violations.
 2. **Build time** — `dbt test` will run:
    - **Schema tests** on values: `unique`/`not_null` on `id` (dims, bridges,
      and marts that have one) and business-key `*_code` columns,
@@ -45,7 +43,7 @@ naming checker in `ci/`, and humans.
 
 ## Running locally
 
-    python ci/check_naming.py --warn-only
+    python ci/check_naming.py
     dbt test --select assert_naming_metadata assert_scd_dual_keys assert_fact_required_dimensions
 
 ## Adding a rule

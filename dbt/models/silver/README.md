@@ -34,7 +34,7 @@ models/
 
 | Model type | Models | Storage / strategy |
 |------------|--------|--------------------|
-| SCD Type 2 dimensions (`iceberg_scd2`) | `dim_communes`, `dim_geography`, `dim_zip_codes`, `bridge_neighbour_communes` (SCD bridge), `dim_monument`, `dim_criminality_indicateur` | Polaris Iceberg `lakehouse.dim_*`; history merge |
+| SCD Type 2 dimensions (`iceberg_scd2`) | `dim_communes`, `dim_geography`, `dim_zip_codes`, `bridge_neighbour_communes` (SCD bridge), `dim_monument`, `dim_criminality_indicator` | Polaris Iceberg `lakehouse.dim_*`; history merge |
 | Type 1 / reference dimensions (`iceberg_table`) | `dim_calendar`, `dim_equipment`, `dim_labels`, `dim_source` | Polaris Iceberg `lakehouse.dim_*`; full rebuild |
 | Facts (`iceberg_table`) | `fact_population`, `fact_salaries`, `fact_equipment`, `fact_unemployment`, `fact_income`, `fact_criminality`, `fact_classification_history` | Polaris Iceberg `lakehouse.fact_*`; full rebuild |
 | Bridges (`iceberg_table`) | `bridge_communes_zip_codes`, `bridge_monument_communes`, `bridge_source_links`, `bridge_neighbour_communes_symmetric` | Polaris Iceberg `lakehouse.bridge_*`; full rebuild |
@@ -65,7 +65,7 @@ There are currently 23 dbt models: 21 Silver star-schema models plus two Gold ma
 | Dimension (SCD2) | `dim_zip_codes` | ZIP code to commune mapping |
 | Bridge (SCD2) | `bridge_neighbour_communes` + `bridge_neighbour_communes_symmetric` | Canonical neighbouring commune pairs and symmetric lookup |
 | Dimension (SCD2) | `dim_monument` | Historical monuments (Mérimée database) |
-| Dimension (SCD2) | `dim_criminality_indicateur` | Criminality offense indicator labels |
+| Dimension (SCD2) | `dim_criminality_indicator` | Criminality offense indicator labels |
 | Dimension | `dim_source` | Data source provenance (27 tracked sources) |
 | Dimension | `dim_equipment` | Equipment type code-to-name mapping |
 | Dimension | `dim_calendar` | Calendar dimension |
