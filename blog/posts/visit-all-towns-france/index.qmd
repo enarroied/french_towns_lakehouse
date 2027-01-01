@@ -1,6 +1,7 @@
 ---
 title: "How Many Days Would it Take to Visit Every Town in France?"
-date: today
+date: 2026-06-26
+date-modified: 2027-01-01
 description: "A rough guestimate: driving through all 35,000 French towns, counting visit time, monuments, mountains, and island logistics."
 image: "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/f38bd36f-bfc7-4fbf-931e-93a12b13a823/dj4pyzo-8503ea46-2d89-47ba-a1ea-0ea7b9c5cafa.jpg/v1/fill/w_1031,h_775,q_70,strp/camon_houses_by_ericnarro_dj4pyzo-pre.jpg?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9OTYyIiwicGF0aCI6Ii9mL2YzOGJkMzZmLWJmYzctNGZiZi05MzFlLTkzYTEyYjEzYTgyMy9kajRweXpvLTg1MDNlYTQ2LTJkODktNDdiYS1hMWVhLTBlYTdiOWM1Y2FmYS5qcGciLCJ3aWR0aCI6Ijw9MTI4MCJ9XV0sImF1ZCI6WyJ1cm46c2VydmljZTppbWFnZS5vcGVyYXRpb25zIl19.Nebfcsheroj1CRCvqnbH2gguHczkqldSx6NusAGojdE"
 categories: [insights, analysis]
