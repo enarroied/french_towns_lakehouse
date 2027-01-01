@@ -1,8 +1,8 @@
 
 
-WITH source AS (
+WITH source_raw AS (
     SELECT
-        code::CHAR(5)                   AS commune_id,
+        code::CHAR(5)                   AS geography_entity_id,
         nom::VARCHAR(255)               AS name,
         departement::VARCHAR(3)         AS department_code,
         region::VARCHAR(2)              AS region_code,
@@ -16,6 +16,27 @@ WITH source AS (
     
 
     )
+),
+source AS (
+    SELECT
+        *,
+        
+    
+    CASE
+        WHEN geography_entity_id ~ '^751[0-9]{2}$' THEN '75056'
+        WHEN geography_entity_id ~ '^6938[0-9]$'  THEN '69123'
+        WHEN geography_entity_id ~ '^132[0-9]{2}$' THEN '13055'
+        ELSE geography_entity_id
+    END
+ AS commune_entity_id
+    FROM source_raw
+),
+communes_current AS (
+    SELECT
+        commune_entity_id,
+        id AS commune_id
+    FROM "polaris"."lakehouse"."dim_communes"
+    WHERE is_current
 ),
 mountain_zones AS (
     SELECT DISTINCT commune_id::CHAR(5) AS commune_id
@@ -40,7 +61,7 @@ altitude AS (
         commune_id::CHAR(5)  AS commune_id,
         altitude_min::INTEGER AS altitude_min,
         altitude_max::INTEGER AS altitude_max,
-        altitude_moyenne::DOUBLE AS altitude_moyenne
+        altitude_moyenne::DOUBLE AS altitude_mean
     FROM read_csv_auto(
         's3://staging-current/geography/altitude_*.csv',
         header=true
@@ -57,8 +78,9 @@ island_communes AS (
     )
 )
 SELECT
-    source.commune_id                  AS geography_entity_id,
-    source.commune_id,
+    source.geography_entity_id,
+    cc.commune_id,
+    source.commune_entity_id,
     source.name,
     source.department_code,
     source.region_code,
@@ -71,7 +93,7 @@ SELECT
     COALESCE(l.has_lake, false)        AS has_lake,
     a.altitude_min,
     a.altitude_max,
-    a.altitude_moyenne,
+    a.altitude_mean,
     COALESCE(ic.is_insular, false)             AS is_insular,
     COALESCE(ic.is_island_commune, false)      AS is_island_commune,
     ST_AsWKB(ST_Centroid(source.geometry))     AS centroid_wkb,
@@ -112,9 +134,10 @@ SELECT
                       FROM UNNEST(ST_Dump(source.geometry)) AS t(d))
             ELSE NULL
         END AS DOUBLE
-    ) AS number_enclaves
+    ) AS enclave_count
 FROM source
-LEFT JOIN mountain_zones mz ON source.commune_id = mz.commune_id
-LEFT JOIN littoral l ON source.commune_id = l.commune_id
-LEFT JOIN altitude a ON source.commune_id = a.commune_id
-LEFT JOIN island_communes ic ON source.commune_id = ic.commune_id
+LEFT JOIN communes_current cc ON source.commune_entity_id = cc.commune_entity_id
+LEFT JOIN mountain_zones mz ON source.commune_entity_id = mz.commune_id
+LEFT JOIN littoral l ON source.commune_entity_id = l.commune_id
+LEFT JOIN altitude a ON source.commune_entity_id = a.commune_id
+LEFT JOIN island_communes ic ON source.commune_entity_id = ic.commune_id

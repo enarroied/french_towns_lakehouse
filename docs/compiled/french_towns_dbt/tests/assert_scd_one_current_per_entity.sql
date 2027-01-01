@@ -35,10 +35,10 @@ UNION ALL
 
 
 SELECT
-    'dim_neighbour_communes' AS model_name,
+    'bridge_neighbour_communes' AS model_name,
     CAST(neighbour_entity_id AS VARCHAR) AS entity_key,
     COUNT(*) FILTER (WHERE is_current) AS current_version_count
-FROM "polaris"."lakehouse"."dim_neighbour_communes"
+FROM "polaris"."lakehouse"."bridge_neighbour_communes"
 GROUP BY 1, 2
 HAVING SUM(CASE WHEN is_current THEN 1 ELSE 0 END) <> 1
 
@@ -57,10 +57,10 @@ UNION ALL
 
 
 SELECT
-    'dim_criminality_indicateur' AS model_name,
-    CAST(criminality_indicateur_entity_id AS VARCHAR) AS entity_key,
+    'dim_criminality_indicator' AS model_name,
+    CAST(criminality_indicator_entity_id AS VARCHAR) AS entity_key,
     COUNT(*) FILTER (WHERE is_current) AS current_version_count
-FROM "polaris"."lakehouse"."dim_criminality_indicateur"
+FROM "polaris"."lakehouse"."dim_criminality_indicator"
 GROUP BY 1, 2
 HAVING SUM(CASE WHEN is_current THEN 1 ELSE 0 END) <> 1
 

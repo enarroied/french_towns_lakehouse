@@ -18,8 +18,8 @@ SELECT
     c.commune_id,
     e.id                                    AS commune_entity_id,
     e.year,
-    e.year * 10000 + 101                    AS date_id,
-    eq.equipment_type_id,
+    e.year * 10000 + 101                    AS calendar_id,
+    eq.id AS equipment_id,
     1                   AS source_id,
     e.count
 FROM equipment_base e
@@ -27,4 +27,4 @@ JOIN communes_current c
     ON e.id = c.commune_entity_id
 LEFT JOIN "polaris"."lakehouse"."dim_equipment" eq
     ON e.equipment_code = eq.equipment_code
-ORDER BY e.id, e.year, eq.equipment_type_id
+ORDER BY e.id, e.year, eq.id

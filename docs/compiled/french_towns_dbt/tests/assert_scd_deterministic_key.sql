@@ -44,11 +44,11 @@ UNION ALL
 
 
 SELECT
-    'dim_neighbour_communes' AS model_name,
+    'bridge_neighbour_communes' AS model_name,
     id,
     CAST(neighbour_entity_id AS VARCHAR) AS entity_key,
     valid_from
-FROM "polaris"."lakehouse"."dim_neighbour_communes"
+FROM "polaris"."lakehouse"."bridge_neighbour_communes"
 WHERE id IS NULL
    OR id <> md5(
         CAST(neighbour_entity_id AS VARCHAR) || '|' || CAST(valid_from AS VARCHAR)
@@ -72,13 +72,13 @@ UNION ALL
 
 
 SELECT
-    'dim_criminality_indicateur' AS model_name,
+    'dim_criminality_indicator' AS model_name,
     id,
-    CAST(criminality_indicateur_entity_id AS VARCHAR) AS entity_key,
+    CAST(criminality_indicator_entity_id AS VARCHAR) AS entity_key,
     valid_from
-FROM "polaris"."lakehouse"."dim_criminality_indicateur"
+FROM "polaris"."lakehouse"."dim_criminality_indicator"
 WHERE id IS NULL
    OR id <> md5(
-        CAST(criminality_indicateur_entity_id AS VARCHAR) || '|' || CAST(valid_from AS VARCHAR)
+        CAST(criminality_indicator_entity_id AS VARCHAR) || '|' || CAST(valid_from AS VARCHAR)
    )
 

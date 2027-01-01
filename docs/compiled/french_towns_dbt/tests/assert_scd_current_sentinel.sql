@@ -41,12 +41,12 @@ UNION ALL
 
 
 SELECT
-    'dim_neighbour_communes' AS model_name,
+    'bridge_neighbour_communes' AS model_name,
     CAST(neighbour_entity_id AS VARCHAR) AS entity_key,
     valid_from,
     valid_to,
     is_current
-FROM "polaris"."lakehouse"."dim_neighbour_communes"
+FROM "polaris"."lakehouse"."bridge_neighbour_communes"
 WHERE (is_current AND valid_to <> DATE '9999-12-31')
    OR (NOT is_current AND valid_to = DATE '9999-12-31')
 
@@ -67,12 +67,12 @@ UNION ALL
 
 
 SELECT
-    'dim_criminality_indicateur' AS model_name,
-    CAST(criminality_indicateur_entity_id AS VARCHAR) AS entity_key,
+    'dim_criminality_indicator' AS model_name,
+    CAST(criminality_indicator_entity_id AS VARCHAR) AS entity_key,
     valid_from,
     valid_to,
     is_current
-FROM "polaris"."lakehouse"."dim_criminality_indicateur"
+FROM "polaris"."lakehouse"."dim_criminality_indicator"
 WHERE (is_current AND valid_to <> DATE '9999-12-31')
    OR (NOT is_current AND valid_to = DATE '9999-12-31')
 

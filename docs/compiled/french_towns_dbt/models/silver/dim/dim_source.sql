@@ -1,5 +1,5 @@
 SELECT
-    source_id::INTEGER   AS source_id,
+    source_id::INTEGER   AS id,
     source_name::VARCHAR(255)   AS source_name,
     source_label::VARCHAR(255)  AS source_label,
     organization::VARCHAR(255)  AS organization,

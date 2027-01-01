@@ -63,6 +63,7 @@ with_previous AS (
         event_date,
         new_protection_level,
         new_protection_scope,
+        event_order,
         LAG(new_protection_level) OVER (
             PARTITION BY monument_reference ORDER BY event_date, event_order
         ) AS previous_protection_level,
@@ -95,6 +96,7 @@ SELECT
     m.monument_id,
     e.monument_reference AS monument_entity_id,
     e.event_date,
+    CAST(STRFTIME(e.event_date, '%Y%m%d') AS INTEGER) AS calendar_id,
     e.new_protection_level,
     e.new_protection_scope,
     e.previous_protection_level,
@@ -103,4 +105,8 @@ SELECT
 FROM with_event_type e
 JOIN monuments_current m
     ON e.monument_reference = m.monument_entity_id
+QUALIFY ROW_NUMBER() OVER (
+    PARTITION BY e.monument_reference, e.event_date, e.new_protection_level
+    ORDER BY e.event_order, e.previous_protection_level NULLS LAST, e.event_type
+) = 1
 ORDER BY e.monument_reference, e.event_date

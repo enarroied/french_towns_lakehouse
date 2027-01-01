@@ -47,11 +47,11 @@ family_base AS (
         MAX(CASE WHEN NCH = 'CH2_Y_LT25' AND TFN = '_T' THEN OBS_VALUE::INTEGER END) AS two_children_u24,
         MAX(CASE WHEN NCH = 'CH3_Y_LT25' AND TFN = '_T' THEN OBS_VALUE::INTEGER END) AS three_children_u24,
         MAX(CASE WHEN NCH = 'CH_GE4_Y_LT25' AND TFN = '_T' THEN OBS_VALUE::INTEGER END) AS four_or_more_children_u24,
-        MAX(CASE WHEN TFN = '11' AND NCH = '_T' THEN OBS_VALUE::INTEGER END) AS number_single_father_families,
-        MAX(CASE WHEN TFN = '12' AND NCH = '_T' THEN OBS_VALUE::INTEGER END) AS number_single_mother_families,
-        MAX(CASE WHEN TFN = '223' AND NCH = '_T' THEN OBS_VALUE::INTEGER END) AS number_traditional_families,
-        MAX(CASE WHEN TFN = '21' AND NCH = '_T' THEN OBS_VALUE::INTEGER END) AS number_couples_no_children_home,
-        MAX(CASE WHEN TFN = '22' AND NCH = '_T' THEN OBS_VALUE::INTEGER END) AS number_couples_children_home
+        MAX(CASE WHEN TFN = '11' AND NCH = '_T' THEN OBS_VALUE::INTEGER END) AS single_father_family_count,
+        MAX(CASE WHEN TFN = '12' AND NCH = '_T' THEN OBS_VALUE::INTEGER END) AS single_mother_family_count,
+        MAX(CASE WHEN TFN = '223' AND NCH = '_T' THEN OBS_VALUE::INTEGER END) AS traditional_family_count,
+        MAX(CASE WHEN TFN = '21' AND NCH = '_T' THEN OBS_VALUE::INTEGER END) AS couple_no_children_home_count,
+        MAX(CASE WHEN TFN = '22' AND NCH = '_T' THEN OBS_VALUE::INTEGER END) AS couple_children_home_count
     FROM read_csv_auto('s3://staging-current/demographics/family_*.csv', sample_size=-1)
     WHERE GEO_OBJECT = 'COM'
     GROUP BY GEO, TIME_PERIOD
@@ -60,15 +60,15 @@ migration_base AS (
     SELECT
         CODGEO::CHAR(5)         AS id,
         2022                    AS year,
-        SUM(CASE WHEN IMMI = '1' AND SEXE = '1' THEN NB::DOUBLE END) AS number_migrant_male,
-        SUM(CASE WHEN IMMI = '1' AND SEXE = '2' THEN NB::DOUBLE END) AS number_migrant_female,
-        SUM(CASE WHEN IMMI = '2' AND SEXE = '1' THEN NB::DOUBLE END) AS number_french_male,
-        SUM(CASE WHEN IMMI = '2' AND SEXE = '2' THEN NB::DOUBLE END) AS number_french_female,
-        SUM(CASE WHEN IMMI = '1' THEN NB::DOUBLE END) AS number_migrant,
-        SUM(CASE WHEN IMMI = '2' THEN NB::DOUBLE END) AS number_french,
-        SUM(CASE WHEN SEXE = '1' THEN NB::DOUBLE END) AS number_male,
-        SUM(CASE WHEN SEXE = '2' THEN NB::DOUBLE END) AS number_female,
-        SUM(NB::DOUBLE) AS number_total
+        SUM(CASE WHEN IMMI = '1' AND SEXE = '1' THEN NB::DOUBLE END) AS migrant_male_count,
+        SUM(CASE WHEN IMMI = '1' AND SEXE = '2' THEN NB::DOUBLE END) AS migrant_female_count,
+        SUM(CASE WHEN IMMI = '2' AND SEXE = '1' THEN NB::DOUBLE END) AS french_male_count,
+        SUM(CASE WHEN IMMI = '2' AND SEXE = '2' THEN NB::DOUBLE END) AS french_female_count,
+        SUM(CASE WHEN IMMI = '1' THEN NB::DOUBLE END) AS migrant_resident_count,
+        SUM(CASE WHEN IMMI = '2' THEN NB::DOUBLE END) AS french_resident_count,
+        SUM(CASE WHEN SEXE = '1' THEN NB::DOUBLE END) AS male_resident_count,
+        SUM(CASE WHEN SEXE = '2' THEN NB::DOUBLE END) AS female_resident_count,
+        SUM(NB::DOUBLE) AS total_resident_count
     FROM read_csv_auto('s3://staging-current/demographics/migration_*.csv', sample_size=-1)
     WHERE NIVGEO = 'COM'
     GROUP BY CODGEO
@@ -95,7 +95,7 @@ SELECT
     c.commune_id,
     a.id AS commune_entity_id,
     a.year,
-    a.year * 10000 + 101 AS date_id,
+    a.year * 10000 + 101 AS calendar_id,
     p.population,
     (p.population - pp.population) AS year_evolution,
     CASE
@@ -111,20 +111,20 @@ SELECT
     fa.two_children_u24,
     fa.three_children_u24,
     fa.four_or_more_children_u24,
-    fa.number_single_father_families,
-    fa.number_single_mother_families,
-    fa.number_traditional_families,
-    fa.number_couples_no_children_home,
-    fa.number_couples_children_home,
-    mg.number_french,
-    mg.number_migrant,
-    mg.number_migrant_male,
-    mg.number_migrant_female,
-    mg.number_french_male,
-    mg.number_french_female,
-    mg.number_male,
-    mg.number_female,
-    mg.number_total
+    fa.single_father_family_count,
+    fa.single_mother_family_count,
+    fa.traditional_family_count,
+    fa.couple_no_children_home_count,
+    fa.couple_children_home_count,
+    mg.french_resident_count,
+    mg.migrant_resident_count,
+    mg.migrant_male_count,
+    mg.migrant_female_count,
+    mg.french_male_count,
+    mg.french_female_count,
+    mg.male_resident_count,
+    mg.female_resident_count,
+    mg.total_resident_count
 FROM all_years a
 JOIN communes_current c
     ON a.id = c.commune_entity_id

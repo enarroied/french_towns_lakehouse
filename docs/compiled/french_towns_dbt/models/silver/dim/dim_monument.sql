@@ -77,7 +77,7 @@ with_spatial_fallback AS (
         w.* EXCLUDE (commune_found_by_code),
         CASE
             WHEN w.commune_found_by_code THEN w.primary_commune_code
-            WHEN w.longitude IS NOT NULL THEN COALESCE(g.commune_id, w.primary_commune_code)
+            WHEN w.longitude IS NOT NULL THEN COALESCE(g.commune_entity_id, w.primary_commune_code)
             ELSE w.primary_commune_code
         END AS resolved_code
     FROM with_code_commune w
