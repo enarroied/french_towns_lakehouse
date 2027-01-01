@@ -14,7 +14,7 @@ one shared daily calendar covering **1900-01-01 to 2100-12-31**.
 
 ## Why a calendar dimension?
 
-A calendar dimension gives every model a common key, `date_id` (`YYYYMMDD`), and
+A calendar dimension gives every model a common key, `id` (`YYYYMMDD`), and
 saves recomputing basic date attributes. It also lets me attach context that is
 useful across very different subjects: French public holidays, Euronext Paris
 market closures, religious and traditional festival flags, the presidents,
@@ -61,15 +61,15 @@ by year, not by an exact calendar day. To let those facts reference the
 calendar dimension, their models currently set:
 
 ```text
-date_id = year * 10000 + 101
+calendar_id = year * 10000 + 101
 ```
 
 which means **January 1st of the reference year**. This is a deliberate
 compromise, not a claim that the event happened on New Year's Day. The value
 covers the whole year, so analyses by month or day should filter on `year`, not
-on the anchored `date_id`. The anchor gives a consistent date key for joins,
+on the anchored `calendar_id`. The anchor gives a consistent date key for joins,
 range filters, and future time-aware models; when finer-grained daily facts
-arrive, they can use their actual `date_id` without changing the calendar.
+arrive, they can use their actual `calendar_id` (matching `dim_calendar.id`) without changing the calendar.
 
 ## Current limits
 

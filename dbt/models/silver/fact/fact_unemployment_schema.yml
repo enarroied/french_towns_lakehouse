@@ -5,7 +5,7 @@ models:
     description: "Unemployment and labor force statistics by commune and year from INSEE base-cc-emploi-pop-active (2006-2022), including year-over-year evolutions and data reliability flags based on labor force sample size. Some historical commune codes are no longer in the current COG and therefore have a NULL commune_id version FK."
     meta:
       grain: [commune_entity_id, year]
-      required_dimensions: [commune]
+      required_dimensions: [commune, calendar]
 
     tests:
       - dbt_utils.unique_combination_of_columns:
@@ -45,6 +45,19 @@ models:
         tests:
           - not_null:
               arguments:
+                severity: error
+
+      - name: calendar_id
+        description: "Calendar date FK to dim_calendar.id (yearly facts anchor to January 1: YYYY0101)"
+        data_type: INTEGER
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_calendar')
+                field: id
                 severity: error
 
       # --- labor force counts (24 columns) ---

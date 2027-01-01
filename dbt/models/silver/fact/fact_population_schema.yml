@@ -5,7 +5,7 @@ models:
     description: "Historical population counts per French commune by year with year-over-year evolution metrics, births, deaths, family composition, and migration statistics"
     meta:
       grain: [commune_entity_id, year]
-      required_dimensions: [commune]
+      required_dimensions: [commune, calendar]
 
     tests:
       - dbt_utils.unique_combination_of_columns:
@@ -46,6 +46,19 @@ models:
         tests:
           - not_null:
               arguments:
+                severity: error
+
+      - name: calendar_id
+        description: "Calendar date FK to dim_calendar.id (yearly facts anchor to January 1: YYYY0101)"
+        data_type: INTEGER
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_calendar')
+                field: id
                 severity: error
 
       - name: population

@@ -5,7 +5,7 @@ models:
     description: "Crime statistics per commune per year per offense type (2016-2025): counts and rates per 1,000 inhabitants from police and gendarmerie records"
     meta:
       grain: [commune_entity_id, annee, criminality_indicateur_entity_id]
-      required_dimensions: [commune, criminality_indicateur]
+      required_dimensions: [commune, criminality_indicateur, calendar]
 
     tests:
       - dbt_utils.unique_combination_of_columns:
@@ -51,6 +51,19 @@ models:
               arguments:
                 min_value: 2016
                 max_value: 2025
+                severity: error
+
+      - name: calendar_id
+        description: "Calendar date FK to dim_calendar.id (yearly facts anchor to January 1: YYYY0101)"
+        data_type: INTEGER
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_calendar')
+                field: id
                 severity: error
 
       - name: criminality_indicateur_id

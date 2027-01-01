@@ -54,6 +54,7 @@ SELECT
     c.commune_id,
     a.commune_id AS commune_entity_id,
     a.annee,
+    a.annee * 10000 + 101 AS calendar_id,
     i.id AS criminality_indicateur_id,
     i.criminality_indicateur_entity_id,
     a.nombre,

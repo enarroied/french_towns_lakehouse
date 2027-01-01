@@ -122,6 +122,7 @@ SELECT
     dc.commune_id,
     c.commune_entity_id,
     c.year,
+    c.year * 10000 + 101 AS calendar_id,
 
     c.labor_force_count_total_15_64,
     c.labor_force_count_men_15_64,

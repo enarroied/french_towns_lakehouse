@@ -95,7 +95,7 @@ SELECT
     c.commune_id,
     a.id AS commune_entity_id,
     a.year,
-    a.year * 10000 + 101 AS date_id,
+    a.year * 10000 + 101 AS calendar_id,
     p.population,
     (p.population - pp.population) AS year_evolution,
     CASE

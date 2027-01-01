@@ -23,7 +23,7 @@ banned_synonyms:
 key_patterns:
   primary_key: "id"
   foreign_key: "^<dim_without_prefix>_id$"
-  scd_entity_foreign_key: "^<dim_without_prefix>_entity_id$"
+  scd_entity_foreign_key: "^<dim_without_prefix>_entity_id$"  # stable entity key -> dim.<entity>_entity_id; repeated across versions
   same_table_fk_default: "^(from|to)_<dim_without_prefix>_id$"
   same_table_fk_role: "^[a-z0-9_]+_<dim_without_prefix>_id$"   # via meta.role_fk_targets
   optional_business_key_attribute: "^[a-z0-9_]+_code$"
@@ -35,7 +35,7 @@ scd:
   current_flag:  "is_current"          # boolean, covered by boolean rules
   entity_key:    "^[a-z0-9_]+_entity_id$"
   current_sentinel: "9999-12-31"
-  dual_fk_in_facts: required        # SCD2 target dims only; Type 1 dims keep single <dim>_id (e.g. NOT dim_calendar)
+  dual_fk_on_scd_reference: required  # every model (dim/fact/bridge/mart) referencing an SCD2 dim; Type 1 dims keep single <dim>_id (e.g. NOT dim_calendar)
   banned:
     start: ["^effective_date$", "^effective_from$", "^start_date$", "^valid_start$", "^begin_date$", "^from_date$"]
     end:   ["^expiry_date$",    "^effective_to$",   "^end_date$",   "^valid_end$",   "^expiry$",    "^to_date$"]

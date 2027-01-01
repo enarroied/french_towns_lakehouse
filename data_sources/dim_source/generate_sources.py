@@ -93,6 +93,13 @@ def _collect_sources(config: dict) -> list[dict]:
             }
         )
 
+    source_ids = [s["source_id"] for s in sources]
+    if any(not sid for sid in source_ids):
+        raise ValueError("Every source must define a non-empty source_id")
+    duplicates = sorted({sid for sid in source_ids if source_ids.count(sid) > 1})
+    if duplicates:
+        raise ValueError(f"Duplicate source_id values in config.yaml: {duplicates}")
+
     sources.sort(key=lambda s: int(s["source_id"]) if s["source_id"].isdigit() else 0)
     return sources
 
@@ -104,7 +111,7 @@ def generate_sources_csv() -> int:
     sources = _collect_sources(config)
     csv_path = OUTPUT_DIR / "sources.csv"
     with csv_path.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=SOURCES_COLUMNS)
+        writer = csv.DictWriter(f, fieldnames=SOURCES_COLUMNS, lineterminator="\n")
         writer.writeheader()
         writer.writerows(sources)
     print(f"✅ sources.csv: {len(sources)} entries")
@@ -124,7 +131,7 @@ def generate_bridge_csv() -> int:
 
     csv_path = OUTPUT_DIR / "bridge_model_sources.csv"
     with csv_path.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=BRIDGE_COLUMNS)
+        writer = csv.DictWriter(f, fieldnames=BRIDGE_COLUMNS, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     print(f"✅ bridge_model_sources.csv: {len(rows)} entries")

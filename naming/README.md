@@ -34,9 +34,10 @@ naming checker in `ci/`, and humans.
      dims/bridges PK is `id`, fact grain uniqueness, marts have `id` or an
      explicit `meta.no_id_reason` + `meta.grain`, FK name matches target,
      bridge unordered-pair uniqueness, required dimensions exist).
-   - **Planned SCD dual-FK test:** `assert_scd_fact_has_dual_fk` — every fact
-     referencing an SCD2 dim carries both `<dim>_id` and `<dim>_entity_id`, both
-     not-null and relationship-tested.
+   - **Planned SCD dual-FK test:** `assert_scd_dual_fk` — every model
+     (dim, fact, bridge, mart) referencing an SCD2 dim carries both
+     `<dim>_id` and `<dim>_entity_id`, both not-null and relationship-tested
+     (approved exceptions only). See `01_conventions.md` §4 and §13.
 3. **Soft → hard** — new rules start as `warn`; promote to `error` once the
    backlog is cleared. Severity will live in the test config and the YAML.
 

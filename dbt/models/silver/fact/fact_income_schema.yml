@@ -5,7 +5,7 @@ models:
     description: "Income, poverty, inequality, and income composition data per French commune from the Filosofi series (2013–2023). Covers Filosofi 1 (2013–2021) and Filosofi 2 (2023) methodologies. Some historical commune codes are no longer in the current COG and therefore have a NULL commune_id version FK."
     meta:
       grain: [commune_entity_id, year]
-      required_dimensions: [commune]
+      required_dimensions: [commune, calendar]
 
     tests:
       - dbt_utils.unique_combination_of_columns:
@@ -226,6 +226,15 @@ models:
                 max_value: 0
                 severity: warn
 
-      - name: date_id
-        description: "Surrogate date key for joining to dim_calendar (format: YYYYMMDD with MM=01, DD=01)"
+      - name: calendar_id
+        description: "Calendar date FK to dim_calendar.id (yearly facts anchor to January 1: YYYY0101)"
         data_type: INTEGER
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_calendar')
+                field: id
+                severity: error

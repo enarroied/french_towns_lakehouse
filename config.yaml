@@ -402,24 +402,6 @@ sources:
     reference_url: "https://www.data.gouv.fr/datasets/immeubles-proteges-au-titre-des-monuments-historiques-2"
     license: "Open License (etalab)"
     description: "Protected historical buildings in France (Mérimée database)"
-  - source_id: 23
-    source_name: mountain_zones
-    source_label: "Communes de la Loi Montagne (COG 2022)"
-    organization: DGALN - SIDAUH
-    domain: geography
-    reference_url: "https://www.data.gouv.fr/datasets/communes-de-la-loi-montagne-au-code-officiel-geographique-cog-2020-2022"
-    license: "Open License (etalab)"
-    description: "French communes covered by the Mountain Law of 1985"
-
-  - source_id: 24
-    source_name: littoral
-    source_label: "Communes de la Loi Littoral (COG 2022)"
-    organization: DGALN - SIDAUH
-    domain: geography
-    reference_url: "https://www.data.gouv.fr/datasets/communes-de-la-loi-littoral-au-code-officiel-geographique-cog-2020-2022"
-    license: "Open License (etalab)"
-    description: "French communes covered by the Littoral Law of 1986"
-
   - source_id: 25
     source_name: altitude
     source_label: "Altitude stats from BD ALTI® 25m"
@@ -438,14 +420,24 @@ sources:
     license: "Wikipedia CC-BY-SA"
     description: "Hand-curated classification of communes on islands: is_insular for whole-department islands, is_island_commune for mainland island communes"
 
-  - source_id: 27
-    source_name: criminality
-    source_label: "Délinquance enregistrée par la police et la gendarmerie nationales"
-    organization: "Ministère de l'Intérieur — SSMSI"
-    domain: public_safety
-    reference_url: "https://www.data.gouv.fr/datasets/bases-statistiques-communale-departementale-et-regionale-de-la-delinquance-enregistree-par-la-police-et-la-gendarmerie-nationales"
-    license: "Open License (etalab)"
-    description: "Communes-level crime statistics (2016-2025): 15 offense types, counts and rates per 1,000 inhabitants, with statistical secrecy handling"
+  - source_id: 28
+    source_name: filosofi_income
+    source_label: "Filosofi — Revenus et pauvreté des ménages"
+    organization: INSEE
+    domain: income
+    reference_url: "https://www.insee.fr/fr/metadonnees/source/operation/s2063"
+    license: "INSEE RP license"
+    description: "Disposable income, poverty, inequality and income composition by commune (Filosofi 2013–2023)"
+
+  - source_id: 29
+    source_name: dim_calendar
+    source_label: "Calendrier — générateurs locaux"
+    organization: "Local Python generators"
+    domain: calendar
+    reference_url: ""
+    license: "Generated locally"
+    description: "Local daily calendar enrichment: French public holidays, Euronext Paris closures, religious holidays, lunar phases, and Fifth Republic political timelines"
+
 
 source_links:
   - model: fact_population
@@ -455,7 +447,7 @@ source_links:
   - model: fact_equipment
     sources: [7]
   - model: dim_communes
-    sources: [8, 20]
+    sources: [20]
   - model: dim_geography
     sources: [8, 23, 24, 25, 26]
   - model: dim_zip_codes
@@ -482,3 +474,9 @@ source_links:
     sources: [27]
   - model: fact_criminality
     sources: [27]
+  - model: fact_income
+    sources: [28]
+  - model: dim_calendar
+    sources: [29]
+  - model: mart_population_evolution
+    sources: [1, 2, 3, 4, 5]

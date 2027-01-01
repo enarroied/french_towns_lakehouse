@@ -89,10 +89,11 @@ provenance system:
 
 - Source metadata lives in `config.yaml` (`downloads:`, `scrapers:`, `custom_parsers:`)
 - `dim_source` is generated from YAML via `data_sources/dim_source/generate_sources.py`
-- A single `bridge_source_links` master view (UNION ALL of 9 branches using
+- A single `bridge_source_links` master view (UNION ALL of 20 branches using
   `bridge_source_links_simple` / `bridge_source_links_mapped` macros) links each
   row to its source(s). SCD dimension branches include only current rows and use
-  stable entity keys.
+  stable entity keys. `assert_bridge_source_links_coverage` enforces expected
+  model/source pairs.
 
 **Multi-source models:** `fact_population` (5 sources), `dim_communes` (2 sources), `dim_labels` (7 sources). All others have 1 source each.
 

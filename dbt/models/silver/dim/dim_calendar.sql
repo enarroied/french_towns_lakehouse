@@ -1,10 +1,10 @@
 WITH calendar AS (
-    SELECT UNNEST(GENERATE_SERIES(DATE '1900-01-01', DATE '2100-12-31', INTERVAL 1 DAY)) AS date
+    SELECT CAST(UNNEST(GENERATE_SERIES(DATE '1900-01-01', DATE '2100-12-31', INTERVAL 1 DAY)) AS DATE) AS date
 ),
 calendar_parts AS (
     SELECT
         date,
-        YEAR(date) * 10000 + MONTH(date) * 100 + DAY(date) AS date_id,
+        YEAR(date) * 10000 + MONTH(date) * 100 + DAY(date) AS id,
         YEAR(date) AS year,
         MONTH(date) AS month,
         DAY(date) AS day,
@@ -63,7 +63,7 @@ calendar_parts AS (
     FROM calendar
 )
 SELECT
-    cp.date_id,
+    cp.id,
     cp.date,
     cp.year,
     cp.month,
@@ -79,7 +79,7 @@ SELECT
     cp.month_name_en,
     cp.is_weekend,
     COALESCE(f.is_public_holiday::BOOLEAN, FALSE) AS is_public_holiday,
-    COALESCE(f.holiday_name, '') AS fete,
+    COALESCE(f.holiday_name, '') AS holiday_name,
     COALESCE(m.is_market_holiday::BOOLEAN, FALSE) AS is_market_holiday,
     COALESCE(r.is_christian_holiday::BOOLEAN, FALSE) AS is_christian_holiday,
     COALESCE(r.is_jewish_holiday::BOOLEAN, FALSE) AS is_jewish_holiday,
@@ -109,4 +109,4 @@ LEFT JOIN {{ source('french_towns', 'french_legislatures') }} l
     ON cp.date >= l.start_date AND (cp.date < l.end_date OR l.end_date IS NULL)
 LEFT JOIN {{ source('french_towns', 'lunar_phases') }} lm
     ON cp.date = lm.date
-ORDER BY cp.date_id
+ORDER BY cp.id

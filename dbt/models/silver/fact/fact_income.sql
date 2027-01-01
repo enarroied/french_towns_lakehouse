@@ -59,7 +59,7 @@ SELECT
     minimum_social_share,
     housing_benefits_share,
     tax_share,
-    year * 10000 + 101                          AS date_id
+    year * 10000 + 101                          AS calendar_id
 FROM filtered f
 LEFT JOIN communes_current c
     ON f.id_mapped = c.commune_entity_id

@@ -5,7 +5,7 @@ models:
     description: "Equipment counts per French commune per year by equipment type — sourced from INSEE BPE (Base Permanente des Équipements)"
     meta:
       grain: [commune_entity_id, year, equipment_type_id]
-      required_dimensions: [commune, equipment]
+      required_dimensions: [commune, equipment, calendar]
 
     tests:
       - dbt_utils.unique_combination_of_columns:
@@ -46,6 +46,19 @@ models:
         tests:
           - not_null:
               arguments:
+                severity: error
+
+      - name: calendar_id
+        description: "Calendar date FK to dim_calendar.id (yearly facts anchor to January 1: YYYY0101)"
+        data_type: INTEGER
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_calendar')
+                field: id
                 severity: error
 
       - name: equipment_type_id

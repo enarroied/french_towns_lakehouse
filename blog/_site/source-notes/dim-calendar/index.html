@@ -354,7 +354,7 @@ ul.task-list li input[type="checkbox"] {
 <p>Most of the lakehouse is about places, but nearly every analysis also needs a date. Rather than repeating date logic in every model, I built <code>dim_calendar</code> as one shared daily calendar covering <strong>1900-01-01 to 2100-12-31</strong>.</p>
 <section id="why-a-calendar-dimension" class="level2">
 <h2 class="anchored" data-anchor-id="why-a-calendar-dimension">Why a calendar dimension?</h2>
-<p>A calendar dimension gives every model a common key, <code>date_id</code> (<code>YYYYMMDD</code>), and saves recomputing basic date attributes. It also lets me attach context that is useful across very different subjects: French public holidays, Euronext Paris market closures, religious and traditional festival flags, the presidents, prime ministers, and legislatures of the Fifth Republic, and lunar phases. That makes it possible to study seasonality, holiday effects, political periods, or even the (very approximate!) influence of the moon without rebuilding calendars each time.</p>
+<p>A calendar dimension gives every model a common key, <code>id</code> (<code>YYYYMMDD</code>), and saves recomputing basic date attributes. It also lets me attach context that is useful across very different subjects: French public holidays, Euronext Paris market closures, religious and traditional festival flags, the presidents, prime ministers, and legislatures of the Fifth Republic, and lunar phases. That makes it possible to study seasonality, holiday effects, political periods, or even the (very approximate!) influence of the moon without rebuilding calendars each time.</p>
 <p>I can enrich this table and add more daily attributes in the future.</p>
 </section>
 <section id="how-it-is-built" class="level2">
@@ -377,8 +377,8 @@ ul.task-list li input[type="checkbox"] {
 <section id="yearly-facts-and-the-january-1st-compromise" class="level2">
 <h2 class="anchored" data-anchor-id="yearly-facts-and-the-january-1st-compromise">Yearly facts and the January 1st compromise</h2>
 <p>Many of the facts I have today are <strong>yearly aggregates</strong> rather than dated observations: population, salaries, equipment counts, and income are published by year, not by an exact calendar day. To let those facts reference the calendar dimension, their models currently set:</p>
-<pre class="text"><code>date_id = year * 10000 + 101</code></pre>
-<p>which means <strong>January 1st of the reference year</strong>. This is a deliberate compromise, not a claim that the event happened on New Year’s Day. The value covers the whole year, so analyses by month or day should filter on <code>year</code>, not on the anchored <code>date_id</code>. The anchor gives a consistent date key for joins, range filters, and future time-aware models; when finer-grained daily facts arrive, they can use their actual <code>date_id</code> without changing the calendar.</p>
+<pre class="text"><code>calendar_id = year * 10000 + 101</code></pre>
+<p>which means <strong>January 1st of the reference year</strong>. This is a deliberate compromise, not a claim that the event happened on New Year’s Day. The value covers the whole year, so analyses by month or day should filter on <code>year</code>, not on the anchored <code>calendar_id</code>. The anchor gives a consistent date key for joins, range filters, and future time-aware models; when finer-grained daily facts arrive, they can use their actual <code>calendar_id</code> (matching <code>dim_calendar.id</code>) without changing the calendar.</p>
 </section>
 <section id="current-limits" class="level2">
 <h2 class="anchored" data-anchor-id="current-limits">Current limits</h2>

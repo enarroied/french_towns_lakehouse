@@ -18,7 +18,7 @@ SELECT
     c.commune_id,
     e.id                                    AS commune_entity_id,
     e.year,
-    e.year * 10000 + 101                    AS date_id,
+    e.year * 10000 + 101                    AS calendar_id,
     eq.equipment_type_id,
     1                   AS source_id,
     e.count
