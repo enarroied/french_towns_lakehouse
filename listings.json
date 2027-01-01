@@ -1,10 +1,10 @@
 [
   {
-    "listing": "/source-notes/index.html",
+    "listing": "/technical-notes/index.html",
     "items": [
-      "/source-notes/bpe-data-evolution/index.html",
-      "/source-notes/dim-calendar/index.html",
-      "/source-notes/dim-source/index.html"
+      "/technical-notes/upgrading-the-lakehouse/index.html",
+      "/technical-notes/data-model/index.html",
+      "/technical-notes/architecture/index.html"
     ]
   },
   {
@@ -16,11 +16,11 @@
     ]
   },
   {
-    "listing": "/technical-notes/index.html",
+    "listing": "/source-notes/index.html",
     "items": [
-      "/technical-notes/architecture/index.html",
-      "/technical-notes/data-model/index.html",
-      "/technical-notes/upgrading-the-lakehouse/index.html"
+      "/source-notes/bpe-data-evolution/index.html",
+      "/source-notes/dim-calendar/index.html",
+      "/source-notes/dim-source/index.html"
     ]
   }
 ]
