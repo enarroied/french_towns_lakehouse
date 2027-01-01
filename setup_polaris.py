@@ -13,7 +13,7 @@ import sys
 import httpx
 from dotenv import find_dotenv
 from dotenv import load_dotenv
-from flows_gold.shared.connection import get_duckdb_connection
+from flows_silver.shared.connection import get_duckdb_connection
 
 
 load_dotenv(find_dotenv())

@@ -22,8 +22,6 @@ echo "── Refreshing views in $LAKEHOUSE_DB ──"
 sed \
   -e "s/{{POLARIS_CLIENT_ID}}/$POLARIS_CLIENT_ID/g" \
   -e "s/{{POLARIS_CLIENT_SECRET}}/$POLARIS_CLIENT_SECRET/g" \
-  -e "s/{{MINIO_ROOT_USER}}/$MINIO_ROOT_USER/g" \
-  -e "s/{{MINIO_ROOT_PASSWORD}}/$MINIO_ROOT_PASSWORD/g" \
   "$PROJECT_ROOT/scripts/init_duckdb.sql.template" \
   | duckdb "$LAKEHOUSE_DB" || echo "⚠️  Some views could not be created (missing tables — run the pipeline first)"
 

@@ -7,6 +7,12 @@
 > [SCD2 migration & rollback](scd2-migration.md) for the current table layout
 > and active history.
 
+> **Update (#149):** the compatibility shims from #143 (`legacy_decimal_18_3`,
+> legacy rounding, and `geometry_always_xy: false`) have been removed and the
+> affected outputs regenerated with modern DuckDB 2.x semantics; see
+> [Issue #149](issue149-architecture-consolidation.md). The #143 upgrade history
+> below is kept as the record of that verification step.
+
 This runbook documents the Issue #143 upgrade from:
 
 - DuckDB `1.5.6` to `2.0.1`

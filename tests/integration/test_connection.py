@@ -1,11 +1,11 @@
-"""Tests for flows_gold.shared.connection — DuckDB connection factory."""
+"""Tests for flows_silver.shared.connection — DuckDB connection factory."""
 
 import os
 from unittest.mock import MagicMock
 from unittest.mock import patch
 
 import duckdb
-from flows_gold.shared.connection import get_duckdb_connection
+from flows_silver.shared.connection import get_duckdb_connection
 
 
 def _required_env() -> dict[str, str]:
@@ -22,7 +22,7 @@ class TestGetDuckDBConnection:
     def test_returns_duckdb_connection_with_mocked_execute(self):
         with (
             patch.dict(os.environ, _required_env(), clear=False),
-            patch("flows_gold.shared.connection.duckdb.connect") as mock_connect,
+            patch("flows_silver.shared.connection.duckdb.connect") as mock_connect,
         ):
             mock_conn = MagicMock(spec=duckdb.DuckDBPyConnection)
             mock_connect.return_value = mock_conn
@@ -32,7 +32,7 @@ class TestGetDuckDBConnection:
     def test_installs_iceberg_and_httpfs(self):
         with (
             patch.dict(os.environ, _required_env(), clear=False),
-            patch("flows_gold.shared.connection.duckdb.connect") as mock_connect,
+            patch("flows_silver.shared.connection.duckdb.connect") as mock_connect,
         ):
             mock_conn = MagicMock(spec=duckdb.DuckDBPyConnection)
             mock_connect.return_value = mock_conn
@@ -44,7 +44,7 @@ class TestGetDuckDBConnection:
     def test_creates_minio_secret_from_env(self):
         with (
             patch.dict(os.environ, _required_env(), clear=False),
-            patch("flows_gold.shared.connection.duckdb.connect") as mock_connect,
+            patch("flows_silver.shared.connection.duckdb.connect") as mock_connect,
         ):
             mock_conn = MagicMock(spec=duckdb.DuckDBPyConnection)
             mock_connect.return_value = mock_conn
@@ -59,7 +59,7 @@ class TestGetDuckDBConnection:
     def test_creates_polaris_secret_from_env(self):
         with (
             patch.dict(os.environ, _required_env(), clear=False),
-            patch("flows_gold.shared.connection.duckdb.connect") as mock_connect,
+            patch("flows_silver.shared.connection.duckdb.connect") as mock_connect,
         ):
             mock_conn = MagicMock(spec=duckdb.DuckDBPyConnection)
             mock_connect.return_value = mock_conn
@@ -75,7 +75,7 @@ class TestGetDuckDBConnection:
     def test_attaches_polaris_catalog(self):
         with (
             patch.dict(os.environ, _required_env(), clear=False),
-            patch("flows_gold.shared.connection.duckdb.connect") as mock_connect,
+            patch("flows_silver.shared.connection.duckdb.connect") as mock_connect,
         ):
             mock_conn = MagicMock(spec=duckdb.DuckDBPyConnection)
             mock_connect.return_value = mock_conn

@@ -14,8 +14,7 @@ flows_bronze/                  # Staging pipelines + scrapers
 ├── staging/                    # Download-based staging flows
 ├── scrapers/                   # Web scraper flows
 └── custom_parsers/             # PDF/document parsers
-flows_silver/           # Transformation pipelines (dbt models → validated/)
-flows_gold/              # Integration pipelines (validated → LakeHouse)
+flows_silver/                  # Transformation pipelines (dbt → Polaris Iceberg)
 ```
 
 ## Running Flows
@@ -35,7 +34,7 @@ uv run python -m flows_bronze.staging.staging_cog_ensemble
 uv run python -m flows_bronze.staging.staging_historical_population
 uv run python -m flows_bronze.staging.staging_current_labels
 
-# Transformation
+# Transformation (dbt models materialize directly into Polaris Iceberg)
 uv run python -m flows_silver.transformation.transformation_current_dim_geography
 uv run python -m flows_silver.transformation.transformation_current_fact_demographics
 uv run python -m flows_silver.transformation.transformation_current_labels

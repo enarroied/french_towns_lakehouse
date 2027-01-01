@@ -54,24 +54,16 @@
     {% endif %}
   {% endfor %}
 
-  {% set ignored = config.get('scd_hash_exclude_columns', []) %}
   {% set inc_hash_parts = [] %}
   {% set cur_hash_parts = [] %}
   {% for name in business_names %}
-    {% if name not in ignored %}
-      {% do inc_hash_parts.append(
-        'COALESCE(CAST(inc."' ~ name ~ '" AS VARCHAR), \'<NULL>\')'
-      ) %}
-      {% do cur_hash_parts.append(
-        'COALESCE(CAST(cur."' ~ name ~ '" AS VARCHAR), \'<NULL>\')'
-      ) %}
-    {% endif %}
-  {% endfor %}
-  {% if not inc_hash_parts %}
-    {% do exceptions.raise_compiler_error(
-      "iceberg_scd2: all business columns are excluded from change detection"
+    {% do inc_hash_parts.append(
+      'COALESCE(CAST(inc."' ~ name ~ '" AS VARCHAR), \'<NULL>\')'
     ) %}
-  {% endif %}
+    {% do cur_hash_parts.append(
+      'COALESCE(CAST(cur."' ~ name ~ '" AS VARCHAR), \'<NULL>\')'
+    ) %}
+  {% endfor %}
   {% set inc_hash = "md5(CONCAT_WS('|', " ~ (inc_hash_parts | join(', ')) ~ "))" %}
   {% set cur_hash = "md5(CONCAT_WS('|', " ~ (cur_hash_parts | join(', ')) ~ "))" %}
 

@@ -1,10 +1,3 @@
-{{ config(
-    materialized='iceberg_table',
-    database='polaris',
-    schema='lakehouse',
-    alias='mart_population_evolution'
-) }}
-
 WITH communes_current AS (
     SELECT
         id AS commune_id,

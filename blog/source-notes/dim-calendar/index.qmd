@@ -46,12 +46,12 @@ Silver → Gold path as the external datasets:
 2. **Bronze staging** — the Prefect flow `staging_dim_calendar` uploads the CSVs
    to MinIO's `staging-current` bucket using the same MD5 check, audit logging,
    and archive-before-replace behaviour as the downloaded sources.
-3. **Silver model** — `dbt/models/validated/dim/dim_calendar.sql` generates the
+3. **Silver model** — `dbt/models/silver/dim/dim_calendar.sql` generates the
    full date spine with DuckDB's `GENERATE_SERIES`, derives day/month/week
    attributes and French/English labels, and left-joins the staged enrichment
    sources.
-4. **Gold** — `flows_gold` loads the validated Parquet into the Iceberg
-   `lakehouse` catalog.
+4. **Serving** — dbt materializes `dim_calendar` directly as an Iceberg table
+   in the Polaris `lakehouse` catalog (Type 1 full rebuild, no SCD history).
 
 ## Yearly facts and the January 1st compromise
 

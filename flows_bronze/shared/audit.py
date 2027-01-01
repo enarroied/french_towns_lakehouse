@@ -5,6 +5,8 @@ so they participate in Prefect's retry and observability machinery.
 The actual I/O lives in ``audit_db.py`` — this module is a thin delegator.
 """
 
+from __future__ import annotations
+
 from datetime import datetime
 from typing import TYPE_CHECKING
 from typing import Literal
@@ -101,7 +103,7 @@ def _write_file_metadata(
 @task
 def log_upload(
     run_id: str,
-    file_metadata: "FileMetadata",
+    file_metadata: FileMetadata,
     bucket: str | None = None,
 ) -> None:
     """Record a file upload in the audit DB and log the result."""

@@ -1,15 +1,15 @@
 ---
 title: "Data Model: Silver Star Schema"
 description: "Dimensions, facts, bridges, deterministic SCD2 keys, tests, and Gold marts."
-date: 2026-12-31
+date: 2027-01-01
 ---
 
-The validated data model follows a Kimball-style star schema in Silver. dbt
-models under `dbt/models/validated/` are organized into dimensions, facts, and
-bridges. Six SCD Type 2 dimensions are materialized directly into Polaris
-Iceberg; facts, bridges, and Type 1 dimensions are materialized as conformed
-Parquet tables in the `validated` bucket. They form the reusable core that Gold
-data marts build on.
+The Silver data model follows a Kimball-style star schema. dbt models under
+`dbt/models/silver/` are organized into dimensions, facts, and bridges. All
+Silver models are materialized directly as Apache Iceberg tables in Polaris
+`lakehouse`: SCD Type 2 dimensions via `iceberg_scd2`, and facts, bridges, and
+Type 1 dimensions via `iceberg_table` full rebuilds with an `inserted_at` audit
+column. They form the reusable core that Gold data marts build on.
 
 ::: {.callout-tip}
 ## Explore the live model
@@ -53,7 +53,10 @@ attributes.
   (`id = md5(entity_id || '|' || valid_from)`), current rows use
   `valid_to = DATE '9999-12-31'`, and updates are date-granularity merges.
   Existing history was migrated with validated row/version checks; see
-  [`docs/scd2-migration.md`](../../../docs/scd2-migration.md).
+  [`docs/scd2-migration.md`](../../../docs/scd2-migration.md). The spatial
+  baseline was re-generated with modern DuckDB 2.0.1 axis order/CRS semantics
+  in #149; see
+  [`docs/issue149-architecture-consolidation.md`](../../../docs/issue149-architecture-consolidation.md).
 - **Facts** reference SCD dimensions with dual FKs (version id + entity id).
   Historical commune codes absent from the current COG
   (`fact_income`, `fact_unemployment`) keep `commune_entity_id` with a NULL
@@ -66,14 +69,16 @@ attributes.
 
 ## Gold data marts
 
-Gold composes consumer-shaped Iceberg marts (`mart_*`) from the Silver star
-schema. The first mart, `mart_population_evolution` (Issue #117), provides one
-row per current commune and census year with population evolution and
-department/region ranks. It is built from `fact_population` and the current
-`dim_communes` SCD version, and consumed by reports, the visited-towns
-dashboard builder, and the visit-all-towns blog query. Future marts follow the
-same pattern: join Silver dimensions/facts/bridges rather than reaching into
-Bronze.
+`dbt/models/gold/marts/` composes consumer-shaped Iceberg marts (`mart_*`) from
+the Silver star schema in the same Polaris `lakehouse` namespace. The first
+mart, `mart_population_evolution` (Issue #117), provides one row per current
+commune and census year with population evolution and department/region ranks.
+It is built from `fact_population` and the current `dim_communes` SCD version,
+and consumed by reports, the visited-towns dashboard builder, and the
+visit-all-towns blog query. `dim_commune_monument_stats` is planned to move to
+a Gold mart (`mart_commune_monument_stats`) during #100 naming work. Future
+marts follow the same pattern: join Silver dimensions/facts/bridges rather than
+reaching into Bronze.
 
 ## Keeping the reference current
 

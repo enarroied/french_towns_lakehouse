@@ -5,7 +5,6 @@ from flows_bronze.shared.audit import preflight
 from flows_bronze.shared.dbt import run_and_test
 from flows_bronze.shared.dbt import stage_external_sources
 from flows_silver.shared.database import ensure_work_database_exists
-from flows_silver.shared.output import handle_outputs
 from flows_silver.shared.validation import validate_inputs
 from prefect import flow
 from prefect import task
@@ -45,8 +44,7 @@ def transformation_current_labels() -> None:
         validate_inputs(source_names=["zip_codes"])
         run_stage_external_sources()
         run_label_models()
-        handle_outputs(model_names=["dim_labels", "fact_labels"], run_id=run_id)
-        finalize_run(run_id=run_id, status="SUCCESS", number_files=2)
+        finalize_run(run_id=run_id, status="SUCCESS", number_files=0)
     except Exception:
         finalize_run(run_id=run_id, status="FAILED")
         raise
