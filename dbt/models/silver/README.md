@@ -34,10 +34,10 @@ models/
 
 | Model type | Models | Storage / strategy |
 |------------|--------|--------------------|
-| SCD Type 2 dimensions (`iceberg_scd2`) | `dim_communes`, `dim_geography`, `dim_zip_codes`, `dim_neighbour_communes`, `dim_monument`, `dim_criminality_indicateur` | Polaris Iceberg `lakehouse.dim_*`; history merge |
+| SCD Type 2 dimensions (`iceberg_scd2`) | `dim_communes`, `dim_geography`, `dim_zip_codes`, `bridge_neighbour_communes` (SCD bridge), `dim_monument`, `dim_criminality_indicateur` | Polaris Iceberg `lakehouse.dim_*`; history merge |
 | Type 1 / reference dimensions (`iceberg_table`) | `dim_calendar`, `dim_commune_monument_stats`, `dim_equipment`, `dim_labels`, `dim_source` | Polaris Iceberg `lakehouse.dim_*`; full rebuild |
 | Facts (`iceberg_table`) | `fact_population`, `fact_salaries`, `fact_equipment`, `fact_unemployment`, `fact_income`, `fact_criminality`, `fact_classification_history` | Polaris Iceberg `lakehouse.fact_*`; full rebuild |
-| Bridges (`iceberg_table`) | `bridge_communes_zip_codes`, `bridge_monument_communes`, `bridge_source_links` | Polaris Iceberg `lakehouse.bridge_*`; full rebuild |
+| Bridges (`iceberg_table`) | `bridge_communes_zip_codes`, `bridge_monument_communes`, `bridge_source_links`, `bridge_neighbour_communes_symmetric` | Polaris Iceberg `lakehouse.bridge_*`; full rebuild |
 
 The dbt project defaults configure `+database: polaris`, `+schema: lakehouse`,
 and `+materialized: iceberg_table`; SCD models override the materialization with
@@ -48,8 +48,8 @@ SCD Type 2 dimensions keep full history in Polaris with deterministic `id`,
 `inserted_at`. The six SCD tables are documented in detail in
 [`docs/scd2-migration.md`](../../../docs/scd2-migration.md).
 
-Facts referencing SCD dimensions carry both the version FK (`<dim>_id`) and the
-stable entity FK (`<dim>_entity_id`). Historical commune codes absent from the
+Any model referencing an SCD dimension carries both the version FK (`<dim>_id`)
+and the stable entity FK (`<dim>_entity_id`). Historical commune codes absent from the
 current COG (`fact_income`, `fact_unemployment`) keep their stable entity key
 and leave the version FK `NULL` until historical commune mapping is addressed;
 these are documented as naming exceptions.
@@ -61,10 +61,10 @@ these are documented as naming exceptions.
 | Dimension (SCD2) | `dim_communes` | Administrative dimension of all French communes including COM territories |
 | Dimension (SCD2) | `dim_geography` | Spatial boundaries and geometry of all French communes |
 | Dimension (SCD2) | `dim_zip_codes` | ZIP code to commune mapping |
-| Dimension (SCD2) | `dim_neighbour_communes` | Neighbouring commune pairs |
+| Bridge (SCD2) | `bridge_neighbour_communes` + `bridge_neighbour_communes_symmetric` | Canonical neighbouring commune pairs and symmetric lookup |
 | Dimension (SCD2) | `dim_monument` | Historical monuments (Mérimée database) |
 | Dimension (SCD2) | `dim_criminality_indicateur` | Criminality offense indicator labels |
-| Dimension | `dim_source` | Data source provenance (19 tracked sources) |
+| Dimension | `dim_source` | Data source provenance (27 tracked sources) |
 | Dimension | `dim_equipment` | Equipment type code-to-name mapping |
 | Dimension | `dim_calendar` | Calendar dimension |
 | Dimension | `dim_commune_monument_stats` | Commune-level monument counts (planned Gold mart in #100) |
@@ -95,7 +95,7 @@ provenance system:
   stable entity keys. `assert_bridge_source_links_coverage` enforces expected
   model/source pairs.
 
-**Multi-source models:** `fact_population` (5 sources), `dim_communes` (2 sources), `dim_labels` (7 sources). All others have 1 source each.
+**Multi-source models:** `fact_population` and `mart_population_evolution` (5 sources each), `dim_geography` (5), `dim_labels` (7, placeholder). All others have 1 source each. `dim_source`, `bridge_source_links`, `bridge_neighbour_communes_symmetric` are technical/derived and intentionally exempt.
 
 ### Usage
 

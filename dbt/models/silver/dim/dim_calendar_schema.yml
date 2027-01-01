@@ -2,7 +2,7 @@ version: 2
 
 models:
   - name: dim_calendar
-    description: "Master calendar dimension — one row per day from 1900-01-01 to 2100-12-31 with holidays, religious calendars, market closures, and 5th-Republic political context"
+    description: "Master calendar dimension — one row per day from 1800-01-01 to 2100-12-31 with holidays, religious calendars, market closures, and 5th-Republic political context"
     meta:
       grain: [id]
 

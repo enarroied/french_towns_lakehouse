@@ -22,7 +22,7 @@ dim_labels,16
 dim_labels,17
 dim_labels,18
 dim_labels,19
-dim_neighbour_communes,8
+bridge_neighbour_communes,8
 fact_unemployment,21
 dim_monument,22
 bridge_monument_communes,22

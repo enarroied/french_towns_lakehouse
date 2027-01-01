@@ -37,7 +37,7 @@ UNION ALL
 UNION ALL
 {{ bridge_source_links_simple('bridge_monument_communes', "monument_reference || '|' || commune_code", ['monuments_historiques']) }}
 UNION ALL
-{{ bridge_source_links_simple('dim_neighbour_communes', "neighbour_entity_id", ['french_communes'], where_clause='t.is_current') }}
+{{ bridge_source_links_simple('bridge_neighbour_communes', "neighbour_entity_id", ['french_communes'], where_clause='t.is_current') }}
 UNION ALL
 {{ bridge_source_links_simple('dim_criminality_indicateur', 'criminality_indicateur_entity_id::VARCHAR', ['criminality'], where_clause='t.is_current') }}
 UNION ALL

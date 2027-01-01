@@ -91,6 +91,7 @@ SELECT
     m.monument_id,
     e.monument_reference AS monument_entity_id,
     e.event_date,
+    CAST(STRFTIME(e.event_date, '%Y%m%d') AS INTEGER) AS calendar_id,
     e.new_protection_level,
     e.new_protection_scope,
     e.previous_protection_level,

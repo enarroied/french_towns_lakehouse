@@ -9,14 +9,14 @@ booleans:
 measure_patterns:
   count:        { pattern: "_count$",        type: integer, range: ">= 0" }
   amount:       { pattern: "_amount$",       type: numeric }
-  share:        { pattern: "_share$",        type: numeric, range: [0, 1] }
+  percent:      { pattern: "_percent$",      type: numeric, range: [0, 100], signed_allowed: true }
   per_thousand: { pattern: "_per_thousand$", type: numeric, range: [0, 1000] }
   duration:     { pattern: "_(seconds|minutes|hours|days)$", type: numeric }
 
 banned_synonyms:
   count:    ["^nb_", "_nb$", "^number_", "_number$", "_cnt$", "_qty$"]
   amount:   ["^sum_", "_sum$", "_total$", "_amt$"]
-  share:    ["_pct$", "_percent$", "_ratio$", "_index$", "_coeff$", "_coefficient$"]
+  percent:  ["_share$", "_pct$", "_ratio$", "_index$", "_coeff$", "_coefficient$", "_rate$"]
   permille: ["_pm$", "_per_mille$"]
   duration: ["_dur$", "_secs$", "_mins$"]
 

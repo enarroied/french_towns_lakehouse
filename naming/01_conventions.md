@@ -117,12 +117,16 @@ doesn't collide with `id` or banned tokens — not a required convention.
 |---|---|---|
 | count | `_count` | `nb_`, `_nb`, `number_`, `_number`, `_cnt`, `_qty` |
 | amount (money) | `_amount` | `sum_`, `_sum`, `_total`, `_amt` |
-| share (0–1) | `_share` | `_pct`, `_percent`, `_ratio`, `_index`, `_coeff` |
+| percent (0–100) | `_percent` | `_share`, `_pct`, `_ratio`, `_index`, `_coeff`, `_rate` |
 | per-thousand | `_per_thousand` | `_pm`, `_per_mille` |
 | duration | `_seconds`/`_minutes`/`_hours`/`_days` | `_dur`, `_secs`, `_mins` |
 
 Every measure is `<entity>_<semantic>`: `orders_count`, `revenue_amount`,
-`margin_share`, `churn_per_thousand`, `delivery_days`.
+`margin_percent`, `churn_per_thousand`, `delivery_days`.
+
+Percentages use the canonical `_percent` suffix on a **0–100 scale** (signed
+values such as `tax_percent` are allowed where meaningful). Do not use
+`_share` or `_rate` for percent values; use `_per_thousand` for per-mille.
 
 Aggregates are `fact_*` at a coarser grain — same measure suffixes, no
 `agg_` prefix, no `sum_`/`_total` exception.
@@ -147,10 +151,10 @@ enforcing a canonical order (e.g. `town_id < twin_town_id`).
   from the canonical pair.
 - Business grain: **unordered** pair uniqueness — `least(a,b), greatest(a,b)`.
   This makes `(A,B)` and `(B,A)` impossible to both exist.
-- **Mandatory symmetric view**: every bridge gets a companion view that unions
-  both directions so consumers can query `WHERE town_id = X` regardless of
-  which side X landed on. This view is a *required* part of the bridge
-  pattern, not optional.
+- **Mandatory symmetric companion**: every bridge gets a companion view or
+  table that unions both directions so consumers can query `WHERE town_id = X`
+  regardless of which side X landed on. This companion is a *required* part of
+  the bridge pattern, not optional.
 - Bridge rules: no measure columns; ≥2 FKs; composite grain uniqueness.
 
 ## 10. Non-Kimball presentation tables

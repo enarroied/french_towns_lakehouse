@@ -312,7 +312,7 @@
     "href": "source-notes/dim-calendar/index.html",
     "title": "Building dim_calendar: one clock for the whole lakehouse",
     "section": "",
-    "text": "Clock in Limoux\nMost of the lakehouse is about places, but nearly every analysis also needs a date. Rather than repeating date logic in every model, I built dim_calendar as one shared daily calendar covering 1900-01-01 to 2100-12-31."
+    "text": "Clock in Limoux\nMost of the lakehouse is about places, but nearly every analysis also needs a date. Rather than repeating date logic in every model, I built dim_calendar as one shared daily calendar covering 1800-01-01 to 2100-12-31."
   },
   {
     "objectID": "source-notes/dim-calendar/index.html#why-a-calendar-dimension",
@@ -340,7 +340,7 @@
     "href": "source-notes/dim-calendar/index.html#current-limits",
     "title": "Building dim_calendar: one clock for the whole lakehouse",
     "section": "Current limits",
-    "text": "Current limits\n\nThe date spine is fixed to 1900–2100.\nLunar illumination is a simple triangle approximation and the phase bands are my own convention; it is meant for exploratory analysis, not precise astronomy.\nReligious flags are based on broad country-level calendars and are approximations, not authoritative religious calendars.\nThe political timelines are manually maintained and need updating when a president, prime minister, or legislature changes — or if the Fifth Republic ever ends and is replaced by another regime (a new republic, a monarchy, an empire, or something else).\n\nThose conventions are written down in the generator code and schema YAML, so they can be adjusted deliberately if a downstream analysis needs something more precise."
+    "text": "Current limits\n\nThe date spine is fixed to 1800–2100.\nHistorical enrichments before 1900 are incomplete where the Python libraries cannot calculate them (see #151).\nLunar illumination is a simple triangle approximation and the phase bands are my own convention; it is meant for exploratory analysis, not precise astronomy.\nReligious flags are based on broad country-level calendars and are approximations, not authoritative religious calendars.\nThe political timelines are manually maintained and need updating when a president, prime minister, or legislature changes — or if the Fifth Republic ever ends and is replaced by another regime (a new republic, a monarchy, an empire, or something else).\n\nThose conventions are written down in the generator code and schema YAML, so they can be adjusted deliberately if a downstream analysis needs something more precise."
   },
   {
     "objectID": "source-notes/bpe-data-evolution/index.html",

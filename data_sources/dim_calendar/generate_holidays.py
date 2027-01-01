@@ -33,7 +33,9 @@ from lunarcalendar.festival import XiaoNian
 
 
 OUTPUT_DIR = Path(__file__).parent
-START_YEAR = 1900
+# Keep in sync with dbt vars calendar_start_date/calendar_end_date in dbt_project.yml.
+# 1800 covers pre-1900 historical facts (e.g. monument protection events from 1841).
+START_YEAR = 1800
 END_YEAR = 2100
 YEAR_RANGE = list(range(START_YEAR, END_YEAR + 1))
 

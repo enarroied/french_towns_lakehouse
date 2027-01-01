@@ -33,8 +33,11 @@ CREATE OR REPLACE VIEW gold.dim_communes AS
 CREATE OR REPLACE VIEW gold.dim_geography AS
     SELECT * FROM polaris.lakehouse.dim_geography WHERE is_current;
 
-CREATE OR REPLACE VIEW gold.dim_neighbour_communes AS
-    SELECT * FROM polaris.lakehouse.dim_neighbour_communes WHERE is_current;
+CREATE OR REPLACE VIEW gold.bridge_neighbour_communes AS
+    SELECT * FROM polaris.lakehouse.bridge_neighbour_communes WHERE is_current;
+
+CREATE OR REPLACE VIEW gold.bridge_neighbour_communes_symmetric AS
+    SELECT * FROM polaris.lakehouse.bridge_neighbour_communes_symmetric;
 
 CREATE OR REPLACE VIEW gold.dim_zip_codes AS
     SELECT * FROM polaris.lakehouse.dim_zip_codes WHERE is_current;
@@ -122,8 +125,11 @@ CREATE OR REPLACE VIEW silver.dim_communes AS
 CREATE OR REPLACE VIEW silver.dim_geography AS
     SELECT * FROM polaris.lakehouse.dim_geography;
 
-CREATE OR REPLACE VIEW silver.dim_neighbour_communes AS
-    SELECT * FROM polaris.lakehouse.dim_neighbour_communes;
+CREATE OR REPLACE VIEW silver.bridge_neighbour_communes AS
+    SELECT * FROM polaris.lakehouse.bridge_neighbour_communes;
+
+CREATE OR REPLACE VIEW silver.bridge_neighbour_communes_symmetric AS
+    SELECT * FROM polaris.lakehouse.bridge_neighbour_communes_symmetric;
 
 CREATE OR REPLACE VIEW silver.dim_zip_codes AS
     SELECT * FROM polaris.lakehouse.dim_zip_codes;

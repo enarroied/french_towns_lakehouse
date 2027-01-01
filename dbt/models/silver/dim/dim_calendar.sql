@@ -1,5 +1,5 @@
 WITH calendar AS (
-    SELECT CAST(UNNEST(GENERATE_SERIES(DATE '1900-01-01', DATE '2100-12-31', INTERVAL 1 DAY)) AS DATE) AS date
+    SELECT CAST(UNNEST(GENERATE_SERIES(DATE '{{ var("calendar_start_date") }}', DATE '{{ var("calendar_end_date") }}', INTERVAL 1 DAY)) AS DATE) AS date
 ),
 calendar_parts AS (
     SELECT

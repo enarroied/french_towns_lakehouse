@@ -24,7 +24,7 @@ WITH expected(target_table, source_name) AS (
         ('dim_commune_monument_stats', 'monuments_historiques'),
         ('bridge_communes_zip_codes', 'zip_codes'),
         ('bridge_monument_communes', 'monuments_historiques'),
-        ('dim_neighbour_communes', 'french_communes'),
+        ('bridge_neighbour_communes', 'french_communes'),
         ('dim_criminality_indicateur', 'criminality'),
         ('fact_criminality', 'criminality'),
         ('fact_classification_history', 'monuments_historiques'),
@@ -38,7 +38,8 @@ exempt(target_table) AS (
     VALUES
         ('dim_source'),
         ('bridge_source_links'),
-        ('dim_labels')
+        ('dim_labels'),
+        ('bridge_neighbour_communes_symmetric')
 ),
 actual AS (
     SELECT

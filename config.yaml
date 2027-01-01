@@ -458,7 +458,7 @@ source_links:
     sources: [11]
   - model: dim_labels
     sources: [13, 14, 15, 16, 17, 18, 19]
-  - model: dim_neighbour_communes
+  - model: bridge_neighbour_communes
     sources: [8]
   - model: fact_unemployment
     sources: [21]

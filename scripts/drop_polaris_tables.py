@@ -23,7 +23,8 @@ TABLES = [
     "bridge_communes_zip_codes",
     "fact_population",
     "fact_salaries",
-    "dim_neighbour_communes",
+    "bridge_neighbour_communes",
+    "bridge_neighbour_communes_symmetric",
     "fact_equipment",
     "dim_equipment",
     "dim_labels",
@@ -42,6 +43,7 @@ TABLES = [
 ]
 
 API_BASE = "http://localhost:8181/api/catalog/v1"
+CATALOG = "french_towns"
 NAMESPACE = "lakehouse"
 REALM = "POLARIS"
 CLIENT_ID = os.environ["POLARIS_CLIENT_ID"]
@@ -60,7 +62,7 @@ def _get_token() -> str:
 
 
 def drop_table(token: str, table_name: str) -> None:
-    url = f"{API_BASE}/namespaces/{NAMESPACE}/tables/{table_name}?purgeRequested=false"
+    url = f"{API_BASE}/{CATALOG}/namespaces/{NAMESPACE}/tables/{table_name}?purgeRequested=false"
     resp = httpx.delete(
         url,
         headers={

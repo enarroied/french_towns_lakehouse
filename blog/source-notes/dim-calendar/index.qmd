@@ -10,7 +10,7 @@ image: "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/f38bd36f-bfc7-
 
 Most of the lakehouse is about places, but nearly every analysis also needs a
 date. Rather than repeating date logic in every model, I built `dim_calendar` as
-one shared daily calendar covering **1900-01-01 to 2100-12-31**.
+one shared daily calendar covering **1800-01-01 to 2100-12-31**.
 
 ## Why a calendar dimension?
 
@@ -73,7 +73,9 @@ arrive, they can use their actual `calendar_id` (matching `dim_calendar.id`) wit
 
 ## Current limits
 
-- The date spine is fixed to 1900–2100.
+- The date spine is fixed to 1800–2100.
+- Historical enrichments before 1900 are incomplete where the Python libraries
+  cannot calculate them (see #151).
 - Lunar illumination is a simple triangle approximation and the phase bands are
   my own convention; it is meant for exploratory analysis, not precise
   astronomy.

@@ -28,7 +28,7 @@ naming checker in `ci/`, and humans.
      and marts that have one) and business-key `*_code` columns,
      `relationships` on FKs, `accepted_values: [true,false]` on booleans,
      `unique_combination_of_columns` on fact grain and bridge pairs,
-     `accepted_range` on `_share`/`_per_thousand`.
+     `accepted_range` on `_percent`/`_per_thousand`.
    - **Singular tests** on metadata: `dbt/tests/assert_*.sql`
      querying `information_schema.columns` (prefix→type, banned synonyms,
      dims/bridges PK is `id`, fact grain uniqueness, marts have `id` or an

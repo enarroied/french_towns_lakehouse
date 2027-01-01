@@ -18,7 +18,7 @@ SCD_TABLES = {
     "dim_communes",
     "dim_geography",
     "dim_zip_codes",
-    "dim_neighbour_communes",
+    "bridge_neighbour_communes",
     "dim_monument",
     "dim_criminality_indicateur",
 }
@@ -30,7 +30,8 @@ GOLD_TABLES = [
     "bridge_communes_zip_codes",
     "fact_population",
     "fact_salaries",
-    "dim_neighbour_communes",
+    "bridge_neighbour_communes",
+    "bridge_neighbour_communes_symmetric",
     "fact_equipment",
     "dim_equipment",
     "dim_source",
