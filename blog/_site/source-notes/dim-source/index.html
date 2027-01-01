@@ -278,6 +278,10 @@ ul.task-list li input[type="checkbox"] {
 <span class="menu-text">Source Notes</span></a>
   </li>
   <li class="nav-item">
+    <a class="nav-link" href="../../sources/index.html">
+<span class="menu-text">Sources</span></a>
+  </li>
+  <li class="nav-item">
     <a class="nav-link" href="../../dashboards/index.html">
 <span class="menu-text">Dashboards</span></a>
   </li>
@@ -362,7 +366,7 @@ ul.task-list li input[type="checkbox"] {
 <p>Comparing sources could eventually let me use data from one source to enrich or update another, or see where sources agree as an extra signal about reliability. Since this project relies on open data, it is also important to understand its limitations: OpenStreetMap points of interest are community-contributed, so completeness varies from one commune to another.</p>
 <section id="why-a-source-dimension" class="level2">
 <h2 class="anchored" data-anchor-id="why-a-source-dimension">Why a source dimension?</h2>
-<p><code>dim_source</code> gives every dataset a stable <code>id</code> and records its <code>source_name</code>, <code>source_label</code>, <code>organization</code>, <code>domain</code>, <code>reference_url</code>, <code>license</code>, and <code>description</code>. The <code>bridge_source_links</code> table connects modelled rows to those sources using <code>target_table</code>, <code>target_key</code>, and <code>source_id</code>. That turns provenance into something you can join and filter: I can ask which rows came from BPE or INSEE COG, which organization published a table, or which license applies to a subset of data.</p>
+<p><code>dim_source</code> gives every dataset a stable <code>id</code> and records its <code>source_name</code>, <code>source_label</code>, <code>organization</code>, <code>domain</code>, <code>source_type</code>, <code>data_types</code>, <code>reference_url</code>, <code>license</code>, and <code>description</code>. The <code>bridge_source_links</code> table connects modelled rows to those sources using <code>target_table</code>, <code>target_key</code>, and <code>source_id</code>. That turns provenance into something you can join and filter: I can ask which rows came from BPE or INSEE COG, which organization published a table, which license applies to a subset of data, or which sources are labelled <code>social</code>, <code>economic</code>, <code>political</code>, or <code>sport</code>. The <a href="../../sources/index.html">Sources catalogue</a> lays out the same labels for every source, together with archived Bronze proofs.</p>
 <p>This is what makes future comparison possible: once several sources overlap on the same territory or topic, source IDs let me compare them side by side or analyse differences by provider.</p>
 </section>
 <section id="how-it-is-built" class="level2">

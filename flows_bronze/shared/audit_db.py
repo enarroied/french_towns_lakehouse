@@ -25,6 +25,7 @@ load_dotenv(find_dotenv())
 
 if TYPE_CHECKING:
     from flows_bronze.scrapers.models import FileMetadata
+    from flows_bronze.shared.proofs import SourceProof
 
 
 DB_URL: str | None = os.environ.get("AUDIT_DATABASE_URL")
@@ -76,6 +77,24 @@ MIGRATIONS: list[str] = [
         bucket TEXT,
         upload_timestamp TIMESTAMP,
         is_latest SMALLINT DEFAULT 1
+    )""",
+    f"""CREATE TABLE IF NOT EXISTS {SCHEMA}.source_proof (
+        proof_id UUID PRIMARY KEY,
+        source_id INTEGER NOT NULL,
+        source_name TEXT NOT NULL,
+        source_url TEXT NOT NULL,
+        extracted_at TIMESTAMPTZ NOT NULL,
+        published_at TIMESTAMPTZ,
+        raw_content TEXT,
+        raw_file_path TEXT NOT NULL,
+        raw_file_sha256 TEXT NOT NULL,
+        raw_file_media_type TEXT NOT NULL,
+        confidence_hint TEXT NOT NULL CHECK (confidence_hint IN ('high', 'medium', 'low')),
+        agent_version TEXT NOT NULL,
+        notes TEXT,
+        run_id UUID REFERENCES {SCHEMA}.flow_run_metadata(run_id),
+        inserted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (source_id, raw_file_sha256, agent_version)
     )""",
 ]
 
@@ -259,6 +278,82 @@ def write_file_metadata(
         conn.commit()
     finally:
         _put_conn(conn)
+
+
+## ── Source proofs ──────────────────────────────────────────────────────
+
+
+def insert_source_proof(proof: SourceProof) -> bool:
+    """Insert a source proof record, ignoring exact duplicate extractions.
+
+    Returns True when a new row was inserted, False when an equivalent proof
+    (same source, raw file hash, and agent version) already exists.
+    """
+    conn = _get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"INSERT INTO {SCHEMA}.source_proof "
+                "(proof_id, source_id, source_name, source_url, extracted_at, "
+                "published_at, raw_content, raw_file_path, raw_file_sha256, "
+                "raw_file_media_type, confidence_hint, agent_version, notes, run_id) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+                "ON CONFLICT (source_id, raw_file_sha256, agent_version) DO NOTHING",
+                [
+                    proof.proof_id,
+                    proof.source_id,
+                    proof.source_name,
+                    proof.source_url,
+                    proof.extracted_at,
+                    proof.published_at,
+                    proof.raw_content,
+                    proof.raw_file_path,
+                    proof.raw_file_sha256,
+                    proof.raw_file_media_type,
+                    proof.confidence_hint,
+                    proof.agent_version,
+                    proof.notes,
+                    proof.run_id,
+                ],
+            )
+            inserted = cur.rowcount > 0
+        conn.commit()
+    finally:
+        _put_conn(conn)
+    return inserted
+
+
+def list_source_proofs() -> list[SourceProof]:
+    """Return all source proof records ordered by source and newest first."""
+    from flows_bronze.shared.proofs import SourceProof  # noqa: PLC0415
+
+    rows = query(
+        f"SELECT proof_id, source_id, source_name, source_url, extracted_at, "
+        f"published_at, raw_content, raw_file_path, raw_file_sha256, "
+        f"raw_file_media_type, confidence_hint, agent_version, notes, run_id, "
+        f"inserted_at FROM {SCHEMA}.source_proof "
+        "ORDER BY source_id, inserted_at DESC, proof_id"
+    )
+    return [
+        SourceProof(
+            proof_id=str(row[0]),
+            source_id=row[1],
+            source_name=row[2],
+            source_url=row[3],
+            extracted_at=row[4],
+            published_at=row[5],
+            raw_content=row[6],
+            raw_file_path=row[7],
+            raw_file_sha256=row[8],
+            raw_file_media_type=row[9],
+            confidence_hint=row[10],
+            agent_version=row[11],
+            notes=row[12],
+            run_id=str(row[13]) if row[13] is not None else None,
+            inserted_at=row[14],
+        )
+        for row in rows
+    ]
 
 
 def log_upload(

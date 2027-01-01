@@ -38,6 +38,8 @@ downloads:
     extensions:
       - .csv
     domain: "demographics"
+    source_type: download
+    data_types: [demographics, social]
     target_folder: "demographics"
 
   - name: "salaries"
@@ -58,6 +60,8 @@ downloads:
     extensions:
       - .csv
     domain: "demographics"
+    source_type: download
+    data_types: [demographics, economic]
     target_folder: "demographics"
 
   - name: "births"
@@ -75,6 +79,8 @@ downloads:
     extensions:
       - .csv
     domain: "demographics"
+    source_type: download
+    data_types: [demographics, social]
     target_folder: "demographics"
 
   - name: "deaths"
@@ -95,6 +101,8 @@ downloads:
     extensions:
       - .csv
     domain: "demographics"
+    source_type: download
+    data_types: [demographics, social]
     target_folder: "demographics"
 
   - name: "family"
@@ -114,6 +122,8 @@ downloads:
     extensions:
       - .csv
     domain: "demographics"
+    source_type: download
+    data_types: [demographics, social]
     target_folder: "demographics"
 
   - name: "migration"
@@ -131,6 +141,8 @@ downloads:
     extensions:
       - .csv
     domain: "demographics"
+    source_type: download
+    data_types: [demographics, social]
     target_folder: "demographics"
 
   - name: "french_communes"
@@ -149,6 +161,8 @@ downloads:
     extensions:
       - .geojson
     domain: "geography"
+    source_type: download
+    data_types: [geography, administrative]
     target_folder: "geography"
 
   - name: "cog_ensemble"
@@ -179,6 +193,8 @@ downloads:
       - ".csv"
       - ".csv"
     domain: "geography"
+    source_type: download
+    data_types: [geography, administrative]
     target_folder: "geography"
 
   - name: "zip_codes"
@@ -200,6 +216,8 @@ downloads:
     extensions:
       - .csv
     domain: "geography"
+    source_type: download
+    data_types: [geography, administrative]
     target_folder: "geography"
 
   - name: "bpe"
@@ -219,6 +237,8 @@ downloads:
     extensions:
       - .csv
     domain: "equipment"
+    source_type: download
+    data_types: [equipment, social, economic]
     target_folder: "equipment"
 
   - name: "mountain_zones"
@@ -236,6 +256,8 @@ downloads:
     extensions:
       - .csv
     domain: "geography"
+    source_type: download
+    data_types: [geography, environment]
     target_folder: "geography"
 
   - name: "littoral"
@@ -253,6 +275,8 @@ downloads:
     extensions:
       - .csv
     domain: "geography"
+    source_type: download
+    data_types: [geography, environment]
     target_folder: "geography"
 
   - name: "criminality"
@@ -270,6 +294,8 @@ downloads:
     extensions:
       - .parquet
     domain: "public_safety"
+    source_type: download
+    data_types: [safety, political]
     target_folder: "criminality"
 
 scrapers:
@@ -283,6 +309,8 @@ scrapers:
     module: "flows_bronze.scrapers.scrape_petites_cites"
     enabled: true
     domain: "labels"
+    source_type: scrape
+    data_types: [tourism, culture]
     target_folder: "labels"
     url: "https://www.petitescitesdecaractere.com/cites-sitemap.xml"
     user_agent: "FrenchTownsBot/1.0 (contact: eric.narro.ied@gmail.com)"
@@ -298,6 +326,8 @@ scrapers:
     module: "flows_bronze.scrapers.scrape_villes_fleuries"
     enabled: true
     domain: "labels"
+    source_type: scrape
+    data_types: [environment, tourism]
     target_folder: "labels"
     url: "https://villes-et-villages-fleuris.com/les-communes-labelisees"
     endpoint: "https://villes-et-villages-fleuris.com/pages/post/commune"
@@ -315,6 +345,8 @@ scrapers:
     module: "flows_bronze.scrapers.scrape_plus_beaux_villages"
     enabled: true
     domain: "labels"
+    source_type: scrape
+    data_types: [tourism, culture]
     target_folder: "labels"
     url: "https://www.les-plus-beaux-villages-de-france.org/fr/nos-villages/"
     user_agent: "FrenchTownsBot/1.0 (contact: eric.narro.ied@gmail.com)"
@@ -329,6 +361,8 @@ scrapers:
     module: "flows_bronze.scrapers.scrape_villes_prudentes"
     enabled: true
     domain: "labels"
+    source_type: scrape
+    data_types: [safety, social]
     target_folder: "labels"
     url: "https://www.villeprudente.fr/les-villes-labellisees/"
     user_agent: "FrenchTownsBot/1.0 (contact: eric.narro.ied@gmail.com)"
@@ -343,6 +377,8 @@ scrapers:
     module: "flows_bronze.scrapers.scrape_village_etape"
     enabled: true
     domain: "labels"
+    source_type: scrape
+    data_types: [tourism]
     target_folder: "labels"
     url: "https://village-etape.fr/nos-village-etape/"
     user_agent: "FrenchTownsBot/1.0 (contact: eric.narro.ied@gmail.com)"
@@ -358,6 +394,8 @@ scrapers:
     module: "flows_bronze.scrapers.scrape_famille_plus"
     enabled: true
     domain: "labels"
+    source_type: scrape
+    data_types: [tourism, family]
     target_folder: "labels"
     url: "https://www.familleplus.fr/fr/le-label/carte"
     user_agent: "FrenchTownsBot/1.0 (contact: eric.narro.ied@gmail.com)"
@@ -373,6 +411,8 @@ custom_parsers:
     module: "flows_bronze.custom_parsers.parse_ville_sportive"
     enabled: true
     domain: "labels"
+    source_type: pdf
+    data_types: [sport]
     target_folder: "labels"
     input_dir: "data_sources/ville_active_sportive"
     pdf_file: "2025-palmares.pdf"
@@ -383,6 +423,8 @@ sources:
     source_label: "Équipements — code-to-name mapping"
     organization: INSEE BPE
     domain: equipment
+    source_type: derived
+    data_types: [equipment]
     reference_url: "https://www.insee.fr/fr/metadonnees/source/operation/s2216/politique-diffusion"
     license: "INSEE BPE license"
     description: "Equipment type code-to-name mapping table (derived from BPE nomenclature)"
@@ -391,6 +433,8 @@ sources:
     source_label: "Base CC Emploi — Population Active"
     organization: INSEE
     domain: demographics
+    source_type: download
+    data_types: [demographics, economic]
     reference_url: "https://www.insee.fr/fr/metadonnees/source/operation/s2125"
     license: "INSEE RP license"
     description: "Employment and unemployment data from INSEE base-cc-emploi-pop-active (2006-2022)"
@@ -399,6 +443,8 @@ sources:
     source_label: "Immeubles protégés — Monuments Historiques"
     organization: "Ministère de la Culture"
     domain: cultural_heritage
+    source_type: download
+    data_types: [culture, heritage]
     reference_url: "https://www.data.gouv.fr/datasets/immeubles-proteges-au-titre-des-monuments-historiques-2"
     license: "Open License (etalab)"
     description: "Protected historical buildings in France (Mérimée database)"
@@ -407,6 +453,8 @@ sources:
     source_label: "Altitude stats from BD ALTI® 25m"
     organization: IGN
     domain: geography
+    source_type: derived
+    data_types: [geography, environment]
     reference_url: "https://geoservices.ign.fr/bdalti"
     license: "Open License (etalab)"
     description: "Minimum, maximum, and mean altitude per commune computed from BD ALTI® 25m COG raster"
@@ -416,6 +464,8 @@ sources:
     source_label: "Island commune classification"
     organization: "Wikipedia — Îles du Ponant et communes insulaires"
     domain: geography
+    source_type: manual
+    data_types: [geography]
     reference_url: "https://fr.wikipedia.org/wiki/Liste_des_%C3%AEles_de_France"
     license: "Wikipedia CC-BY-SA"
     description: "Hand-curated classification of communes on islands: is_insular for whole-department islands, is_island_commune for mainland island communes"
@@ -425,6 +475,8 @@ sources:
     source_label: "Filosofi — Revenus et pauvreté des ménages"
     organization: INSEE
     domain: income
+    source_type: download
+    data_types: [economic, social]
     reference_url: "https://www.insee.fr/fr/metadonnees/source/operation/s2063"
     license: "INSEE RP license"
     description: "Disposable income, poverty, inequality and income composition by commune (Filosofi 2013–2023)"
@@ -434,6 +486,8 @@ sources:
     source_label: "Calendrier — générateurs locaux"
     organization: "Local Python generators"
     domain: calendar
+    source_type: local_generator
+    data_types: [calendar, political, culture]
     reference_url: ""
     license: "Generated locally"
     description: "Local daily calendar enrichment: French public holidays, Euronext Paris closures, religious holidays, lunar phases, and Fifth Republic political timelines"

@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://french-towns-lakehouse.local/schemas/source_proof.schema.json",
+  "title": "Bronze source proof",
+  "description": "Audit record proving how a raw source artefact was extracted and where its immutable file archive lives.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "proof_id",
+    "source_id",
+    "source_name",
+    "source_url",
+    "extracted_at",
+    "published_at",
+    "raw_content",
+    "raw_file_path",
+    "raw_file_sha256",
+    "raw_file_media_type",
+    "confidence_hint",
+    "agent_version",
+    "notes"
+  ],
+  "properties": {
+    "proof_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "source_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "source_name": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "source_url": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://"
+    },
+    "extracted_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "published_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "raw_content": {
+      "type": ["string", "null"]
+    },
+    "raw_file_path": {
+      "type": "string",
+      "pattern": "^s3://[^/]+/proofs/[a-z0-9_]+/[0-9a-f]{64}_.+"
+    },
+    "raw_file_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "raw_file_media_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "confidence_hint": {
+      "type": "string",
+      "enum": ["high", "medium", "low"]
+    },
+    "agent_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "notes": {
+      "type": ["string", "null"]
+    },
+    "run_id": {
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
+    "inserted_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    }
+  }
+}

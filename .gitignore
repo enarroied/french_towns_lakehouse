@@ -25,6 +25,9 @@ blog/data/*
 !blog/data/img/
 !blog/data/img/*
 
+# Source-proof snapshot rendered on the /sources/ page (tracked)
+!blog/data/source_proofs.json
+
 # Generated dbt docs copied into the blog output for local previews
 blog/_site/docs/
 

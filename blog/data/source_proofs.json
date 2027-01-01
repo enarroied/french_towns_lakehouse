@@ -1,0 +1,18 @@
+[
+  {
+    "proof_id": "4eab39a3-5c8d-4382-96af-ba10e3975af0",
+    "source_id": 19,
+    "source_name": "ville_sportive",
+    "source_label": "Ville Active et Sportive",
+    "source_url": "https://www.ville-active-et-sportive.com/",
+    "extracted_at": "2027-01-01T21:37:17.899056+00:00",
+    "published_at": null,
+    "confidence_hint": "medium",
+    "agent_version": "parse_ville_sportive@1.0.0",
+    "notes": "Parsed from the 2025 Palmarès PDF with pdfplumber using native text extraction and column-layout heuristics. Publication date is not stated in the document; the PDF modification date is not treated as a publication date.",
+    "raw_file_path": "s3://evidence-archive/proofs/ville_sportive/a9cfeedf1c96216b5e2cb75bd0b6e76d338fa93af65b9fa0c0822434f80dcc81_2025-palmares.pdf",
+    "raw_file_sha256": "a9cfeedf1c96216b5e2cb75bd0b6e76d338fa93af65b9fa0c0822434f80dcc81",
+    "raw_file_media_type": "application/pdf",
+    "raw_content_excerpt": "Palmarès 2025 Vous pouvez retrouver l’ensemble de nos villes labellisées depuis 2017 sur notre site internet www.ville-active-et-sportive.com Montréal-la-Cluse (1) Bois-Guillaume (76) Naucelle (12) Bonneuil-sur-Marne (94) Neufchâtel-Hardelot (62) Bouray-sur-Juine (91) Neuves-Maisons (54) Bourgs-sur-Colagne (48) Oignies (62) Bousse (57) Ploufragan (22) Braud-et-Saint-Louis (33) Port-Saint-Louis-du-Rhône (13) Briatexte (81) 95 villes “1 LAURIER” Pouilly (57) Briec-de-l'Odet (29) Propriano (20) Buchelay (78) Aire-sur-l'Adour (40) Reichstett (67) Buxerolles (86) Amanvillers (57) Ressons-le-Long (…"
+  }
+]

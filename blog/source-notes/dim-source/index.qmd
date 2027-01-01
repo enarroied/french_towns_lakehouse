@@ -20,12 +20,14 @@ Comparing sources could eventually let me use data from one source to enrich or 
 ## Why a source dimension?
 
 `dim_source` gives every dataset a stable `id` and records its `source_name`,
-`source_label`, `organization`, `domain`, `reference_url`, `license`, and
-`description`. The `bridge_source_links` table connects modelled rows to those
-sources using `target_table`, `target_key`, and `source_id`. That turns provenance
-into something you can join and filter: I can ask which rows came from BPE or INSEE
-COG, which organization published a table, or which license applies to a subset of
-data.
+`source_label`, `organization`, `domain`, `source_type`, `data_types`,
+`reference_url`, `license`, and `description`. The `bridge_source_links` table
+connects modelled rows to those sources using `target_table`, `target_key`, and
+`source_id`. That turns provenance into something you can join and filter: I can
+ask which rows came from BPE or INSEE COG, which organization published a table,
+which license applies to a subset of data, or which sources are labelled
+`social`, `economic`, `political`, or `sport`. The [Sources catalogue](../../sources/index.qmd)
+lays out the same labels for every source, together with archived Bronze proofs.
 
 This is what makes future comparison possible: once several sources overlap on
 the same territory or topic, source IDs let me compare them side by side or

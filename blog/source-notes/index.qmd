@@ -14,7 +14,9 @@ This section covers notes on new, updated, or retired data sources. The goal is 
 **These posts are provenance and change notes**, not analyses, for
 findings from the data, see [Insights](../index.qmd).
 
-For the current source inventory, see
+For the current source inventory, see the
+[Sources catalogue](../sources/index.qmd), which lists every source with its
+producer, source type, thematic labels, and source proofs. The machine-readable
+registry is
 [`config.yaml`](https://github.com/enarroied/french_towns_lakehouse/blob/master/config.yaml),
-the [`dim_source` metadata](https://github.com/enarroied/french_towns_lakehouse/tree/master/data_sources),
-and the `data_sources/` notes in the repository.
+with supporting notes in [`data_sources/`](https://github.com/enarroied/french_towns_lakehouse/tree/master/data_sources).
