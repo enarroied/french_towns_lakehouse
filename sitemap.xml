@@ -2,11 +2,11 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/about.html</loc>
-    <lastmod>2027-01-01T13:16:09.530Z</lastmod>
+    <lastmod>2027-01-01T21:37:45.320Z</lastmod>
   </url>
   <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/posts/commune_names/index.html</loc>
-    <lastmod>2027-01-01T20:14:56.859Z</lastmod>
+    <lastmod>2027-01-01T20:23:08.484Z</lastmod>
   </url>
   <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/source-notes/bpe-data-evolution/index.html</loc>
@@ -14,7 +14,7 @@
   </url>
   <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/source-notes/dim-calendar/index.html</loc>
-    <lastmod>2027-01-01T20:14:56.861Z</lastmod>
+    <lastmod>2027-01-01T20:23:08.485Z</lastmod>
   </url>
   <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/dashboards/departments/index.html</loc>
@@ -37,12 +37,16 @@
     <lastmod>2026-12-30T22:05:41.603Z</lastmod>
   </url>
   <url>
+    <loc>https://enarroied.github.io/french_towns_lakehouse/sources/index.html</loc>
+    <lastmod>2027-01-01T21:37:30.059Z</lastmod>
+  </url>
+  <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/technical-notes/data-model/index.html</loc>
-    <lastmod>2027-01-01T20:14:56.861Z</lastmod>
+    <lastmod>2027-01-01T20:23:08.486Z</lastmod>
   </url>
   <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/technical-notes/architecture/index.html</loc>
-    <lastmod>2027-01-01T20:14:56.861Z</lastmod>
+    <lastmod>2027-01-01T20:23:08.485Z</lastmod>
   </url>
   <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/dashboards/visited-towns/index.html</loc>
@@ -50,15 +54,15 @@
   </url>
   <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/source-notes/index.html</loc>
-    <lastmod>2026-12-30T22:05:41.607Z</lastmod>
+    <lastmod>2027-01-01T21:37:45.319Z</lastmod>
   </url>
   <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/source-notes/dim-source/index.html</loc>
-    <lastmod>2027-01-01T20:14:56.861Z</lastmod>
+    <lastmod>2027-01-01T21:40:13.871Z</lastmod>
   </url>
   <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/posts/visit-all-towns-france/index.html</loc>
-    <lastmod>2027-01-01T20:14:56.860Z</lastmod>
+    <lastmod>2027-01-01T20:23:08.485Z</lastmod>
   </url>
   <url>
     <loc>https://enarroied.github.io/french_towns_lakehouse/posts/hello-world/index.html</loc>
