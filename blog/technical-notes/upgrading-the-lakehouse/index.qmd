@@ -5,36 +5,62 @@ description: "Upgrading Python 3.11 → 3.14, uv, DuckDB 2.x, Polaris, and dbt u
 lang: en
 ---
 
-I started this project early in 2026. The goal was, and is, to use agentic workflows to build a data lakehouse. The project has never been abandonned, it is just too big to ever be finished, so I imagine I'll come and go to it. After almost one year I decided to revisit and clean it, because the naming and the architecture was a mess! Since I was at it, I also decided to upgrade Python and the dependencies, which is always a nice exercise. This project was the perfect excuse to use an agent to do the upgrades.
+I started this project early in 2026. The goal was, and is, to use agentic
+workflows to build a data lakehouse. The project has never been abandoned — it
+is just too big to ever be finished, so I imagine I'll come back to it now and
+then. After almost a year I decided to revisit and clean it up, because the
+naming and architecture were a mess! Since I was at it, I also decided to
+upgrade Python and the dependencies, which is always a nice exercise. This
+project was the perfect excuse to use an agent to do the upgrades.
 
-I uded DeepSeek v 1.4 flash, with an OpenCode Go subscription and OpenCode as a harness for this (like for most of the proect since I started re-working on it in 2026/2027).
+I used DeepSeek V4.1 Flash with an OpenCode Go subscription and OpenCode as the
+harness for this (like for most of the project since I started reworking on it
+in 2026/2027).
 
-Before the upgrades, the project used Python 3.11, which was undergoing security updates (as reported in the [status of Python version](https://devguide.python.org/versions/)). I upgraded up to version 14, which is stable and undergoing bugfixes.
+Before the upgrades, the project used Python 3.11, which was in its
+security-only phase (as shown in the
+[status of Python versions](https://devguide.python.org/versions/)). I upgraded
+all the way to Python 3.14, which is stable and receiving bugfixes.
 
-An agent can do this pretty well, not only faster, but better than a human, and you don't need a frontier model. It is a repetitive task, it requires rigourous implementation, rather than imagination.
+An agent can do this pretty well — often faster and more consistent than I
+would have been — and you don't need a frontier model. It is a repetitive task
+that requires rigorous implementation rather than imagination.
 
-The general idea is to follow an order of small steps, and report every time a decision needs to be taken, this is, if there is any breaking change:
+The general idea is to follow a sequence of small steps and stop every time a
+decision needs to be taken, that is, whenever there is a breaking change:
 
+1. Keep copies of all the data before making any change, in case we need to roll
+   back.
+2. Run the current project before any change and verify that there are no
+   problems before starting.
+3. Run a dependency upgrade using `uv`. So when I say I used an agent, it's
+   true, but `uv` makes this work much easier too!
+4. Run the project again and compare the outputs with the previous ones.
+5. Fix warnings as soon as they appear, using the project's documentation.
+   Today's warnings are tomorrow's breaking changes, and being ahead is the way
+   to go.
+6. Only after upgrading the dependencies, upgrade the Python version...
+7. Repeat for each remaining step: test, upgrade, fix warnings, etc.
 
-1- Keep copies of all the data before we do any change, for an eventual roll back.
-2- Start running the current project before any change, and verify that there are no problems before we start.
-3- Run a dependency upgrade using `uv`. So when I say i used an agent, it's true, but `uv`makes this work way easier, as well!
-4- Run the project again, and compare the outputs to the previous ones.
-5- If we see any warnings appear, they should be fixed ASAP, using the project's documentation, today's warning are tomorrow's breaking changes, and being ahead is the way to go.
-6- Only after upgrading dependencies, we upgrade Python version...
-7 to n - Continue the same way,testing, upgrading, fixing warnings, etc.
+This is how we moved from Python 3.11 to 3.12, then 3.13, then 3.14.
 
-This is how we moved from Python 3.11 to 3.12, then 3.13, then 3.14;
-
-The lakehouse also went from a flat `uv`project to a `uv` workspace; from older dbt, DuckDB, and an unpinned Polaris to dbt 1.12.8, DuckDB 2.0.1, and Polaris 1.10.0; and finally from a Python-driven SCD2 implementation to dbt-owned Iceberg tables.
+The lakehouse also went from a flat `uv` project to a `uv` workspace; from
+older dbt, DuckDB, and an unpinned Polaris to dbt 1.12.8, DuckDB 2.0.1, and
+Polaris 1.10.0; and finally from a Python-driven SCD2 implementation to
+dbt-owned Iceberg tables.
 
 The whole sequence is in git, with tags for each checkpoint:
 `issue102-baseline`, `issue102-pre-upgrade`, `issue102-deps-upgraded`,
 `issue102-py312`, `issue102-py313`, `issue102-py314`, `issue143-verified`,
-and the #141/#149 architecture merges.
+plus the architecture work from #141 and #149.
 
-Acting this way prevents catastrophic changes. However, when a library or a dependency has a major upgrade with breaking changes, we must take a decision. I could let the agent take the decision, but then this would not be a personal project, I guess. I had this problem upgrading to DuckDB version 2.0.1. Actually, the agent took a decision, which was good, but I took a different one, and i explain all that below. But first, I'll paste an AI-generated changelog.
-
+Acting this way prevents catastrophic changes. However, when a library or
+dependency has a major upgrade with breaking changes, we have to make a
+decision. I could let the agent take that decision, but then this would not be
+a personal project, I guess. I ran into this with the DuckDB 2.0.1 upgrade. The
+agent made a choice that was reasonable in the short term, but I decided to go
+a different way, and I explain why below. First, though, here is an AI-generated
+changelog.
 
 ## Changelog (AI-generated)
 
@@ -61,9 +87,10 @@ The stack moved through several breaking changes at once:
   bridges, and Type 1 dimensions moved out of the temporary external-Parquet
   handoff so that **all dbt models materialize directly into Polaris/Iceberg**.
 
-## TDealing with breaking changes
+## Dealing with breaking changes
 
-During issue #143, the goal was conservative: **do not change any existing output**. So the agent added compatibility helpers:
+During issue #143, the goal was conservative: **do not change any existing
+output**. So the agent added compatibility helpers:
 
 - a `legacy_decimal_18_3` macro that reimplemented pre-2.0 DOUBLE → DECIMAL
   rounding;
@@ -71,16 +98,24 @@ During issue #143, the goal was conservative: **do not change any existing outpu
 - `ROUND_EVEN` to preserve an older integer cast;
 - `geometry_always_xy: false` to preserve the old spatial axis-order behavior.
 
-That was an agent-driven choice for a verification upgrade: it gave a reproducible baseline, and the tests could prove that nothing changed. But it also made the SQL harder to read and, more importantly, **preserved bugs along with predictability**.
+That was a reasonable choice for a verification upgrade: it gave a
+reproducible baseline, and the tests could prove that nothing changed. But it
+also made the SQL harder to read and, more importantly, **preserved bugs along
+with predictability**.
 
-The most visible example was spatial output. With `geometry_always_xy: false`, GeoJSON coordinates (longitude, latitude) were interpreted with the declared EPSG:4326 lat/lon axis order in the wrong direction when projecting geometry for area calculations. Paris came out as **268.37 km²** instead of roughly **105.43 km²**. The geometry itself was correct; the derived `area_km2`, centroid, and perimeter values were not.
+The most visible example was spatial output. With `geometry_always_xy: false`,
+GeoJSON coordinates (longitude, latitude) were interpreted with the declared
+EPSG:4326 lat/lon axis order in the wrong direction when projecting geometry
+for area calculations. Paris came out as **268.37 km²** instead of roughly
+**105.43 km²**. The geometry itself was correct; the derived `area_km2`,
+centroid, and perimeter values were not.
 
 Pinning the old behavior would have meant keeping a wrong number forever to
 satisfy a hash comparison.
 
 ## Three ways to handle an engine upgrade
 
-There are two sensible ways to handle an engine upgrade:
+There are three sensible ways to handle an engine upgrade:
 
 | Approach | When it is right | Cost |
 |----------|-------------------|------|
@@ -88,10 +123,23 @@ There are two sensible ways to handle an engine upgrade:
 | **Modernize and re-baseline** | Personal/dev project, no external number contracts, or the old behavior is simply wrong | Values change; you need backups, comparison reports, and transparent documentation |
 | **Production side-by-side migration** | You need both safety and correctness in production | More work: versioned tables/columns, dual-run comparisons, staged consumer cutover, deprecation window |
 
-In a production warehouse I would choose the third path rather than either extreme: a versioned, side-by-side migration. Generate the corrected table or columns next to the old ones (or under a versioned table name), compare both on a schedule, move consumers explicitly, and only then retire the legacy path. That keeps the old numbers available during the transition without
-turning an engine quirk into a permanent data contract.
+In a production warehouse I would choose the third path rather than either
+extreme: a versioned, side-by-side migration. Generate the corrected table or
+columns next to the old ones (or under a versioned table name), compare both
+on a schedule, move consumers explicitly, and only then retire the legacy path.
+That keeps the old numbers available during the transition without turning an
+engine quirk into a permanent data contract.
 
-To reproduce legacy bugs, like the agent did, can make sense if you want to separate issues. Imagine this case: You detect a bug, you correct it, and then all your base  for comparison moves, yet you have more upgrades to make. If you (the agent) mimic old behavior, but with the new dependencies, you can continue your comparison. What the agent didn't do was tell me (I didn't properly review either, so that is my fault and my responsibility, not blaming the agent because the agent is not repsponsible, by definition, it's a tool). The proper behavior would be to immediately report this and open a follow-up issue to revert the patches when all the upgrades are done. **A compatibility macro can be a short-term bridge, but it is not an architecture.**
+Reproducing legacy bugs, as the agent did, can make sense if you want to
+separate issues. Imagine you detect a bug, fix it, and suddenly your comparison
+baseline moves while you still have upgrades to make. If the agent mimics the
+old behavior using the new dependencies, you can keep comparing outputs. The
+problem is that the agent didn't tell me it was doing this (I didn't properly
+review it either, so that's my fault and my responsibility — I'm not blaming the
+agent; by definition, it's a tool). The proper behavior would have been to
+report it immediately and open a follow-up issue to revert the patches once all
+the upgrades were done. **A compatibility macro can be a short-term bridge, but
+it is not an architecture.**
 
 For this project, which is still being built and has no external consumers
 depending on exact historical values, the second path is better. After a fresh
@@ -105,12 +153,17 @@ backup, I **removed the compatibility shims and regenerated the data**:
   to a fresh one-version-per-commune baseline instead of being re-versioned
   with 35,014 artificial SCD rows.
 
-Another potential problem comes with SCD type 2 dimmensional modelling. If you have buggy data, and you correct it, the proper fix is NOT historize the change, because the dimmension was not affected. If previous reports or sonsumers used the wrong data, this will generate differences, but it's better to deal with them being pro-active 9communicating with the teams that consume the data) rather than historizing bugs.
+Another potential problem comes with SCD Type 2 dimensional modelling. If you
+have buggy data and correct it, the proper fix is **not** to historize the
+change, because the dimension itself was not affected. If previous reports or
+consumers used the wrong data, this will create differences, but it is better
+to be proactive about it (communicating with the teams that consume the data)
+than to historize bugs.
 
 ## What actually changed in the data
 
-the agent measured the differences against the previous state, rather than simply
-overwriting:
+I had the agent measure the differences against the previous state instead of
+simply overwriting it:
 
 - **Row counts:** unchanged for every pre-existing table (21 tables);
   `dim_labels` was added as an empty placeholder.
@@ -143,8 +196,12 @@ and the SCD history migration remains documented in
 5. **Measure before/after differences.** “Tests pass” is not enough when the transformation semantics changed; list which rows and columns moved, and by how much.
 6. **Keep the layers boring.** Direct dbt → Polaris materializations removed a whole class of duplicate loaders and kept Silver and Gold in one catalog.
 
-As human, I would lack the discipline to take each of thaese steps. The agent is way more strict here than I would have, not to say way faster.
+As a human, I would lack the discipline to take each of these steps. The agent
+is way more strict here than I would have been — not to mention way faster.
 
-In fact, the only problem I detected by using the agent was that it was "too rigourous" following the directives. It didn't see anything wrong with creating macros that reproduced bugs just for the sake of it. Those macros allowed it to satisfy the requirements.
+In fact, the only problem I detected with using the agent was that it was "too
+rigorous" in following the directives. It didn't see anything wrong with
+creating macros that reproduced bugs just for the sake of it. Those macros
+allowed it to satisfy the requirements.
 
-Overall, this was a nice experience !
+Overall, this was a nice experience!

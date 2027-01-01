@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="dcterms.date" content="2027-01-01">
-<meta name="description" content="What upgrading Python 3.11 → 3.14, uv, DuckDB 2.x, Polaris, and dbt taught me about compatibility shims, spatial data, and when to regenerate instead of preserve.">
+<meta name="description" content="Upgrading Python 3.11 → 3.14, uv, DuckDB 2.x, Polaris, and dbt using an agent, and dealing with compatibility issues.">
 
 <title>Upgrading the Lakehouse One Step at a Time – French Towns Lakehouse</title>
 <style>
@@ -304,11 +304,10 @@ ul.task-list li input[type="checkbox"] {
     <h2 id="toc-title">On this page</h2>
 
   <ul>
-  <li><a href="#what-changed-under-the-hood" id="toc-what-changed-under-the-hood" class="nav-link active" data-scroll-target="#what-changed-under-the-hood">What changed under the hood</a></li>
-  <li><a href="#the-compatibility-trap" id="toc-the-compatibility-trap" class="nav-link" data-scroll-target="#the-compatibility-trap">The compatibility trap</a></li>
+  <li><a href="#changelog-ai-generated" id="toc-changelog-ai-generated" class="nav-link active" data-scroll-target="#changelog-ai-generated">Changelog (AI-generated)</a></li>
+  <li><a href="#dealing-with-breaking-changes" id="toc-dealing-with-breaking-changes" class="nav-link" data-scroll-target="#dealing-with-breaking-changes">Dealing with breaking changes</a></li>
   <li><a href="#three-ways-to-handle-an-engine-upgrade" id="toc-three-ways-to-handle-an-engine-upgrade" class="nav-link" data-scroll-target="#three-ways-to-handle-an-engine-upgrade">Three ways to handle an engine upgrade</a></li>
   <li><a href="#what-actually-changed-in-the-data" id="toc-what-actually-changed-in-the-data" class="nav-link" data-scroll-target="#what-actually-changed-in-the-data">What actually changed in the data</a></li>
-  <li><a href="#the-architectural-cleanup-hiding-behind-the-upgrade" id="toc-the-architectural-cleanup-hiding-behind-the-upgrade" class="nav-link" data-scroll-target="#the-architectural-cleanup-hiding-behind-the-upgrade">The architectural cleanup hiding behind the upgrade</a></li>
   <li><a href="#lessons-for-the-next-upgrade" id="toc-lessons-for-the-next-upgrade" class="nav-link" data-scroll-target="#lessons-for-the-next-upgrade">Lessons for the next upgrade</a></li>
   </ul>
 </nav>
@@ -324,7 +323,7 @@ ul.task-list li input[type="checkbox"] {
 
 <div>
   <div class="description">
-    What upgrading Python 3.11 → 3.14, uv, DuckDB 2.x, Polaris, and dbt taught me about compatibility shims, spatial data, and when to regenerate instead of preserve.
+    Upgrading Python 3.11 → 3.14, uv, DuckDB 2.x, Polaris, and dbt using an agent, and dealing with compatibility issues.
   </div>
 </div>
 
@@ -347,11 +346,26 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p>Upgrades are rarely one commit. This lakehouse went through a long chain of small upgrades: from Python 3.11 to 3.12, then 3.13, then 3.14; from flat requirements to a <code>uv</code> workspace; from older dbt, DuckDB, and an unpinned Polaris to dbt 1.12.8, DuckDB 2.0.1, and Polaris 1.10.0; and finally from a Python-driven SCD2 implementation to dbt-owned Iceberg tables.</p>
-<p>The whole sequence is in git, with tags for each checkpoint: <code>issue102-baseline</code>, <code>issue102-pre-upgrade</code>, <code>issue102-deps-upgraded</code>, <code>issue102-py312</code>, <code>issue102-py313</code>, <code>issue102-py314</code>, <code>issue143-verified</code>, and the #141/#149 architecture merges. Looking back, the small steps — and the ability to back out each one — mattered more than any single upgrade.</p>
-<p>This note is about the hardest part of that journey: <strong>when to preserve old outputs exactly, and when to admit that a compatibility shim is not worth keeping</strong>.</p>
-<section id="what-changed-under-the-hood" class="level2">
-<h2 class="anchored" data-anchor-id="what-changed-under-the-hood">What changed under the hood</h2>
+<p>I started this project early in 2026. The goal was, and is, to use agentic workflows to build a data lakehouse. The project has never been abandoned — it is just too big to ever be finished, so I imagine I’ll come back to it now and then. After almost a year I decided to revisit and clean it up, because the naming and architecture were a mess! Since I was at it, I also decided to upgrade Python and the dependencies, which is always a nice exercise. This project was the perfect excuse to use an agent to do the upgrades.</p>
+<p>I used DeepSeek V4.1 Flash with an OpenCode Go subscription and OpenCode as the harness for this (like for most of the project since I started reworking on it in 2026/2027).</p>
+<p>Before the upgrades, the project used Python 3.11, which was in its security-only phase (as shown in the <a href="https://devguide.python.org/versions/">status of Python versions</a>). I upgraded all the way to Python 3.14, which is stable and receiving bugfixes.</p>
+<p>An agent can do this pretty well — often faster and more consistent than I would have been — and you don’t need a frontier model. It is a repetitive task that requires rigorous implementation rather than imagination.</p>
+<p>The general idea is to follow a sequence of small steps and stop every time a decision needs to be taken, that is, whenever there is a breaking change:</p>
+<ol type="1">
+<li>Keep copies of all the data before making any change, in case we need to roll back.</li>
+<li>Run the current project before any change and verify that there are no problems before starting.</li>
+<li>Run a dependency upgrade using <code>uv</code>. So when I say I used an agent, it’s true, but <code>uv</code> makes this work much easier too!</li>
+<li>Run the project again and compare the outputs with the previous ones.</li>
+<li>Fix warnings as soon as they appear, using the project’s documentation. Today’s warnings are tomorrow’s breaking changes, and being ahead is the way to go.</li>
+<li>Only after upgrading the dependencies, upgrade the Python version…</li>
+<li>Repeat for each remaining step: test, upgrade, fix warnings, etc.</li>
+</ol>
+<p>This is how we moved from Python 3.11 to 3.12, then 3.13, then 3.14.</p>
+<p>The lakehouse also went from a flat <code>uv</code> project to a <code>uv</code> workspace; from older dbt, DuckDB, and an unpinned Polaris to dbt 1.12.8, DuckDB 2.0.1, and Polaris 1.10.0; and finally from a Python-driven SCD2 implementation to dbt-owned Iceberg tables.</p>
+<p>The whole sequence is in git, with tags for each checkpoint: <code>issue102-baseline</code>, <code>issue102-pre-upgrade</code>, <code>issue102-deps-upgraded</code>, <code>issue102-py312</code>, <code>issue102-py313</code>, <code>issue102-py314</code>, <code>issue143-verified</code>, plus the architecture work from #141 and #149.</p>
+<p>Acting this way prevents catastrophic changes. However, when a library or dependency has a major upgrade with breaking changes, we have to make a decision. I could let the agent take that decision, but then this would not be a personal project, I guess. I ran into this with the DuckDB 2.0.1 upgrade. The agent made a choice that was reasonable in the short term, but I decided to go a different way, and I explain why below. First, though, here is an AI-generated changelog.</p>
+<section id="changelog-ai-generated" class="level2">
+<h2 class="anchored" data-anchor-id="changelog-ai-generated">Changelog (AI-generated)</h2>
 <p>The stack moved through several breaking changes at once:</p>
 <ul>
 <li><strong>Python 3.11 → 3.14 and the uv workspace.</strong> The project was reorganized into workspace members (<code>flows_bronze</code>, <code>flows_silver</code>, blog, report generator), then upgraded one Python minor at a time. Each version has its own tag and test run in the git history.</li>
@@ -361,21 +375,22 @@ ul.task-list li input[type="checkbox"] {
 <li><strong>Python SCD2 → dbt-owned Silver SCD2.</strong> Building the six SCD Type 2 dimensions moved to dbt’s Iceberg <code>iceberg_scd2</code> materialization, with deterministic keys and validated invariants. Then the remaining facts, bridges, and Type 1 dimensions moved out of the temporary external-Parquet handoff so that <strong>all dbt models materialize directly into Polaris/Iceberg</strong>.</li>
 </ul>
 </section>
-<section id="the-compatibility-trap" class="level2">
-<h2 class="anchored" data-anchor-id="the-compatibility-trap">The compatibility trap</h2>
-<p>During #143, the goal was deliberately conservative: <strong>do not change any existing output</strong>. That meant adding compatibility helpers:</p>
+<section id="dealing-with-breaking-changes" class="level2">
+<h2 class="anchored" data-anchor-id="dealing-with-breaking-changes">Dealing with breaking changes</h2>
+<p>During issue #143, the goal was conservative: <strong>do not change any existing output</strong>. So the agent added compatibility helpers:</p>
 <ul>
 <li>a <code>legacy_decimal_18_3</code> macro that reimplemented pre-2.0 DOUBLE → DECIMAL rounding;</li>
 <li>a floor-based half-up formula for criminality rates;</li>
 <li><code>ROUND_EVEN</code> to preserve an older integer cast;</li>
 <li><code>geometry_always_xy: false</code> to preserve the old spatial axis-order behavior.</li>
 </ul>
-<p>That was the right choice for a verification upgrade: it gave a reproducible baseline, and the tests could prove that nothing changed. But it also made the SQL harder to read and, more importantly, <strong>preserved bugs along with predictability</strong>.</p>
-<p>The most visible example was spatial output. With <code>geometry_always_xy: false</code>, GeoJSON coordinates (longitude, latitude) were interpreted with the declared EPSG:4326 lat/lon axis order in the wrong direction when projecting geometry for area calculations. Paris came out as <strong>268.37 km²</strong> instead of roughly <strong>105.43 km²</strong>. The geometry itself was correct; the derived <code>area_km2</code>, centroid, and perimeter values were not. Pinning the old behavior would have meant keeping a wrong number forever to satisfy a hash comparison.</p>
+<p>That was a reasonable choice for a verification upgrade: it gave a reproducible baseline, and the tests could prove that nothing changed. But it also made the SQL harder to read and, more importantly, <strong>preserved bugs along with predictability</strong>.</p>
+<p>The most visible example was spatial output. With <code>geometry_always_xy: false</code>, GeoJSON coordinates (longitude, latitude) were interpreted with the declared EPSG:4326 lat/lon axis order in the wrong direction when projecting geometry for area calculations. Paris came out as <strong>268.37 km²</strong> instead of roughly <strong>105.43 km²</strong>. The geometry itself was correct; the derived <code>area_km2</code>, centroid, and perimeter values were not.</p>
+<p>Pinning the old behavior would have meant keeping a wrong number forever to satisfy a hash comparison.</p>
 </section>
 <section id="three-ways-to-handle-an-engine-upgrade" class="level2">
 <h2 class="anchored" data-anchor-id="three-ways-to-handle-an-engine-upgrade">Three ways to handle an engine upgrade</h2>
-<p>There are two sensible ways to handle an engine upgrade:</p>
+<p>There are three sensible ways to handle an engine upgrade:</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 28%">
@@ -393,7 +408,7 @@ ul.task-list li input[type="checkbox"] {
 <tr class="odd">
 <td><strong>Reproduce legacy</strong> with macros/flags/settings</td>
 <td>Published numbers are read by external consumers, or you are verifying that an upgrade is behavior-neutral</td>
-<td>Technical debt; old engine quirks and bugs stay in the codebase</td>
+<td>Technical debt; old engine quirks and <strong>bugs stay in the codebase</strong></td>
 </tr>
 <tr class="even">
 <td><strong>Modernize and re-baseline</strong></td>
@@ -407,7 +422,8 @@ ul.task-list li input[type="checkbox"] {
 </tr>
 </tbody>
 </table>
-<p>In a production warehouse I would choose the third path rather than either extreme: a versioned, side-by-side migration. Generate the corrected table or columns next to the old ones (or under a versioned table name), compare both on a schedule, move consumers explicitly, and only then retire the legacy path. That keeps the old numbers available during the transition without turning an engine quirk into a permanent data contract. A compatibility macro can be a short-term bridge, but it is not an architecture.</p>
+<p>In a production warehouse I would choose the third path rather than either extreme: a versioned, side-by-side migration. Generate the corrected table or columns next to the old ones (or under a versioned table name), compare both on a schedule, move consumers explicitly, and only then retire the legacy path. That keeps the old numbers available during the transition without turning an engine quirk into a permanent data contract.</p>
+<p>Reproducing legacy bugs, as the agent did, can make sense if you want to separate issues. Imagine you detect a bug, fix it, and suddenly your comparison baseline moves while you still have upgrades to make. If the agent mimics the old behavior using the new dependencies, you can keep comparing outputs. The problem is that the agent didn’t tell me it was doing this (I didn’t properly review it either, so that’s my fault and my responsibility — I’m not blaming the agent; by definition, it’s a tool). The proper behavior would have been to report it immediately and open a follow-up issue to revert the patches once all the upgrades were done. <strong>A compatibility macro can be a short-term bridge, but it is not an architecture.</strong></p>
 <p>For this project, which is still being built and has no external consumers depending on exact historical values, the second path is better. After a fresh backup, I <strong>removed the compatibility shims and regenerated the data</strong>:</p>
 <ul>
 <li><code>legacy_decimal_18_3</code> was deleted and replaced with explicit modern <code>DECIMAL(18,3)</code> casts in <code>fact_unemployment</code>;</li>
@@ -415,11 +431,11 @@ ul.task-list li input[type="checkbox"] {
 <li><code>fact_criminality</code> uses modern <code>ROUND(...)</code> and BIGINT counts;</li>
 <li><code>geometry_always_xy: true</code> is enabled in dbt, and <code>dim_geography</code> was reset to a fresh one-version-per-commune baseline instead of being re-versioned with 35,014 artificial SCD rows.</li>
 </ul>
-<p>The SCD history that mattered — the existing dimension versions — was already migrated and backed up in #141. Resetting the single-version geography baseline was a deliberate data correction, not a loss of business history.</p>
+<p>Another potential problem comes with SCD Type 2 dimensional modelling. If you have buggy data and correct it, the proper fix is <strong>not</strong> to historize the change, because the dimension itself was not affected. If previous reports or consumers used the wrong data, this will create differences, but it is better to be proactive about it (communicating with the teams that consume the data) than to historize bugs.</p>
 </section>
 <section id="what-actually-changed-in-the-data" class="level2">
 <h2 class="anchored" data-anchor-id="what-actually-changed-in-the-data">What actually changed in the data</h2>
-<p>I measured the differences against the previous state, rather than simply overwriting:</p>
+<p>I had the agent measure the differences against the previous state instead of simply overwriting it:</p>
 <ul>
 <li><strong>Row counts:</strong> unchanged for every pre-existing table (21 tables); <code>dim_labels</code> was added as an empty placeholder.</li>
 <li><strong>Most tables:</strong> unchanged in business values — only <code>inserted_at</code> moved to the dbt Iceberg materialization.</li>
@@ -432,25 +448,19 @@ ul.task-list li input[type="checkbox"] {
 </ul>
 <p>All of this is now documented in <a href="../../../docs/issue149-architecture-consolidation.md"><code>docs/issue149-architecture-consolidation.md</code></a>, and the SCD history migration remains documented in <a href="../../../docs/scd2-migration.md"><code>docs/scd2-migration.md</code></a>.</p>
 </section>
-<section id="the-architectural-cleanup-hiding-behind-the-upgrade" class="level2">
-<h2 class="anchored" data-anchor-id="the-architectural-cleanup-hiding-behind-the-upgrade">The architectural cleanup hiding behind the upgrade</h2>
-<p>Removing compatibility shims also exposed a second inconsistency: some models lived directly in Polaris, but facts, bridges, and Type 1 dimensions still took a detour through <code>s3://validated/*.parquet</code> and Python integration flows.</p>
-<p>That split was a leftover from the old pipeline, not a modeling requirement. The consolidation made it explicit:</p>
-<pre class="text"><code>dbt/models/silver/dim|fact|bridge  →  Polaris Iceberg (lakehouse)
-dbt/models/gold/marts              →  Polaris Iceberg (lakehouse)</code></pre>
-<p>The legacy <code>validated</code> bucket is no longer written. MinIO still stores the physical Parquet data files — Iceberg does not replace Parquet, it adds table metadata, snapshots, schema, and catalog management on top. Polaris is the catalog; PostgreSQL only stores its metadata, Prefect state, and audit tables.</p>
-</section>
 <section id="lessons-for-the-next-upgrade" class="level2">
 <h2 class="anchored" data-anchor-id="lessons-for-the-next-upgrade">Lessons for the next upgrade</h2>
 <ol type="1">
-<li><strong>Upgrade in small, tagged steps.</strong> Python 3.12, 3.13, and 3.14 each got their own commit and tests; DuckDB and Polaris were upgraded separately.</li>
+<li><strong>Upgrade in small, tagged steps.</strong> Python 3.12, 3.13, and 3.14 each got their own commit and tests; DuckDB and Polaris were upgraded separately because they involved breaking changes.</li>
 <li><strong>Back up before the first write.</strong> A cold MinIO + PostgreSQL backup and a baseline row/hash inventory make bold decisions reversible.</li>
 <li><strong>Decide whether you are preserving behavior or fixing it.</strong> Doing both at once produces confusing tests and hidden debt. #143 preserved; #149 modernized; both were deliberate.</li>
 <li><strong>Pin or document engine behavior.</strong> Spatial library versions and decimal casts are part of your data contract, even when they do not look like it.</li>
 <li><strong>Measure before/after differences.</strong> “Tests pass” is not enough when the transformation semantics changed; list which rows and columns moved, and by how much.</li>
 <li><strong>Keep the layers boring.</strong> Direct dbt → Polaris materializations removed a whole class of duplicate loaders and kept Silver and Gold in one catalog.</li>
 </ol>
-<p>Next up: with the architecture stable, the naming conventions from #100 can be applied without another storage migration behind them.</p>
+<p>As a human, I would lack the discipline to take each of these steps. The agent is way more strict here than I would have been — not to mention way faster.</p>
+<p>In fact, the only problem I detected with using the agent was that it was “too rigorous” in following the directives. It didn’t see anything wrong with creating macros that reproduced bugs just for the sake of it. Those macros allowed it to satisfy the requirements.</p>
+<p>Overall, this was a nice experience!</p>
 
 
 </section>
