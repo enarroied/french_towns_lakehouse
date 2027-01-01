@@ -16,7 +16,8 @@ the workflows.
 Use the site navigation to explore [Insights](index.qmd) for analyses from the
 data, [Technical Notes](technical-notes/index.qmd) for architecture and
 data-model documentation, [Source Notes](source-notes/index.qmd) for
-provenance and changes to new datasets, [Dashboards](dashboards/index.qmd) for
+provenance and changes to new datasets, [Sources](sources/index.qmd) for the
+labelled source catalogue and proofs, [Dashboards](dashboards/index.qmd) for
 interactive views, and [dbt docs](https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview)
 for the generated model reference.
 

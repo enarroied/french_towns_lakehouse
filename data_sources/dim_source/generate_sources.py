@@ -1,10 +1,10 @@
 """Read config.yaml sources + source_links and write CSVs for dim_source.
 
 Reads source metadata from:
-  - downloads:   (11 INSEE/LaPoste datasets)
-  - scrapers:    (7 label sources)
-  - custom_parsers: (1 label source)
-  - sources:     (non-download/scraper items e.g. dim_equipment)
+  - downloads:   (INSEE/LaPoste/IGN/DGALN/SSMSI datasets)
+  - scrapers:    (label sources)
+  - custom_parsers: (PDF label source)
+  - sources:     (reference/derived/manual/local items)
 
 Produces:
   data_sources/dim_source/sources.csv
@@ -20,12 +20,41 @@ import yaml
 OUTPUT_DIR = Path(__file__).parent
 CONFIG_PATH = OUTPUT_DIR / ".." / ".." / "config.yaml"
 
+SOURCE_TYPES = (
+    "download",
+    "scrape",
+    "pdf",
+    "derived",
+    "manual",
+    "local_generator",
+)
+
+DATA_TYPE_TAGS = (
+    "administrative",
+    "calendar",
+    "culture",
+    "demographics",
+    "economic",
+    "environment",
+    "equipment",
+    "family",
+    "geography",
+    "heritage",
+    "political",
+    "safety",
+    "social",
+    "sport",
+    "tourism",
+)
+
 SOURCES_COLUMNS = [
     "source_id",
     "source_name",
     "source_label",
     "organization",
     "domain",
+    "source_type",
+    "data_types",
     "reference_url",
     "license",
     "description",
@@ -34,64 +63,60 @@ SOURCES_COLUMNS = [
 BRIDGE_COLUMNS = ["model_name", "source_id"]
 
 
+def _source_record(entry: dict, name_key: str) -> dict:
+    raw_data_types = entry.get("data_types", [])
+    if not isinstance(raw_data_types, list):
+        raise ValueError("Source data_types must be a YAML list")
+    return {
+        "source_id": str(entry.get("source_id", "")),
+        "source_name": entry.get(name_key, ""),
+        "source_label": entry.get("source_label", ""),
+        "organization": entry.get("organization", ""),
+        "domain": entry.get("domain", ""),
+        "source_type": entry.get("source_type", ""),
+        "data_types": "|".join(str(tag) for tag in raw_data_types),
+        "reference_url": entry.get("reference_url", ""),
+        "license": entry.get("license", ""),
+        "description": entry.get("description", ""),
+    }
+
+
+def _validate_source_labels(sources: list[dict]) -> None:
+    for source in sources:
+        source_id = source["source_id"]
+        source_type = source["source_type"]
+        if source_type not in SOURCE_TYPES:
+            raise ValueError(
+                f"Source {source_id} has invalid source_type {source_type!r}; "
+                f"expected one of {', '.join(SOURCE_TYPES)}"
+            )
+        tags = source["data_types"].split("|") if source["data_types"] else []
+        if not tags:
+            raise ValueError(
+                f"Source {source_id} must define a non-empty data_types list"
+            )
+        unknown = sorted(set(tags) - set(DATA_TYPE_TAGS))
+        if unknown:
+            raise ValueError(
+                f"Source {source_id} has invalid data_types {unknown}; "
+                f"expected values from {', '.join(DATA_TYPE_TAGS)}"
+            )
+
+
 def _collect_sources(config: dict) -> list[dict]:
     sources = []
 
     for entry in config.get("downloads", []):
-        sources.append(
-            {
-                "source_id": str(entry.get("source_id", "")),
-                "source_name": entry["name"],
-                "source_label": entry.get("source_label", ""),
-                "organization": entry.get("organization", ""),
-                "domain": entry.get("domain", ""),
-                "reference_url": entry.get("reference_url", ""),
-                "license": entry.get("license", ""),
-                "description": entry.get("description", ""),
-            }
-        )
+        sources.append(_source_record(entry, "name"))
 
     for entry in config.get("scrapers", []):
-        sources.append(
-            {
-                "source_id": str(entry.get("source_id", "")),
-                "source_name": entry["name"],
-                "source_label": entry.get("source_label", ""),
-                "organization": entry.get("organization", ""),
-                "domain": entry.get("domain", ""),
-                "reference_url": entry.get("reference_url", ""),
-                "license": entry.get("license", ""),
-                "description": entry.get("description", ""),
-            }
-        )
+        sources.append(_source_record(entry, "name"))
 
     for entry in config.get("custom_parsers", []):
-        sources.append(
-            {
-                "source_id": str(entry.get("source_id", "")),
-                "source_name": entry["name"],
-                "source_label": entry.get("source_label", ""),
-                "organization": entry.get("organization", ""),
-                "domain": entry.get("domain", ""),
-                "reference_url": entry.get("reference_url", ""),
-                "license": entry.get("license", ""),
-                "description": entry.get("description", ""),
-            }
-        )
+        sources.append(_source_record(entry, "name"))
 
     for entry in config.get("sources", []):
-        sources.append(
-            {
-                "source_id": str(entry.get("source_id", "")),
-                "source_name": entry.get("source_name", ""),
-                "source_label": entry.get("source_label", ""),
-                "organization": entry.get("organization", ""),
-                "domain": entry.get("domain", ""),
-                "reference_url": entry.get("reference_url", ""),
-                "license": entry.get("license", ""),
-                "description": entry.get("description", ""),
-            }
-        )
+        sources.append(_source_record(entry, "source_name"))
 
     source_ids = [s["source_id"] for s in sources]
     if any(not sid for sid in source_ids):
@@ -100,6 +125,7 @@ def _collect_sources(config: dict) -> list[dict]:
     if duplicates:
         raise ValueError(f"Duplicate source_id values in config.yaml: {duplicates}")
 
+    _validate_source_labels(sources)
     sources.sort(key=lambda s: int(s["source_id"]) if s["source_id"].isdigit() else 0)
     return sources
 

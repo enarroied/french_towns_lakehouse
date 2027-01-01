@@ -51,7 +51,7 @@ A self-hosted data lakehouse for French municipal and administrative data. The p
 
 A work-in-progress **medallion lakehouse** for French communes and related public data:
 
-- **Bronze** (`flows_bronze`) — ingests raw files from open government APIs, portals, scrapers, and custom parsers into MinIO `staging-current`, with MD5-based change detection, PostgreSQL audit logging, and old-version archival in `evidence-archive`.
+- **Bronze** (`flows_bronze`) — ingests raw files from open government APIs, portals, scrapers, and custom parsers into MinIO `staging-current`, with MD5-based change detection, PostgreSQL audit logging, old-version archival in `evidence-archive`, and immutable source proofs (`audit.source_proof` + `evidence-archive/proofs/`).
 - **Silver** (`flows_silver` + `dbt/models/silver`) — dbt models read staged sources from MinIO and materialize the full star schema directly into Polaris Iceberg under `polaris.lakehouse`: six SCD Type 2 dimensions via `iceberg_scd2`, and facts, bridges, and Type 1 dimensions via `iceberg_table`.
 - **Gold** (`dbt/models/gold/marts` + Apache Polaris) — dbt builds consumer-shaped marts (`mart_*`) in the same Polaris Iceberg catalog from Silver.
 - **Presentation** — Quarto blog/dashboards, PDF/PNG reports, and DuckDB views for interactive querying.
@@ -538,6 +538,14 @@ isolates per-scraper failures so one unavailable external site does not abort th
 remaining label sources. The download timeout is configured for slow public APIs
 (120s read timeout).
 
+Source extractions can also record a **Bronze proof** via
+`flows_bronze/shared/proofs.py`: the raw PDF/HTML file is archived immutably
+under `s3://evidence-archive/proofs/<source>/<sha256>_<filename>` and an
+`audit.source_proof` row stores provenance fields (`source_url`, `extracted_at`,
+`published_at`, `raw_content`, `confidence_hint`, `agent_version`, `notes`). See
+[`docs/source-proofs.md`](docs/source-proofs.md) for the schema and retention
+contract.
+
 **Step 2 — Silver dbt run.** `flows_silver` validates that the required staging
 files exist and runs `dbt` from `dbt/` via `flows_bronze/shared/dbt.py`. All
 models materialize directly into Polaris Iceberg (`polaris.lakehouse`): six SCD
@@ -642,8 +650,9 @@ french_towns_lakehouse/
 │   ├── posts/                      # Insights posts (.qmd)
 │   ├── technical-notes/            # Architecture and data-model notes
 │   ├── source-notes/               # Dated source provenance/change posts
+│   ├── sources/                    # Generated labelled source catalogue + proofs
 │   ├── dashboards/                 # Visited-towns and departments dashboards
-│   └── data/                       # Dashboard data/thumbnails
+│   └── data/                       # Dashboard data/thumbnails + proof snapshot
 ├── generate_reports/               # PDF/PNG report generator (workspace member)
 │   ├── pyproject.toml
 │   ├── cli.py, renderer.py, config.py, utils.py
@@ -656,6 +665,8 @@ french_towns_lakehouse/
 │   ├── init_duckdb.sql.template    # DuckDB gold/silver view template
 │   ├── refresh_lakehouse_views.sh  # Apply template to lakehouse.duckdb
 │   ├── build_dbt_docs.sh           # Generate dbt docs + star schema into blog/_site/docs
+│   ├── export_source_proofs.py     # Export latest Bronze proofs to blog snapshot
+│   ├── render_source_index.py      # Generate /sources/ catalogue + proof cards
 │   ├── render_star_schema_page.py  # Render dbterd output as /docs/star-schema.html
 │   └── render_blog.sh              # Render Quarto site + dbt docs
 ├── tests/                          # pytest suite
@@ -762,15 +773,19 @@ under **Licence Ouverte 2.0**; scraped label data is public website content.
 Detailed per-source URLs, download examples, and provenance notes live in
 `data_sources/*/README.md`, `config.yaml`, and the `dim_source` table. The
 `deaths` source is temporarily disabled after an INSEE endpoint deprecation
-(tracked in #140). New and changed sources are documented on the blog in the
-[Source Notes](blog/source-notes/index.qmd) section.
+(tracked in #140). The generated [Sources catalogue](blog/sources/index.qmd)
+(`/sources/` on the blog) lists every source with producer, source type,
+thematic data-type labels, license, consumer models, and archived proofs. New
+and changed sources are documented on the blog in the
+[Source Notes](blog/source-notes/index.qmd) section; the proof schema is in
+[`docs/source-proofs.md`](docs/source-proofs.md).
 
 ---
 
 ## Blog
 
 The project site is built with [Quarto](https://quarto.org/) in `blog/` and
-organized into four sections plus the existing dashboards and dbt docs:
+organized into five sections plus the existing dashboards and dbt docs:
 
 | Section | URL | Source | Purpose |
 |---------|-----|--------|---------|
@@ -778,6 +793,7 @@ organized into four sections plus the existing dashboards and dbt docs:
 | Insights | `/` | `blog/index.qmd`, `blog/posts/` | Data analyses and findings |
 | Technical Notes | `/technical-notes/` | `blog/technical-notes/<slug>/index.qmd` | Architecture and data model |
 | Source Notes | `/source-notes/` | `blog/source-notes/<slug>/index.qmd` | New/changed source provenance notes |
+| Sources | `/sources/` | `blog/sources/index.qmd` (generated) | Labelled source catalogue and proofs |
 | Dashboards | `/dashboards/` | `blog/dashboards/` | Interactive dashboards (unchanged) |
 | dbt Docs | `/docs/` | generated by `scripts/build_dbt_docs.sh` | Model reference, lineage, tests |
 

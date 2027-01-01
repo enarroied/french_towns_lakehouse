@@ -18,6 +18,8 @@ website:
         href: technical-notes/index.qmd
       - text: "Source Notes"
         href: source-notes/index.qmd
+      - text: "Sources"
+        href: sources/index.qmd
       - text: "Dashboards"
         href: dashboards/index.qmd
     right:

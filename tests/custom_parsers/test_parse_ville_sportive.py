@@ -3,12 +3,15 @@
 from collections import defaultdict
 
 import pytest
+from flows_bronze.custom_parsers.parse_ville_sportive import AGENT_VERSION
 from flows_bronze.custom_parsers.parse_ville_sportive import COL_BREAKS
 from flows_bronze.custom_parsers.parse_ville_sportive import ENTRY_RE
 from flows_bronze.custom_parsers.parse_ville_sportive import JUNK_RE
 from flows_bronze.custom_parsers.parse_ville_sportive import _flush
 from flows_bronze.custom_parsers.parse_ville_sportive import col_index
+from flows_bronze.custom_parsers.parse_ville_sportive import extract_pdf_text
 from flows_bronze.custom_parsers.parse_ville_sportive import parse_palmares
+from flows_bronze.custom_parsers.parse_ville_sportive import run
 
 
 class TestColIndex:
@@ -181,3 +184,81 @@ class TestParsePalmares:
             assert row["commune"] == row["commune"].lower(), (
                 f"Commune {row['commune']} should be lowercase"
             )
+
+
+class TestExtractPdfText:
+    def test_extracts_text_from_sample_pdf(self):
+        pdf_path = pytest.importorskip("pathlib").Path("tests/fixtures/sample.pdf")
+        if not pdf_path.exists():
+            pytest.skip("Sample PDF fixture not found")
+
+        text = extract_pdf_text(pdf_path)
+
+        assert "Palmarès 2025" in text
+        assert len(text) > 500
+
+
+class TestRunProof:
+    def test_records_proof_even_when_staging_is_unchanged(self, monkeypatch):
+        pdf_path = pytest.importorskip("pathlib").Path("tests/fixtures/sample.pdf")
+        if not pdf_path.exists():
+            pytest.skip("Sample PDF fixture not found")
+
+        config = {
+            "buckets": {
+                "staging_current": "staging-current",
+                "evidence_archive": "evidence-archive",
+            },
+            "custom_parsers": [
+                {
+                    "name": "ville_sportive",
+                    "source_id": 19,
+                    "source_label": "Ville Active et Sportive",
+                    "reference_url": "https://www.ville-active-et-sportive.com/",
+                    "module": "flows_bronze.custom_parsers.parse_ville_sportive",
+                    "enabled": True,
+                    "domain": "labels",
+                    "target_folder": "labels",
+                    "input_dir": "tests/fixtures",
+                    "pdf_file": "sample.pdf",
+                }
+            ],
+        }
+        minio_client = object()
+        recorded: list[dict] = []
+        run_id = "11111111-1111-1111-1111-111111111111"
+
+        monkeypatch.setattr(
+            "flows_bronze.custom_parsers.parse_ville_sportive.get_config",
+            lambda: config,
+        )
+        monkeypatch.setattr(
+            "flows_bronze.custom_parsers.parse_ville_sportive.get_minio_client",
+            lambda: minio_client,
+        )
+        monkeypatch.setattr(
+            "flows_bronze.custom_parsers.parse_ville_sportive._process_single_file",
+            lambda *args, **kwargs: False,
+        )
+        monkeypatch.setattr(
+            "flows_bronze.custom_parsers.parse_ville_sportive.record_source_proof",
+            lambda **kwargs: recorded.append(kwargs),
+        )
+
+        staged = run(config, run_id)
+
+        assert staged is False
+        assert len(recorded) == 1
+        proof = recorded[0]
+        assert proof["source_id"] == 19
+        assert proof["source_name"] == "ville_sportive"
+        assert proof["source_url"] == "https://www.ville-active-et-sportive.com/"
+        assert proof["file_path"] == pdf_path
+        assert proof["confidence_hint"] == "medium"
+        assert proof["agent_version"] == AGENT_VERSION
+        assert "Palmarès 2025" in proof["raw_content"]
+        assert proof["published_at"] is None
+        assert "publication date" in proof["notes"].lower()
+        assert proof["run_id"] == run_id
+        assert proof["minio_client"] is minio_client
+        assert proof["evidence_bucket"] == "evidence-archive"

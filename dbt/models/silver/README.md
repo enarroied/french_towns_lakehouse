@@ -66,7 +66,7 @@ There are currently 23 dbt models: 21 Silver star-schema models plus two Gold ma
 | Bridge (SCD2) | `bridge_neighbour_communes` + `bridge_neighbour_communes_symmetric` | Canonical neighbouring commune pairs and symmetric lookup |
 | Dimension (SCD2) | `dim_monument` | Historical monuments (Mérimée database) |
 | Dimension (SCD2) | `dim_criminality_indicator` | Criminality offense indicator labels |
-| Dimension | `dim_source` | Data source provenance (27 tracked sources) |
+| Dimension | `dim_source` | Data source provenance (27 tracked sources with `source_type` / `data_types` labels) |
 | Dimension | `dim_equipment` | Equipment type code-to-name mapping |
 | Dimension | `dim_calendar` | Calendar dimension |
 | Fact | `fact_population` | Historical population per commune |

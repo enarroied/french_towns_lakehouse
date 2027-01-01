@@ -9,6 +9,7 @@ from flows_bronze.shared.config import get_config
 from flows_bronze.shared.download import write_csv_for_staging
 from flows_bronze.shared.minio import get_minio_client
 from flows_bronze.shared.models import StageConfig
+from flows_bronze.shared.proofs import record_source_proof
 from flows_bronze.shared.staging_base import _process_single_file
 
 
@@ -16,6 +17,12 @@ logger = logging.getLogger(__name__)
 
 FIELDNAMES = ["commune", "dept_code", "nb_lauriers"]
 EXTENSION = ".csv"
+AGENT_VERSION = "parse_ville_sportive@1.0.0"
+PROOF_NOTES = (
+    "Parsed from the 2025 Palmarès PDF with pdfplumber using native text "
+    "extraction and column-layout heuristics. Publication date is not stated "
+    "in the document; the PDF modification date is not treated as a publication date."
+)
 
 
 SECTION_RE = re.compile(r"\d+\s+villes?\s+\u201c(\d+)\s+LAURIERS?\u201d", re.IGNORECASE)
@@ -74,6 +81,12 @@ def extract_col_tokens(path: Path) -> dict:
                 if current_col is not None:
                     _flush(current_col, chunk, col_tokens, pnum)
     return col_tokens
+
+
+def extract_pdf_text(path: Path) -> str:
+    """Extract the full native text layer from a PDF for source-proof storage."""
+    with pdfplumber.open(path) as pdf:
+        return "\n".join((page.extract_text() or "") for page in pdf.pages)
 
 
 def parse_palmares(path: Path) -> list[dict]:
@@ -136,6 +149,21 @@ def run(config: dict, run_id: str) -> bool:
     staging_bucket = all_config["buckets"]["staging_current"]
     evidence_bucket = all_config["buckets"]["evidence_archive"]
     minio_client = get_minio_client()
+
+    record_source_proof(
+        source_id=int(parser_config["source_id"]),
+        source_name=parser_config["name"],
+        source_url=parser_config["reference_url"],
+        file_path=pdf_path,
+        confidence_hint="medium",
+        agent_version=AGENT_VERSION,
+        evidence_bucket=evidence_bucket,
+        minio_client=minio_client,
+        raw_content=extract_pdf_text(pdf_path),
+        published_at=None,
+        notes=PROOF_NOTES,
+        run_id=run_id,
+    )
 
     stage_config = StageConfig(
         name=parser_config["name"],

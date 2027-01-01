@@ -34,6 +34,8 @@ FILES = [
             "source_label",
             "organization",
             "domain",
+            "source_type",
+            "data_types",
             "reference_url",
             "license",
             "description",

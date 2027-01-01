@@ -30,6 +30,14 @@ models:
         description: "Data domain (demographics, geography, equipment, labels)"
         data_type: VARCHAR(100)
 
+      - name: source_type
+        description: "Ingestion/source type: download, scrape, pdf, derived, manual, or local_generator"
+        data_type: VARCHAR(50)
+
+      - name: data_types
+        description: "Pipe-delimited thematic data-type tags (e.g. social, economic, political, sport)"
+        data_type: VARCHAR(255)
+
       - name: reference_url
         description: "Webpage with the download link or metadata"
         data_type: VARCHAR(1024)
