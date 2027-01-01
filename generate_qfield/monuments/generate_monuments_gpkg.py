@@ -69,9 +69,9 @@ def create_gpkg(department: str | None) -> int:
                 NULL::VARCHAR                     AS photo
             FROM polaris.lakehouse.dim_monument m
             JOIN polaris.lakehouse.bridge_monument_communes b
-                ON m.monument_entity_id = b.monument_reference
+                ON m.monument_entity_id = b.monument_entity_id
             JOIN polaris.lakehouse.dim_communes c
-                ON b.commune_code = c.commune_entity_id
+                ON b.commune_entity_id = c.commune_entity_id
                AND c.is_current
             WHERE m.is_current
             {where}

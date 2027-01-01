@@ -20,6 +20,8 @@ models:
 
 vars:
   input_dir: 's3://staging-current'
+  calendar_start_date: '1800-01-01'
+  calendar_end_date: '2100-12-31'
   scd_models:
     - name: dim_communes
       entity_key: commune_entity_id
@@ -27,9 +29,9 @@ vars:
       entity_key: geography_entity_id
     - name: dim_zip_codes
       entity_key: zip_code_entity_id
-    - name: dim_neighbour_communes
+    - name: bridge_neighbour_communes
       entity_key: neighbour_entity_id
     - name: dim_monument
       entity_key: monument_entity_id
-    - name: dim_criminality_indicateur
-      entity_key: criminality_indicateur_entity_id
+    - name: dim_criminality_indicator
+      entity_key: criminality_indicator_entity_id

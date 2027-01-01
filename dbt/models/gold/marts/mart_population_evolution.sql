@@ -27,11 +27,7 @@ base AS (
         c.commune_valid_from,
         f.population,
         f.year_evolution AS population_evolution,
-        CASE
-            WHEN f.year_evolution_percent IS NOT NULL
-            THEN f.year_evolution_percent / 100.0
-            ELSE NULL
-        END AS population_evolution_rate
+        f.year_evolution_percent AS population_evolution_percent
     FROM {{ ref('fact_population') }} f
     JOIN communes_current c
         ON f.commune_entity_id = c.commune_entity_id
@@ -51,7 +47,7 @@ SELECT
     b.commune_valid_from,
     b.population,
     b.population_evolution,
-    b.population_evolution_rate,
+    b.population_evolution_percent,
     RANK() OVER (
         PARTITION BY b.year, b.department_code
         ORDER BY b.population DESC NULLS LAST

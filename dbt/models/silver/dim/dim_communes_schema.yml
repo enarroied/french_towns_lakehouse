@@ -115,47 +115,62 @@ models:
                 values: ["METROPOLE_DROM", "COM"]
                 severity: error
 
-      - name: flag_corsica
-        description: "1 if commune is in Corsica (department 2A or 2B), 0 otherwise"
-        data_type: INTEGER
+      - name: is_corsica
+        description: "True if commune is in Corsica (department 2A or 2B)"
+        data_type: BOOLEAN
         tests:
+          - not_null:
+              arguments:
+                severity: error
           - accepted_values:
               arguments:
-                values: [0, 1]
+                values: [true, false]
                 severity: error
 
-      - name: flag_metropole
-        description: "1 if commune is in metropolitan France (not overseas), 0 otherwise"
-        data_type: INTEGER
+      - name: is_metropolitan_france
+        description: "True if commune is in metropolitan France (not overseas)"
+        data_type: BOOLEAN
         tests:
+          - not_null:
+              arguments:
+                severity: error
           - accepted_values:
               arguments:
-                values: [0, 1]
+                values: [true, false]
                 severity: error
 
-      - name: flag_prefecture
-        description: "1 if commune is a department prefecture (capital), 0 otherwise (always 0 for COM)"
-        data_type: INTEGER
+      - name: is_prefecture
+        description: "True if commune is a department prefecture (capital); always false for COM"
+        data_type: BOOLEAN
         tests:
+          - not_null:
+              arguments:
+                severity: error
           - accepted_values:
               arguments:
-                values: [0, 1]
+                values: [true, false]
                 severity: error
 
-      - name: flag_chef_lieu_arrondissement
-        description: "1 if commune is an arrondissement capital, 0 otherwise (always 0 for COM)"
-        data_type: INTEGER
+      - name: is_arrondissement_capital
+        description: "True if commune is an arrondissement capital; always false for COM"
+        data_type: BOOLEAN
         tests:
+          - not_null:
+              arguments:
+                severity: error
           - accepted_values:
               arguments:
-                values: [0, 1]
+                values: [true, false]
                 severity: error
 
-      - name: flag_sous_prefecture
-        description: "1 if commune is a sous-prefecture (arrondissement capital but not department prefecture), 0 otherwise"
-        data_type: INTEGER
+      - name: is_subprefecture
+        description: "True if commune is a subprefecture (arrondissement capital but not department prefecture); always false for COM"
+        data_type: BOOLEAN
         tests:
+          - not_null:
+              arguments:
+                severity: error
           - accepted_values:
               arguments:
-                values: [0, 1]
+                values: [true, false]
                 severity: error

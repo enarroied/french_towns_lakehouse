@@ -4,13 +4,13 @@ models:
   - name: fact_criminality
     description: "Crime statistics per commune per year per offense type (2016-2025): counts and rates per 1,000 inhabitants from police and gendarmerie records"
     meta:
-      grain: [commune_entity_id, annee, criminality_indicateur_entity_id]
-      required_dimensions: [commune, criminality_indicateur]
+      grain: [commune_entity_id, year, criminality_indicator_entity_id]
+      required_dimensions: [commune, criminality_indicator, calendar]
 
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
-            combination_of_columns: ['commune_entity_id', 'annee', 'criminality_indicateur_entity_id']
+            combination_of_columns: ['commune_entity_id', 'year', 'criminality_indicator_entity_id']
             severity: error
 
     columns:
@@ -40,7 +40,7 @@ models:
                 field: commune_entity_id
                 severity: error
 
-      - name: annee
+      - name: year
         description: "Year of the crime statistics (2016-2025)"
         data_type: INTEGER
         tests:
@@ -53,21 +53,8 @@ models:
                 max_value: 2025
                 severity: error
 
-      - name: criminality_indicateur_id
-        description: "SCD2 version FK to dim_criminality_indicateur.id (version used when the fact was loaded)"
-        data_type: VARCHAR
-        tests:
-          - not_null:
-              arguments:
-                severity: error
-          - relationships:
-              arguments:
-                to: ref('dim_criminality_indicateur')
-                field: id
-                severity: error
-
-      - name: criminality_indicateur_entity_id
-        description: "Stable offense indicator code (1-15), FK to dim_criminality_indicateur.criminality_indicateur_entity_id"
+      - name: calendar_id
+        description: "Calendar date FK to dim_calendar.id (yearly facts anchor to January 1: YYYY0101)"
         data_type: INTEGER
         tests:
           - not_null:
@@ -75,15 +62,41 @@ models:
                 severity: error
           - relationships:
               arguments:
-                to: ref('dim_criminality_indicateur')
-                field: criminality_indicateur_entity_id
+                to: ref('dim_calendar')
+                field: id
                 severity: error
 
-      - name: nombre
+      - name: criminality_indicator_id
+        description: "SCD2 version FK to dim_criminality_indicator.id (version used when the fact was loaded)"
+        data_type: VARCHAR
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_criminality_indicator')
+                field: id
+                severity: error
+
+      - name: criminality_indicator_entity_id
+        description: "Stable offense indicator code (1-15), FK to dim_criminality_indicator.criminality_indicator_entity_id"
+        data_type: INTEGER
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_criminality_indicator')
+                field: criminality_indicator_entity_id
+                severity: error
+
+      - name: offense_count
         description: "Number of recorded offenses (null when suppressed for statistical secrecy)"
         data_type: BIGINT
 
-      - name: taux_pour_mille
+      - name: offense_per_thousand
         description: "Rate per 1,000 inhabitants (null when suppressed or when population is 0)"
         data_type: FLOAT
         tests:
@@ -93,7 +106,7 @@ models:
                 max_value: 1000
                 severity: warn
 
-      - name: est_diffuse
+      - name: publication_status
         description: "Publication status: 'diff' (published) or 'ndiff' (suppressed for confidentiality)"
         data_type: VARCHAR(5)
         tests:
@@ -101,16 +114,16 @@ models:
               arguments:
                 severity: error
 
-      - name: complement_info_nombre
-        description: "Imputed count (department-level average) used when actual count is suppressed. Null when est_diffuse = 'diff'."
+      - name: additional_offense_count
+        description: "Imputed count (department-level average) used when actual count is suppressed. Null when publication_status = 'diff'."
         data_type: FLOAT
 
-      - name: complement_info_taux
-        description: "Imputed rate per 1,000 (department-level average) used when actual rate is suppressed. Null when est_diffuse = 'diff'."
+      - name: additional_offense_per_thousand
+        description: "Imputed rate per 1,000 (department-level average) used when actual rate is suppressed. Null when publication_status = 'diff'."
         data_type: FLOAT
 
-      - name: insee_pop
-        description: "INSEE population estimate for the commune-year (denominator for taux_pour_mille)"
+      - name: population_count
+        description: "INSEE population estimate for the commune-year (denominator for offense_per_thousand)"
         data_type: BIGINT
         tests:
           - dbt_utils.accepted_range:
@@ -119,7 +132,7 @@ models:
                 max_value: 3000000
                 severity: warn
 
-      - name: insee_log
+      - name: dwelling_count
         description: "INSEE number of dwellings (logements) for the commune-year"
         data_type: BIGINT
         tests:

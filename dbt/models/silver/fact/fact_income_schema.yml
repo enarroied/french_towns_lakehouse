@@ -5,7 +5,7 @@ models:
     description: "Income, poverty, inequality, and income composition data per French commune from the Filosofi series (2013–2023). Covers Filosofi 1 (2013–2021) and Filosofi 2 (2023) methodologies. Some historical commune codes are no longer in the current COG and therefore have a NULL commune_id version FK."
     meta:
       grain: [commune_entity_id, year]
-      required_dimensions: [commune]
+      required_dimensions: [commune, calendar]
 
     tests:
       - dbt_utils.unique_combination_of_columns:
@@ -64,8 +64,8 @@ models:
                 values: ['filosofi_1', 'filosofi_2']
                 severity: error
 
-      - name: nb_tax_households
-        description: "Number of tax households (ménages fiscaux)"
+      - name: tax_household_count
+        description: "Number of tax households"
         data_type: INTEGER
         tests:
           - dbt_utils.accepted_range:
@@ -74,7 +74,7 @@ models:
                 max_value: 2000000
                 severity: warn
 
-      - name: nb_persons
+      - name: person_count
         description: "Number of persons in tax households"
         data_type: INTEGER
         tests:
@@ -94,8 +94,8 @@ models:
                 max_value: 200000
                 severity: warn
 
-      - name: poverty_rate
-        description: "Poverty rate at 60% of median income threshold (%). From DISP_Pauvres sources."
+      - name: poverty_percent
+        description: "Poverty percent at 60% of median income threshold (%). From DISP_Pauvres sources."
         data_type: FLOAT
         tests:
           - dbt_utils.accepted_range:
@@ -126,8 +126,8 @@ models:
         description: "S80/S20 ratio — ratio of total income of top 20% to bottom 20%. Available from 2015 onward (not in 2014 or 2017)."
         data_type: FLOAT
 
-      - name: activity_income_share
-        description: "Share of disposable income from all activity income (salaries + non-salaried + unemployment). For 2013-2014 this is PTSAC (salaries + unemployment combined); from 2015 onward it is PACT."
+      - name: activity_income_percent
+        description: "Percent of disposable income from all activity income (salaries + non-salaried + unemployment). For 2013-2014 this is PTSAC (salaries + unemployment combined); from 2015 onward it is PACT."
         data_type: FLOAT
         tests:
           - dbt_utils.accepted_range:
@@ -136,8 +136,8 @@ models:
                 max_value: 150
                 severity: warn
 
-      - name: salary_share
-        description: "Share of disposable income from salaries. For 2013-2014, this reflects the combined salaries + unemployment share (PTSAC) as they cannot be separated. NULL for 2020–2021 (not published at commune level)."
+      - name: salary_percent
+        description: "Percent of disposable income from salaries. For 2013-2014, this reflects the combined salaries + unemployment share (PTSAC) as they cannot be separated. NULL for 2020–2021 (not published at commune level)."
         data_type: FLOAT
         tests:
           - dbt_utils.accepted_range:
@@ -146,8 +146,8 @@ models:
                 max_value: 150
                 severity: warn
 
-      - name: unemployment_share
-        description: "Share of disposable income from unemployment benefits. NULL for 2013–2014 (not separately published) and 2020–2021 (not published at commune level)."
+      - name: unemployment_percent
+        description: "Percent of disposable income from unemployment benefits. NULL for 2013–2014 (not separately published) and 2020–2021 (not published at commune level)."
         data_type: FLOAT
         tests:
           - dbt_utils.accepted_range:
@@ -156,8 +156,8 @@ models:
                 max_value: 150
                 severity: warn
 
-      - name: pension_share
-        description: "Share of disposable income from pensions, retirement, and annuities. NULL for 2020–2021 (not published at commune level) and 2023 (Filosofi 2, not available at commune level)."
+      - name: pension_percent
+        description: "Percent of disposable income from pensions, retirement, and annuities. NULL for 2020–2021 (not published at commune level) and 2023 (Filosofi 2, not available at commune level)."
         data_type: FLOAT
         tests:
           - dbt_utils.accepted_range:
@@ -166,8 +166,8 @@ models:
                 max_value: 150
                 severity: warn
 
-      - name: property_income_share
-        description: "Share of disposable income from property and other income. NULL for 2020–2021 and 2023."
+      - name: property_income_percent
+        description: "Percent of disposable income from property and other income. NULL for 2020–2021 and 2023."
         data_type: FLOAT
         tests:
           - dbt_utils.accepted_range:
@@ -176,8 +176,8 @@ models:
                 max_value: 150
                 severity: warn
 
-      - name: social_benefits_share
-        description: "Share of disposable income from all social benefits (family benefits + minimum social + housing benefits). NULL for 2020–2021 and 2023."
+      - name: social_benefits_percent
+        description: "Percent of disposable income from all social benefits (family benefits + minimum social + housing benefits). NULL for 2020–2021 and 2023."
         data_type: FLOAT
         tests:
           - dbt_utils.accepted_range:
@@ -186,8 +186,8 @@ models:
                 max_value: 150
                 severity: warn
 
-      - name: family_benefits_share
-        description: "Share of disposable income from family benefits. NULL for 2020–2021 and 2023."
+      - name: family_benefits_percent
+        description: "Percent of disposable income from family benefits. NULL for 2020–2021 and 2023."
         data_type: FLOAT
         tests:
           - dbt_utils.accepted_range:
@@ -196,8 +196,8 @@ models:
                 max_value: 150
                 severity: warn
 
-      - name: minimum_social_share
-        description: "Share of disposable income from minimum social welfare (minima sociaux). NULL for 2020–2021 and 2023."
+      - name: minimum_social_percent
+        description: "Percent of disposable income from minimum social welfare (minima sociaux). NULL for 2020–2021 and 2023."
         data_type: FLOAT
         tests:
           - dbt_utils.accepted_range:
@@ -206,8 +206,8 @@ models:
                 max_value: 150
                 severity: warn
 
-      - name: housing_benefits_share
-        description: "Share of disposable income from housing benefits. NULL for 2020–2021 and 2023."
+      - name: housing_benefits_percent
+        description: "Percent of disposable income from housing benefits. NULL for 2020–2021 and 2023."
         data_type: FLOAT
         tests:
           - dbt_utils.accepted_range:
@@ -216,8 +216,8 @@ models:
                 max_value: 150
                 severity: warn
 
-      - name: tax_share
-        description: "Share of disposable income from taxes (negative value represents taxes paid). NULL for 2020–2021 and 2023."
+      - name: tax_percent
+        description: "Percent of disposable income from taxes (negative value represents taxes paid). NULL for 2020–2021 and 2023."
         data_type: FLOAT
         tests:
           - dbt_utils.accepted_range:
@@ -226,6 +226,15 @@ models:
                 max_value: 0
                 severity: warn
 
-      - name: date_id
-        description: "Surrogate date key for joining to dim_calendar (format: YYYYMMDD with MM=01, DD=01)"
+      - name: calendar_id
+        description: "Calendar date FK to dim_calendar.id (yearly facts anchor to January 1: YYYY0101)"
         data_type: INTEGER
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_calendar')
+                field: id
+                severity: error

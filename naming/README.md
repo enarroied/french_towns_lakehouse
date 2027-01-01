@@ -4,9 +4,9 @@ Single source of truth for object and column naming in the lakehouse.
 Intended readers: dbt singular tests (via `var()`/`fromyaml`), the PR-time
 naming checker in `ci/`, and humans.
 
-> **Status: not enforced yet.** These files define the target contract.
-> Enforcement tooling (`ci/check_naming.py` and dbt naming tests) will be added
-> in a later issue; the commands below are planned and not available yet.
+> **Status: enforced.** `ci/check_naming.py` checks declared model metadata and
+> columns at PR time (CI fails on violations). dbt singular naming tests cover
+> structural metadata, fact required dimensions and SCD dual keys.
 
 ## Files
 
@@ -19,32 +19,32 @@ naming checker in `ci/`, and humans.
 
 ## How the rules will be enforced
 
-1. **PR time** — `ci/check_naming.py` will validate declared model names against
-   `02_object_patterns.yml` for their layer, and scan for banned tokens.
-   Fast, no warehouse needed. Directory-to-layer mapping is TBD until the dbt
-   folder reorganization.
+1. **PR time** — `ci/check_naming.py` validates declared model names against
+   `02_object_patterns.yml` for their layer and scans column names for banned
+   tokens/synonyms, boolean prefixes and SCD dual-key pairs. It needs no
+   warehouse connection; CI fails on violations.
 2. **Build time** — `dbt test` will run:
    - **Schema tests** on values: `unique`/`not_null` on `id` (dims, bridges,
      and marts that have one) and business-key `*_code` columns,
      `relationships` on FKs, `accepted_values: [true,false]` on booleans,
      `unique_combination_of_columns` on fact grain and bridge pairs,
-     `accepted_range` on `_share`/`_per_thousand`.
+     `accepted_range` on `_percent`/`_per_thousand`.
    - **Singular tests** on metadata: `dbt/tests/assert_*.sql`
      querying `information_schema.columns` (prefix→type, banned synonyms,
      dims/bridges PK is `id`, fact grain uniqueness, marts have `id` or an
      explicit `meta.no_id_reason` + `meta.grain`, FK name matches target,
      bridge unordered-pair uniqueness, required dimensions exist).
-   - **Planned SCD dual-FK test:** `assert_scd_fact_has_dual_fk` — every fact
-     referencing an SCD2 dim carries both `<dim>_id` and `<dim>_entity_id`, both
-     not-null and relationship-tested.
+   - **Planned SCD dual-FK test:** `assert_scd_dual_fk` — every model
+     (dim, fact, bridge, mart) referencing an SCD2 dim carries both
+     `<dim>_id` and `<dim>_entity_id`, both not-null and relationship-tested
+     (approved exceptions only). See `01_conventions.md` §4 and §13.
 3. **Soft → hard** — new rules start as `warn`; promote to `error` once the
    backlog is cleared. Severity will live in the test config and the YAML.
 
-## Running locally (once implemented)
+## Running locally
 
-    dbt build --select state:modified+ --state path/to/manifest
-    dbt test --select state:modified+ --state path/to/manifest
     python ci/check_naming.py
+    dbt test --select assert_naming_metadata assert_scd_dual_keys assert_fact_required_dimensions
 
 ## Adding a rule
 

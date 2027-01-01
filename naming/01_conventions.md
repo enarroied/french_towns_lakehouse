@@ -58,11 +58,42 @@ FK to `dim_<x>` is named **`<x>_id`** (strip the `dim_` prefix, append `_id`).
 - `dim_town` → `town_id`
 - `dim_commune` → `commune_id`
 
+**SCD2 dual-key rule — applies to every model, not only facts.**
+When a `dim_<x>` is SCD Type 2 (carries `valid_from`, `valid_to`, and
+`is_current`, or declares `meta.scd_type: 2`), every model referencing it
+(`fact_*`, `bridge_*`, `dim_*`, `mart_*`) carries **two** columns per reference:
+
+| Column | Target | Meaning |
+|---|---|---|
+| `<x>_id` | `dim_<x>.id` | Version FK: the specific dimension version (as-was / point-in-time). It is unique per version row. |
+| `<x>_entity_id` | `dim_<x>.<x>_entity_id` | Stable entity FK: the natural/business identity across versions (as-is / current). It repeats on every version of the entity. |
+
+The two keys answer different questions. A fact created when Paris was on
+version V1 keeps `commune_id = V1` (join directly to the dimension version to
+see Paris as it was then) and keeps `commune_entity_id = '75056'` (join to
+`dim_communes WHERE is_current` to see Paris today, or group across versions
+for comparisons). This is the standard SCD2 dual-key pattern; it is not a
+duplicate FK. Both columns are `not_null` and each has a `relationships` test,
+except documented historical/unmatched exceptions in `04_exceptions.yml`.
+
+Version selection:
+- **Dated models** (facts, dated bridges/events): `<x>_id` is the dimension
+  version valid at the event/relationship date.
+- **Undated models** (timeless bridges, snapshots, child dims): `<x>_id` is
+  the dimension version active when the row is created/loaded (current version
+  at load time). The entity key still links to the stable identity.
+
+Non-SCD (Type 1) dimensions keep a single FK `<x>_id` → `dim_<x>.id`, with no
+`<x>_entity_id` (e.g. `dim_calendar` has only `calendar_id`).
+
 **Same-table FKs** (two FKs to the same dim):
-- Default: `from_<x>_id` / `to_<x>_id`.
-- Approved flexibility: `<role>_<x>_id` (e.g. `twin_town_id`) when the role
-  is semantically clearer. Must be declared in `meta.role_fk_targets`.
-- Every FK resolves to exactly one `dim_*.id`, enforced by `relationships`.
+- Default: `from_<x>_id` / `to_<x>_id` (and for SCD2 also
+  `from_<x>_entity_id` / `to_<x>_entity_id`).
+- Approved flexibility: `<role>_<x>_id` (and `<role>_<x>_entity_id` for SCD2)
+  when the role is semantically clearer (e.g. `twin_town_id` /
+  `twin_town_entity_id`). Must be declared in `meta.role_fk_targets`.
+- Every version FK resolves to exactly one `dim_*.id` and every entity FK to
+  exactly one `dim_*.`<x>_entity_id`, enforced by `relationships`.
 
 ## 5. Optional business-key attribute
 
@@ -86,12 +117,16 @@ doesn't collide with `id` or banned tokens — not a required convention.
 |---|---|---|
 | count | `_count` | `nb_`, `_nb`, `number_`, `_number`, `_cnt`, `_qty` |
 | amount (money) | `_amount` | `sum_`, `_sum`, `_total`, `_amt` |
-| share (0–1) | `_share` | `_pct`, `_percent`, `_ratio`, `_index`, `_coeff` |
+| percent (0–100) | `_percent` | `_share`, `_pct`, `_ratio`, `_index`, `_coeff`, `_rate` |
 | per-thousand | `_per_thousand` | `_pm`, `_per_mille` |
 | duration | `_seconds`/`_minutes`/`_hours`/`_days` | `_dur`, `_secs`, `_mins` |
 
 Every measure is `<entity>_<semantic>`: `orders_count`, `revenue_amount`,
-`margin_share`, `churn_per_thousand`, `delivery_days`.
+`margin_percent`, `churn_per_thousand`, `delivery_days`.
+
+Percentages use the canonical `_percent` suffix on a **0–100 scale** (signed
+values such as `tax_percent` are allowed where meaningful). Do not use
+`_share` or `_rate` for percent values; use `_per_thousand` for per-mille.
 
 Aggregates are `fact_*` at a coarser grain — same measure suffixes, no
 `agg_` prefix, no `sum_`/`_total` exception.
@@ -116,10 +151,18 @@ enforcing a canonical order (e.g. `town_id < twin_town_id`).
   from the canonical pair.
 - Business grain: **unordered** pair uniqueness — `least(a,b), greatest(a,b)`.
   This makes `(A,B)` and `(B,A)` impossible to both exist.
-- **Mandatory symmetric view**: every bridge gets a companion view that unions
-  both directions so consumers can query `WHERE town_id = X` regardless of
-  which side X landed on. This view is a *required* part of the bridge
-  pattern, not optional.
+- **Homogeneous pairs vs heterogeneous bridges:** canonical ordering and the
+  symmetric companion apply to same-dimension pair bridges (e.g.
+  `bridge_neighbour_communes`). Bridges between different dimension types
+  (e.g. communes ↔ zip codes, monuments ↔ communes) use an ordered dimension
+  pair instead; they do not need a symmetric companion and declare
+  `meta.heterogeneous: true`. Technical bridges such as `bridge_source_links`
+  declare `meta.technical: true` instead.
+- **Mandatory symmetric companion for homogeneous pairs**: every same-dimension
+  bridge gets a companion view or table that unions both directions so
+  consumers can query `WHERE from_commune_entity_id = X` regardless of which
+  side X landed on. This companion is a *required* part of the pattern, not
+  optional.
 - Bridge rules: no measure columns; ≥2 FKs; composite grain uniqueness.
 
 ## 10. Non-Kimball presentation tables
@@ -200,16 +243,47 @@ having count(*) > 1;
 select * from dim_x where valid_to <= valid_from;
 ```
 
-## 13. SCD2 dual foreign keys in facts
+## 13. SCD2 dual foreign keys in all models
 
-When a `fct_*` references an SCD2 `dim_*`, it MUST carry **both** keys:
+When any model (`dim_*`, `fact_*`, `bridge_*`, or `mart_*`) references an SCD2
+`dim_*`, it MUST carry **both** keys per referenced dimension:
 
-| Fact column | Target | Purpose |
+| Column | Target | Purpose |
 |---|---|---|
 | `<dim_without_prefix>_id` | `dim_<dim>.id` (version key) | as-was / point-in-time join (equality) |
 | `<dim_without_prefix>_entity_id` | `dim_<dim>.<entity>_entity_id` | as-is / current-view join, and grouping versions |
 
-Both columns are `not_null` and each has a `relationships` test.
+Both columns are `not_null` and each has a `relationships` test (except
+approved historical/unmatched exceptions). A bridge referencing two SCD2
+dimensions therefore carries four keys (two per dimension), plus its own `id`.
+
+Example (fact):
+
+    fact_orders
+      id
+      customer_id           -> dim_customer.id                # version at event time
+      customer_entity_id    -> dim_customer.customer_entity_id # stable entity
+      order_date
+      ...
+
+Example (bridge):
+
+    bridge_communes_zip_codes
+      id
+      commune_id              -> dim_communes.id
+      commune_entity_id       -> dim_communes.commune_entity_id
+      zip_code_id             -> dim_zip_codes.id
+      zip_code_entity_id      -> dim_zip_codes.zip_code_entity_id
+      ...
+
+Example (dim referencing another SCD dim):
+
+    dim_geography
+      id
+      geography_entity_id     -> own stable entity key
+      commune_id              -> dim_communes.id
+      commune_entity_id       -> dim_communes.commune_entity_id
+      ...
 
 Example for `dim_customer` (SCD2) referenced by `fct_orders`:
 
@@ -228,7 +302,7 @@ Join patterns:
 - **As-is (current):** `join dim_customer_current d on f.customer_entity_id = d.customer_entity_id`
   where `dim_customer_current` is the view `select * from dim_customer where is_current`.
 
-The rule is evaluated per referenced dimension. A fact with both SCD2 and
+The rule is evaluated per referenced dimension. A model with both SCD2 and
 Type 1 dimensions carries both keys only for the SCD2 ones:
 
     fact_sales

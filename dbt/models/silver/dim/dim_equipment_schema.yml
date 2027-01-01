@@ -3,9 +3,11 @@ version: 2
 models:
   - name: dim_equipment
     description: "Equipment type hierarchy — 3-level INSEE BPE classification (domain → subdomain → type)"
+    meta:
+      grain: [id]
 
     columns:
-      - name: equipment_type_id
+      - name: id
         description: "Surrogate primary key"
         data_type: INTEGER
         tests:

@@ -18,7 +18,7 @@ Comparing sources could eventually let me use data from one source to enrich or 
 
 ## Why a source dimension?
 
-`dim_source` gives every dataset a stable `source_id` and records its `source_name`,
+`dim_source` gives every dataset a stable `id` and records its `source_name`,
 `source_label`, `organization`, `domain`, `reference_url`, `license`, and
 `description`. The `bridge_source_links` table connects modelled rows to those
 sources using `target_table`, `target_key`, and `source_id`. That turns provenance

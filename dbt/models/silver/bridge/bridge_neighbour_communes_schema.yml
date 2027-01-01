@@ -1,11 +1,19 @@
 version: 2
 
 models:
-  - name: dim_neighbour_communes
-    description: "SCD Type 2 dimension of neighbouring commune pairs determined by geographic boundary intersection."
+  - name: bridge_neighbour_communes
+    description: "SCD Type 2 bridge of neighbouring commune pairs determined by geographic boundary intersection. One canonical row per unordered pair (from_commune_entity_id < to_commune_entity_id) per validity version."
     meta:
       scd_type: 2
+      bridge: true
       grain: [neighbour_entity_id, valid_from]
+
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ['neighbour_entity_id', 'valid_from']
+            severity: error
+
     columns:
       - name: id
         description: "Deterministic version key derived from neighbour_entity_id and valid_from"
@@ -19,7 +27,7 @@ models:
                 severity: error
 
       - name: neighbour_entity_id
-        description: "Stable entity key for the unordered pair: parcel_id|neighbor_id"
+        description: "Stable entity key for the canonical unordered pair: from_commune_entity_id || '|' || to_commune_entity_id"
         data_type: VARCHAR
         tests:
           - not_null:
@@ -62,8 +70,8 @@ models:
               arguments:
                 severity: error
 
-      - name: parcel_id
-        description: "INSEE commune code of the source commune"
+      - name: from_commune_entity_id
+        description: "Stable INSEE commune code of the first commune in the canonical pair (FK to dim_communes.commune_entity_id)"
         data_type: VARCHAR
         tests:
           - not_null:
@@ -73,10 +81,23 @@ models:
               arguments:
                 to: ref('dim_communes')
                 field: commune_entity_id
-                severity: warn
+                severity: error
 
-      - name: neighbor_id
-        description: "INSEE commune code of the neighbouring commune"
+      - name: from_commune_id
+        description: "SCD2 version FK to dim_communes.id (current commune version at load)"
+        data_type: VARCHAR
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_communes')
+                field: id
+                severity: error
+
+      - name: to_commune_entity_id
+        description: "Stable INSEE commune code of the second commune in the canonical pair (FK to dim_communes.commune_entity_id)"
         data_type: VARCHAR
         tests:
           - not_null:
@@ -86,4 +107,17 @@ models:
               arguments:
                 to: ref('dim_communes')
                 field: commune_entity_id
-                severity: warn
+                severity: error
+
+      - name: to_commune_id
+        description: "SCD2 version FK to dim_communes.id (current commune version at load)"
+        data_type: VARCHAR
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_communes')
+                field: id
+                severity: error

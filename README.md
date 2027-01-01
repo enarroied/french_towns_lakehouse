@@ -753,7 +753,7 @@ under **Licence Ouverte 2.0**; scraped label data is public website content.
 |----------|----------------------------|
 | Geography | `french_communes`, `cog_ensemble`, `zip_codes`, `mountain_zones`, `littoral`, `island_communes` |
 | Demographics | `historical_population`, `salaries`, `births`, `deaths` (disabled, see #140), `family`, `migration`, `unemployment`, `filosofi_income` |
-| Equipment / public safety | `bpe`, `dim_equipment`, `criminality`, `dim_criminality_indicateur` |
+| Equipment / public safety | `bpe`, `dim_equipment`, `criminality`, `dim_criminality_indicator` |
 | Cultural heritage | `monuments_historiques` |
 | Calendar & reference | `data_sources/dim_calendar/` (holidays, lunar phases, presidents, legislatures), `data_sources/dim_source/` |
 | Labels (scrapers/parsers) | `petites_cites`, `villes_fleuries`, `plus_beaux_villages`, `villes_prudentes`, `village_etape`, `famille_plus`, `ville_sportive` |
@@ -929,7 +929,7 @@ SELECT c.region_name,
 FROM gold.dim_communes c
 JOIN gold.fact_salaries s
   ON c.commune_entity_id = s.commune_entity_id
-WHERE c.flag_metropole = 1
+WHERE c.is_metropolitan_france = TRUE
   AND s.year = 2023
 GROUP BY c.region_name
 ORDER BY gap_pct DESC;

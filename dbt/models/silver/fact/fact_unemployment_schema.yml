@@ -5,7 +5,7 @@ models:
     description: "Unemployment and labor force statistics by commune and year from INSEE base-cc-emploi-pop-active (2006-2022), including year-over-year evolutions and data reliability flags based on labor force sample size. Some historical commune codes are no longer in the current COG and therefore have a NULL commune_id version FK."
     meta:
       grain: [commune_entity_id, year]
-      required_dimensions: [commune]
+      required_dimensions: [commune, calendar]
 
     tests:
       - dbt_utils.unique_combination_of_columns:
@@ -45,6 +45,19 @@ models:
         tests:
           - not_null:
               arguments:
+                severity: error
+
+      - name: calendar_id
+        description: "Calendar date FK to dim_calendar.id (yearly facts anchor to January 1: YYYY0101)"
+        data_type: INTEGER
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_calendar')
+                field: id
                 severity: error
 
       # --- labor force counts (24 columns) ---
@@ -291,9 +304,9 @@ models:
                 max_value: 25000
                 severity: warn
 
-      # --- computed unemployment rates (12 columns) ---
-      - name: unemployment_rate_total_15_64
-        description: "Unemployment rate, ages 15-64, both sexes (unemployed / labor force * 100)"
+      # --- computed unemployment percents (12 columns) ---
+      - name: unemployment_percent_total_15_64
+        description: "Unemployment percent, ages 15-64, both sexes (unemployed / labor force * 100)"
         data_type: DECIMAL
         tests:
           - dbt_utils.accepted_range:
@@ -302,8 +315,8 @@ models:
                 max_value: 100
                 severity: warn
 
-      - name: unemployment_rate_men_15_64
-        description: "Male unemployment rate, ages 15-64"
+      - name: unemployment_percent_men_15_64
+        description: "Male unemployment percent, ages 15-64"
         data_type: DECIMAL
         tests:
           - dbt_utils.accepted_range:
@@ -312,8 +325,8 @@ models:
                 max_value: 100
                 severity: warn
 
-      - name: unemployment_rate_women_15_64
-        description: "Female unemployment rate, ages 15-64"
+      - name: unemployment_percent_women_15_64
+        description: "Female unemployment percent, ages 15-64"
         data_type: DECIMAL
         tests:
           - dbt_utils.accepted_range:
@@ -322,8 +335,8 @@ models:
                 max_value: 100
                 severity: warn
 
-      - name: unemployment_rate_total_15_24
-        description: "Unemployment rate, ages 15-24, both sexes"
+      - name: unemployment_percent_total_15_24
+        description: "Unemployment percent, ages 15-24, both sexes"
         data_type: DECIMAL
         tests:
           - dbt_utils.accepted_range:
@@ -332,8 +345,8 @@ models:
                 max_value: 100
                 severity: warn
 
-      - name: unemployment_rate_men_15_24
-        description: "Male unemployment rate, ages 15-24"
+      - name: unemployment_percent_men_15_24
+        description: "Male unemployment percent, ages 15-24"
         data_type: DECIMAL
         tests:
           - dbt_utils.accepted_range:
@@ -342,8 +355,8 @@ models:
                 max_value: 100
                 severity: warn
 
-      - name: unemployment_rate_women_15_24
-        description: "Female unemployment rate, ages 15-24"
+      - name: unemployment_percent_women_15_24
+        description: "Female unemployment percent, ages 15-24"
         data_type: DECIMAL
         tests:
           - dbt_utils.accepted_range:
@@ -352,8 +365,8 @@ models:
                 max_value: 100
                 severity: warn
 
-      - name: unemployment_rate_total_25_54
-        description: "Unemployment rate, ages 25-54, both sexes"
+      - name: unemployment_percent_total_25_54
+        description: "Unemployment percent, ages 25-54, both sexes"
         data_type: DECIMAL
         tests:
           - dbt_utils.accepted_range:
@@ -362,8 +375,8 @@ models:
                 max_value: 100
                 severity: warn
 
-      - name: unemployment_rate_men_25_54
-        description: "Male unemployment rate, ages 25-54"
+      - name: unemployment_percent_men_25_54
+        description: "Male unemployment percent, ages 25-54"
         data_type: DECIMAL
         tests:
           - dbt_utils.accepted_range:
@@ -372,8 +385,8 @@ models:
                 max_value: 100
                 severity: warn
 
-      - name: unemployment_rate_women_25_54
-        description: "Female unemployment rate, ages 25-54"
+      - name: unemployment_percent_women_25_54
+        description: "Female unemployment percent, ages 25-54"
         data_type: DECIMAL
         tests:
           - dbt_utils.accepted_range:
@@ -382,8 +395,8 @@ models:
                 max_value: 100
                 severity: warn
 
-      - name: unemployment_rate_total_55_64
-        description: "Unemployment rate, ages 55-64, both sexes"
+      - name: unemployment_percent_total_55_64
+        description: "Unemployment percent, ages 55-64, both sexes"
         data_type: DECIMAL
         tests:
           - dbt_utils.accepted_range:
@@ -392,8 +405,8 @@ models:
                 max_value: 100
                 severity: warn
 
-      - name: unemployment_rate_men_55_64
-        description: "Male unemployment rate, ages 55-64"
+      - name: unemployment_percent_men_55_64
+        description: "Male unemployment percent, ages 55-64"
         data_type: DECIMAL
         tests:
           - dbt_utils.accepted_range:
@@ -402,8 +415,8 @@ models:
                 max_value: 100
                 severity: warn
 
-      - name: unemployment_rate_women_55_64
-        description: "Female unemployment rate, ages 55-64"
+      - name: unemployment_percent_women_55_64
+        description: "Female unemployment percent, ages 55-64"
         data_type: DECIMAL
         tests:
           - dbt_utils.accepted_range:
@@ -413,7 +426,7 @@ models:
                 severity: warn
 
       # --- reliability flag ---
-      - name: reliability_flag
+      - name: reliability_level
         description: "Data reliability based on total labor force sample size (reliable: >=500, caution: >=200, unreliable: <200)"
         data_type: VARCHAR
 
@@ -426,8 +439,8 @@ models:
         description: "Previous year's unemployed count, ages 15-64, both sexes"
         data_type: DECIMAL
 
-      - name: prev_unemployment_rate_total_15_64
-        description: "Previous year's unemployment rate, ages 15-64, both sexes"
+      - name: prev_unemployment_percent_total_15_64
+        description: "Previous year's unemployment percent, ages 15-64, both sexes"
         data_type: DECIMAL
 
       - name: labor_force_evolution_total_15_64
@@ -438,6 +451,6 @@ models:
         description: "Year-over-year change in unemployed count (current - previous)"
         data_type: DECIMAL
 
-      - name: unemployment_rate_evolution_total_15_64
-        description: "Year-over-year change in unemployment rate (current - previous, percentage points)"
+      - name: unemployment_percent_evolution_total_15_64
+        description: "Year-over-year change in unemployment percent (current - previous, percentage points)"
         data_type: DECIMAL

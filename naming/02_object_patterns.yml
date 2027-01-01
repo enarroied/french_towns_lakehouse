@@ -42,7 +42,7 @@ object_patterns:
     fk_min: 2
     no_measures: true
     grain: unordered_pair
-    symmetric_view: required
+    symmetric_view: required          # homogeneous same-dimension pairs; meta.heterogeneous: true exempts heterogeneous bridges
   mart:
     pattern: "^mart_[a-z0-9_]+$"
     layer: gold
@@ -58,9 +58,16 @@ banned_object_prefixes: ["agg_", "obt_", "wide_"]
 
 scd_reference:
   applies_when: "target dim_* has meta.scd_type == 2 (or has valid_from/valid_to/is_current)"
-  required_fact_columns:
-    - "<dim_without_prefix>_id"
-    - "<dim_without_prefix>_entity_id"
+  applies_to_layers: [silver, gold]
+  applies_to_models: [dim, fact, bridge, mart]
+  required_columns:
+    - "<dim_without_prefix>_id"          # version FK -> dim_<dim>.id (as-was / point-in-time)
+    - "<dim_without_prefix>_entity_id"   # stable entity FK -> dim_<dim>.<entity>_entity_id (as-is / current)
   both_not_null: true
   both_relationships_tested: true
+  version_key_semantics: "dated models: version valid at event/relationship date; undated models: version current at row creation/load"
+  entity_key_semantics: "stable natural identity repeated across SCD versions; join dim where is_current for current attributes"
+  same_table_fk_columns:
+    - "<role>_<dim_without_prefix>_id"
+    - "<role>_<dim_without_prefix>_entity_id"
   non_scd_behavior: "single <dim_without_prefix>_id FK only (no entity FK; e.g. dim_calendar)"

@@ -8,7 +8,7 @@ models:
 
     meta:
       grain: [commune_entity_id, year]
-      required_dimensions: [commune]
+      required_dimensions: [commune, calendar]
 
     # Model-level tests
     tests:
@@ -55,6 +55,19 @@ models:
               arguments:
                 values: [2023]
                 severity: warn
+
+      - name: calendar_id
+        description: "Calendar date FK to dim_calendar.id (yearly facts anchor to January 1: YYYY0101)"
+        data_type: INTEGER
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_calendar')
+                field: id
+                severity: error
 
       # Overall salaries by gender
       - name: mean_salary_men

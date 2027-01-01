@@ -20,6 +20,12 @@
   {%- if not entity_key -%}
     {% do exceptions.raise_compiler_error("iceberg_scd2 requires scd_entity_key config") %}
   {%- endif -%}
+  {%- set configured_effective_date = config.get('scd_effective_date') -%}
+  {%- if configured_effective_date -%}
+    {%- set scd_effective_date = "DATE '" ~ configured_effective_date ~ "'" -%}
+  {%- else -%}
+    {%- set scd_effective_date = 'CURRENT_DATE' -%}
+  {%- endif -%}
   {%- set temp_name = 'scd_source__' ~ target_relation.identifier -%}
 
   {% call statement('load_scd_source', auto_begin=False) %}
@@ -94,7 +100,7 @@
     SET {{ update_assigns | join(', ') }}
     FROM "{{ temp_name }}" AS inc
     WHERE cur.is_current = true
-      AND cur.valid_from >= CURRENT_DATE
+      AND cur.valid_from >= {{ scd_effective_date }}
       AND cur."{{ entity_key }}" = inc."{{ entity_key }}"
       AND {{ cur_hash }} != {{ inc_hash }}
   {% endcall %}
@@ -104,7 +110,7 @@
     SET
       is_current = false,
       valid_to = CASE
-        WHEN CURRENT_DATE > cur.valid_from THEN CURRENT_DATE
+        WHEN {{ scd_effective_date }} > cur.valid_from THEN {{ scd_effective_date }}
         ELSE CAST(cur.valid_from + INTERVAL 1 DAY AS DATE)
       END
     WHERE cur.is_current = true
@@ -129,10 +135,10 @@
     SELECT
       md5(
         CAST(inc."{{ entity_key }}" AS VARCHAR) || '|' ||
-        CAST(CURRENT_DATE AS VARCHAR)
+        CAST({{ scd_effective_date }} AS VARCHAR)
       ),
       inc."{{ entity_key }}",
-      CURRENT_DATE,
+      {{ scd_effective_date }},
       DATE '9999-12-31',
       true,
       now()

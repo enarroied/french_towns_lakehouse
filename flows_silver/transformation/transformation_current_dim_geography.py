@@ -10,7 +10,7 @@ from prefect import flow
 from prefect import task
 
 
-MODEL_SELECTOR = "dim_communes dim_geography dim_neighbour_communes dim_zip_codes bridge_communes_zip_codes"
+MODEL_SELECTOR = "dim_communes dim_geography bridge_neighbour_communes bridge_neighbour_communes_symmetric dim_zip_codes bridge_communes_zip_codes"
 
 
 INPUT_SOURCES = ["french_communes", "cog_ensemble", "zip_codes"]

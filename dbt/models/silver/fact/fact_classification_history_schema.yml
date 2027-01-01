@@ -5,13 +5,13 @@ models:
     description: "Historical classification events for each monument — one row per dated event"
     meta:
       grain: [monument_entity_id, event_date, new_protection_level]
-      required_dimensions: [monument]
+      required_dimensions: [monument, calendar]
 
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: ['monument_entity_id', 'event_date', 'new_protection_level']
-            severity: warn
+            severity: error
 
     columns:
       - name: monument_id
@@ -46,6 +46,19 @@ models:
         tests:
           - not_null:
               arguments:
+                severity: error
+
+      - name: calendar_id
+        description: "Calendar date FK to dim_calendar.id (YYYYMMDD derived from event_date)"
+        data_type: INTEGER
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_calendar')
+                field: id
                 severity: error
 
       - name: new_protection_level

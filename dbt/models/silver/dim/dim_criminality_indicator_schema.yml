@@ -1,14 +1,14 @@
 version: 2
 
 models:
-  - name: dim_criminality_indicateur
+  - name: dim_criminality_indicator
     description: "SCD Type 2 lookup table mapping criminal offense indicator codes (1-15) to French and English labels and counting units"
     meta:
       scd_type: 2
-      grain: [criminality_indicateur_entity_id, valid_from]
+      grain: [criminality_indicator_entity_id, valid_from]
     columns:
       - name: id
-        description: "Deterministic version key derived from criminality_indicateur_entity_id and valid_from"
+        description: "Deterministic version key derived from criminality_indicator_entity_id and valid_from"
         data_type: VARCHAR
         tests:
           - unique:
@@ -18,7 +18,7 @@ models:
               arguments:
                 severity: error
 
-      - name: criminality_indicateur_entity_id
+      - name: criminality_indicator_entity_id
         description: "Stable offense indicator code (1-15)"
         data_type: INTEGER
         tests:
@@ -62,8 +62,8 @@ models:
               arguments:
                 severity: error
 
-      - name: indicateur_id
-        description: "Offense indicator code carried from the source (business-key alias of criminality_indicateur_entity_id)"
+      - name: indicator_code
+        description: "Offense indicator code carried from the source (business-key alias of criminality_indicator_entity_id)"
         data_type: INTEGER
         tests:
           - not_null:
@@ -86,7 +86,7 @@ models:
               arguments:
                 severity: error
 
-      - name: unite_de_compte_fr
+      - name: counting_unit_fr
         description: "Counting unit in French (Victime, Infraction, Mis en cause, Véhicule, Victime entendue)"
         data_type: VARCHAR
         tests:
@@ -94,7 +94,7 @@ models:
               arguments:
                 severity: error
 
-      - name: unite_de_compte_en
+      - name: counting_unit_en
         description: "Counting unit translated to English"
         data_type: VARCHAR
         tests:

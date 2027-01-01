@@ -75,8 +75,8 @@ mart, `mart_population_evolution` (Issue #117), provides one row per current
 commune and census year with population evolution and department/region ranks.
 It is built from `fact_population` and the current `dim_communes` SCD version,
 and consumed by reports, the visited-towns dashboard builder, and the
-visit-all-towns blog query. `dim_commune_monument_stats` is planned to move to
-a Gold mart (`mart_commune_monument_stats`) during #100 naming work. Future
+visit-all-towns blog query. `dim_commune_monument_stats` moved to the Gold mart
+`mart_commune_monument_stats` during #100 naming work. Future
 marts follow the same pattern: join Silver dimensions/facts/bridges rather than
 reaching into Bronze.
 

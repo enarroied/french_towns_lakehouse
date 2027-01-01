@@ -86,10 +86,14 @@ class TestGoldTables:
         assert all(isinstance(t, str) for t in GOLD_TABLES)
         assert "dim_communes" in GOLD_TABLES
         assert "mart_population_evolution" in GOLD_TABLES
-        assert len(GOLD_TABLES) == 21
+        assert len(GOLD_TABLES) == 22
+        assert "bridge_neighbour_communes" in GOLD_TABLES
+        assert "bridge_neighbour_communes_symmetric" in GOLD_TABLES
 
     def test_scd_tables_are_declared(self):
         assert "dim_communes" in SCD_TABLES
         assert "dim_geography" in SCD_TABLES
         assert "dim_monument" in SCD_TABLES
+        assert "bridge_neighbour_communes" in SCD_TABLES
+        assert "bridge_neighbour_communes_symmetric" not in SCD_TABLES
         assert "mart_population_evolution" not in SCD_TABLES

@@ -1,5 +1,5 @@
 SELECT
-    ROW_NUMBER() OVER (ORDER BY equipment_code) AS equipment_type_id,
+    ROW_NUMBER() OVER (ORDER BY equipment_code) AS id,
     equipment_code,
     equipment_name,
     subdomain_code,
@@ -7,4 +7,4 @@ SELECT
     domain_code,
     domain_name
 FROM {{ source('french_towns', 'dim_equipment') }}
-ORDER BY equipment_type_id
+ORDER BY id
