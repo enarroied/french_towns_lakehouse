@@ -1,6 +1,6 @@
 ---
 title: "What's in a French Commune Name?"
-date: today
+date: 2026-05-14
 description: "Querying the gold layer with Polars: commune name lengths, letters, duplicates, and composed names."
 categories: [insights, data-exploration]
 lang: en

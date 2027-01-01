@@ -1,7 +1,8 @@
 ---
 title: "Data Model: Silver Star Schema"
 description: "Dimensions, facts, bridges, deterministic SCD2 keys, tests, and Gold marts."
-date: 2027-01-01
+date: 2026-12-29
+date-modified: 2027-01-01
 ---
 
 The Silver data model follows a Kimball-style star schema. dbt models under

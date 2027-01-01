@@ -1,7 +1,8 @@
 ---
 title: "Architecture Overview"
 description: "How data moves from non-dbt ingestion in Bronze to a dbt-owned Silver star schema and Gold marts in Polaris/Iceberg."
-date: 2027-01-01
+date: 2026-12-28
+date-modified: 2027-01-01
 ---
 
 The lakehouse follows a medallion architecture with clear ownership at each

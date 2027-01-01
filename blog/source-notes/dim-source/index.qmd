@@ -1,6 +1,7 @@
 ---
 title: "dim_source: sources as first-class data"
 date: 2026-12-30
+date-modified: 2027-01-01
 description: "Why I added sources to the dimensional model, how dim_source and bridge_source_links are built, and why I want to compare sources one day."
 lang: en
 image: "https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/f38bd36f-bfc7-4fbf-931e-93a12b13a823/djx2h0w-1f9a7daf-c2a3-4497-82b0-72081799a11f.jpg/v1/fill/w_1031,h_775,q_70,strp/sarrancolin_river_1_by_ericnarro_djx2h0w-pre.jpg?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1cm46YXBwOjdlMGQxODg5ODIyNjQzNzNhNWYwZDQxNWVhMGQyNmUwIiwiaXNzIjoidXJuOmFwcDo3ZTBkMTg4OTgyMjY0MzczYTVmMGQ0MTVlYTBkMjZlMCIsIm9iaiI6W1t7ImhlaWdodCI6Ijw9OTYyIiwicGF0aCI6Ii9mL2YzOGJkMzZmLWJmYzctNGZiZi05MzFlLTkzYTEyYjEzYTgyMy9kangyaDB3LTFmOWE3ZGFmLWMyYTMtNDQ5Ny04MmIwLTcyMDgxNzk5YTExZi5qcGciLCJ3aWR0aCI6Ijw9MTI4MCJ9XV0sImF1ZCI6WyJ1cm46c2VydmljZTppbWFnZS5vcGVyYXRpb25zIl19.O9HXArCG1XXvXU4zuV4_qOLXGsNO9dyeA46h-ezKBtc"
