@@ -151,10 +151,18 @@ enforcing a canonical order (e.g. `town_id < twin_town_id`).
   from the canonical pair.
 - Business grain: **unordered** pair uniqueness — `least(a,b), greatest(a,b)`.
   This makes `(A,B)` and `(B,A)` impossible to both exist.
-- **Mandatory symmetric companion**: every bridge gets a companion view or
-  table that unions both directions so consumers can query `WHERE town_id = X`
-  regardless of which side X landed on. This companion is a *required* part of
-  the bridge pattern, not optional.
+- **Homogeneous pairs vs heterogeneous bridges:** canonical ordering and the
+  symmetric companion apply to same-dimension pair bridges (e.g.
+  `bridge_neighbour_communes`). Bridges between different dimension types
+  (e.g. communes ↔ zip codes, monuments ↔ communes) use an ordered dimension
+  pair instead; they do not need a symmetric companion and declare
+  `meta.heterogeneous: true`. Technical bridges such as `bridge_source_links`
+  declare `meta.technical: true` instead.
+- **Mandatory symmetric companion for homogeneous pairs**: every same-dimension
+  bridge gets a companion view or table that unions both directions so
+  consumers can query `WHERE from_commune_entity_id = X` regardless of which
+  side X landed on. This companion is a *required* part of the pattern, not
+  optional.
 - Bridge rules: no measure columns; ≥2 FKs; composite grain uniqueness.
 
 ## 10. Non-Kimball presentation tables

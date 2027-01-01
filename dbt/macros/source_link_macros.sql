@@ -6,7 +6,7 @@ SELECT
     s.source_id
 FROM {{ ref(model_name) }} t
 CROSS JOIN (
-    SELECT source_id FROM {{ ref('dim_source') }}
+    SELECT id AS source_id FROM {{ ref('dim_source') }}
     WHERE source_name IN ('{{ source_names | join("', '") }}')
 ) s
 {% if where_clause %}
@@ -26,7 +26,7 @@ SELECT
 FROM {{ ref(model_name) }} t
 JOIN (
     {% for column_value, source_name in mapping.items() %}
-    SELECT '{{ column_value }}' AS match_value, source_id FROM {{ ref('dim_source') }} WHERE source_name = '{{ source_name }}'
+    SELECT '{{ column_value }}' AS match_value, id AS source_id FROM {{ ref('dim_source') }} WHERE source_name = '{{ source_name }}'
     {% if not loop.last %}UNION ALL{% endif %}
     {% endfor %}
 ) m ON t.{{ join_column }} = m.match_value

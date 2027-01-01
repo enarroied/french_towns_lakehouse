@@ -19,17 +19,12 @@ models:
                 severity: error
 
       - name: geography_entity_id
-        description: "Stable INSEE commune code identifying the commune geography"
+        description: "Stable entity key of the geography row (raw geometry code, including arrondissement codes)"
         data_type: VARCHAR
         tests:
           - not_null:
               arguments:
                 severity: error
-          - relationships:
-              arguments:
-                to: ref('dim_communes')
-                field: commune_entity_id
-                severity: warn
 
       - name: valid_from
         description: "Start date of the version's validity"
@@ -68,11 +63,29 @@ models:
                 severity: error
 
       - name: commune_id
-        description: "INSEE commune code carried from the source geometry (natural key alias)"
+        description: "SCD2 version FK to dim_communes.id (parent commune; arrondissements map to Paris/Lyon/Marseille)"
         data_type: VARCHAR
         tests:
           - not_null:
               arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_communes')
+                field: id
+                severity: error
+
+      - name: commune_entity_id
+        description: "Stable INSEE code of the parent commune (FK to dim_communes.commune_entity_id)"
+        data_type: CHAR(5)
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_communes')
+                field: commune_entity_id
                 severity: error
 
       - name: name

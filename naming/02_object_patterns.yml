@@ -42,7 +42,7 @@ object_patterns:
     fk_min: 2
     no_measures: true
     grain: unordered_pair
-    symmetric_view: required
+    symmetric_view: required          # homogeneous same-dimension pairs; meta.heterogeneous: true exempts heterogeneous bridges
   mart:
     pattern: "^mart_[a-z0-9_]+$"
     layer: gold

@@ -75,8 +75,8 @@ CREATE OR REPLACE VIEW gold.dim_monument AS
 CREATE OR REPLACE VIEW gold.bridge_monument_communes AS
     SELECT * FROM polaris.lakehouse.bridge_monument_communes;
 
-CREATE OR REPLACE VIEW gold.dim_commune_monument_stats AS
-    SELECT * FROM polaris.lakehouse.dim_commune_monument_stats;
+CREATE OR REPLACE VIEW gold.mart_commune_monument_stats AS
+    SELECT * FROM polaris.lakehouse.mart_commune_monument_stats;
 
 CREATE OR REPLACE VIEW gold.fact_classification_history AS
     SELECT * FROM polaris.lakehouse.fact_classification_history;
@@ -143,8 +143,6 @@ CREATE OR REPLACE VIEW silver.dim_monument AS
 CREATE OR REPLACE VIEW silver.dim_criminality_indicateur AS
     SELECT * FROM polaris.lakehouse.dim_criminality_indicateur;
 
-CREATE OR REPLACE VIEW silver.dim_commune_monument_stats AS
-    SELECT * FROM polaris.lakehouse.dim_commune_monument_stats;
 
 CREATE OR REPLACE VIEW silver.dim_equipment AS
     SELECT * FROM polaris.lakehouse.dim_equipment;

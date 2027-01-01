@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: dim_labels
+    description: "Placeholder label dimension (empty until label transformation is implemented)."
+    meta:
+      grain: [id]
+      placeholder: true
+
+    columns:
+      - name: id
+        description: "Label primary key (placeholder)"
+        data_type: VARCHAR
+        tests:
+          - unique:
+              arguments:
+                severity: error
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: label_name
+        description: "Label name (placeholder)"
+        data_type: VARCHAR
+
+      - name: label_type
+        description: "Label type used for source mapping (placeholder)"
+        data_type: VARCHAR

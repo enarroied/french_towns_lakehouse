@@ -382,7 +382,7 @@
     "href": "source-notes/dim-source/index.html#why-a-source-dimension",
     "title": "dim_source: sources as first-class data",
     "section": "Why a source dimension?",
-    "text": "Why a source dimension?\ndim_source gives every dataset a stable source_id and records its source_name, source_label, organization, domain, reference_url, license, and description. The bridge_source_links table connects modelled rows to those sources using target_table, target_key, and source_id. That turns provenance into something you can join and filter: I can ask which rows came from BPE or INSEE COG, which organization published a table, or which license applies to a subset of data.\nThis is what makes future comparison possible: once several sources overlap on the same territory or topic, source IDs let me compare them side by side or analyse differences by provider."
+    "text": "Why a source dimension?\ndim_source gives every dataset a stable id and records its source_name, source_label, organization, domain, reference_url, license, and description. The bridge_source_links table connects modelled rows to those sources using target_table, target_key, and source_id. That turns provenance into something you can join and filter: I can ask which rows came from BPE or INSEE COG, which organization published a table, or which license applies to a subset of data.\nThis is what makes future comparison possible: once several sources overlap on the same territory or topic, source IDs let me compare them side by side or analyse differences by provider."
   },
   {
     "objectID": "source-notes/dim-source/index.html#how-it-is-built",
@@ -410,7 +410,7 @@
     "href": "technical-notes/data-model/index.html#gold-data-marts",
     "title": "Data Model: Silver Star Schema",
     "section": "Gold data marts",
-    "text": "Gold data marts\ndbt/models/gold/marts/ composes consumer-shaped Iceberg marts (mart_*) from the Silver star schema in the same Polaris lakehouse namespace. The first mart, mart_population_evolution (Issue #117), provides one row per current commune and census year with population evolution and department/region ranks. It is built from fact_population and the current dim_communes SCD version, and consumed by reports, the visited-towns dashboard builder, and the visit-all-towns blog query. dim_commune_monument_stats is planned to move to a Gold mart (mart_commune_monument_stats) during #100 naming work. Future marts follow the same pattern: join Silver dimensions/facts/bridges rather than reaching into Bronze."
+    "text": "Gold data marts\ndbt/models/gold/marts/ composes consumer-shaped Iceberg marts (mart_*) from the Silver star schema in the same Polaris lakehouse namespace. The first mart, mart_population_evolution (Issue #117), provides one row per current commune and census year with population evolution and department/region ranks. It is built from fact_population and the current dim_communes SCD version, and consumed by reports, the visited-towns dashboard builder, and the visit-all-towns blog query. dim_commune_monument_stats moved to the Gold mart mart_commune_monument_stats during #100 naming work. Future marts follow the same pattern: join Silver dimensions/facts/bridges rather than reaching into Bronze."
   },
   {
     "objectID": "technical-notes/upgrading-the-lakehouse/index.html",

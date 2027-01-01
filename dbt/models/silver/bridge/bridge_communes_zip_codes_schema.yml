@@ -4,6 +4,8 @@ models:
   - name: bridge_communes_zip_codes
     description: "Bridge table linking communes to their postal codes. Each row represents a unique commune-zip code relationship."
     meta:
+      bridge: true
+      heterogeneous: true
       grain: [commune_entity_id, zip_code_entity_id]
     tests:
       - dbt_utils.unique_combination_of_columns:
@@ -12,17 +14,54 @@ models:
             severity: error
 
     columns:
+      - name: id
+        description: "Deterministic primary key derived from commune_entity_id and zip_code_entity_id"
+        data_type: VARCHAR
+        tests:
+          - unique:
+              arguments:
+                severity: error
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: commune_id
+        description: "SCD2 version FK to dim_communes.id (current commune version at load)"
+        data_type: VARCHAR
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_communes')
+                field: id
+                severity: error
+
       - name: commune_entity_id
         description: "INSEE commune code (stable entity FK to dim_communes.commune_entity_id)"
         data_type: CHAR(5)
         tests:
           - not_null:
               arguments:
-                  severity: error
+                severity: error
           - relationships:
               arguments:
                 to: ref('dim_communes')
                 field: commune_entity_id
+                severity: error
+
+      - name: zip_code_id
+        description: "SCD2 version FK to dim_zip_codes.id (current postal-code version at load)"
+        data_type: VARCHAR
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_zip_codes')
+                field: id
                 severity: error
 
       - name: zip_code_entity_id
@@ -31,7 +70,7 @@ models:
         tests:
           - not_null:
               arguments:
-                  severity: error
+                severity: error
           - relationships:
               arguments:
                 to: ref('dim_zip_codes')
@@ -44,4 +83,4 @@ models:
         tests:
           - not_null:
               arguments:
-                  severity: error
+                severity: error

@@ -159,8 +159,14 @@ models:
         data_type: VARCHAR
 
       - name: primary_commune_code
-        description: "First INSEE commune code listed (may be the main commune)"
+        description: "First INSEE commune code listed (may be the main commune; historical codes may be absent from current COG)"
         data_type: VARCHAR
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_communes')
+                field: commune_entity_id
+                severity: warn
 
       - name: longitude
         description: "Longitude (WGS84)"

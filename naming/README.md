@@ -4,9 +4,10 @@ Single source of truth for object and column naming in the lakehouse.
 Intended readers: dbt singular tests (via `var()`/`fromyaml`), the PR-time
 naming checker in `ci/`, and humans.
 
-> **Status: not enforced yet.** These files define the target contract.
-> Enforcement tooling (`ci/check_naming.py` and dbt naming tests) will be added
-> in a later issue; the commands below are planned and not available yet.
+> **Status: enforced in warn mode.** `ci/check_naming.py` checks declared model
+> metadata and columns at PR time (`--warn-only` in CI while the backlog is
+> cleared). dbt singular naming tests cover structural metadata, fact required
+> dimensions and SCD dual keys.
 
 ## Files
 
@@ -19,10 +20,11 @@ naming checker in `ci/`, and humans.
 
 ## How the rules will be enforced
 
-1. **PR time** — `ci/check_naming.py` will validate declared model names against
-   `02_object_patterns.yml` for their layer, and scan for banned tokens.
-   Fast, no warehouse needed. Directory-to-layer mapping is TBD until the dbt
-   folder reorganization.
+1. **PR time** — `ci/check_naming.py` validates declared model names against
+   `02_object_patterns.yml` for their layer and scans column names for banned
+   tokens/synonyms, boolean prefixes and SCD dual-key pairs. It needs no
+   warehouse connection; CI runs it with `--warn-only` until the backlog is
+   cleared.
 2. **Build time** — `dbt test` will run:
    - **Schema tests** on values: `unique`/`not_null` on `id` (dims, bridges,
      and marts that have one) and business-key `*_code` columns,
@@ -41,11 +43,10 @@ naming checker in `ci/`, and humans.
 3. **Soft → hard** — new rules start as `warn`; promote to `error` once the
    backlog is cleared. Severity will live in the test config and the YAML.
 
-## Running locally (once implemented)
+## Running locally
 
-    dbt build --select state:modified+ --state path/to/manifest
-    dbt test --select state:modified+ --state path/to/manifest
-    python ci/check_naming.py
+    python ci/check_naming.py --warn-only
+    dbt test --select assert_naming_metadata assert_scd_dual_keys assert_fact_required_dimensions
 
 ## Adding a rule
 

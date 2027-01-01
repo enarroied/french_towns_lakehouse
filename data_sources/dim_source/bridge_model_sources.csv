@@ -26,7 +26,7 @@ bridge_neighbour_communes,8
 fact_unemployment,21
 dim_monument,22
 bridge_monument_communes,22
-dim_commune_monument_stats,22
+mart_commune_monument_stats,22
 fact_classification_history,22
 dim_criminality_indicateur,27
 fact_criminality,27

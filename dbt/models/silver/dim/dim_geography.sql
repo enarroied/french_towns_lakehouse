@@ -4,9 +4,9 @@
     tags=['scd2']
 ) }}
 
-WITH source AS (
+WITH source_raw AS (
     SELECT
-        code::CHAR(5)                   AS commune_id,
+        code::CHAR(5)                   AS geography_entity_id,
         nom::VARCHAR(255)               AS name,
         departement::VARCHAR(3)         AS department_code,
         region::VARCHAR(2)              AS region_code,
@@ -15,6 +15,19 @@ WITH source AS (
     FROM ST_Read(
         {{ latest_file(var("input_dir") ~ "/geography/french_towns_*.geojson") }}
     )
+),
+source AS (
+    SELECT
+        *,
+        {{ map_commune_code('geography_entity_id') }} AS commune_entity_id
+    FROM source_raw
+),
+communes_current AS (
+    SELECT
+        commune_entity_id,
+        id AS commune_id
+    FROM {{ ref('dim_communes') }}
+    WHERE is_current
 ),
 mountain_zones AS (
     SELECT DISTINCT commune_id::CHAR(5) AS commune_id
@@ -56,8 +69,9 @@ island_communes AS (
     )
 )
 SELECT
-    source.commune_id                  AS geography_entity_id,
-    source.commune_id,
+    source.geography_entity_id,
+    cc.commune_id,
+    source.commune_entity_id,
     source.name,
     source.department_code,
     source.region_code,
@@ -113,7 +127,8 @@ SELECT
         END AS DOUBLE
     ) AS number_enclaves
 FROM source
-LEFT JOIN mountain_zones mz ON source.commune_id = mz.commune_id
-LEFT JOIN littoral l ON source.commune_id = l.commune_id
-LEFT JOIN altitude a ON source.commune_id = a.commune_id
-LEFT JOIN island_communes ic ON source.commune_id = ic.commune_id
+LEFT JOIN communes_current cc ON source.commune_entity_id = cc.commune_entity_id
+LEFT JOIN mountain_zones mz ON source.commune_entity_id = mz.commune_id
+LEFT JOIN littoral l ON source.commune_entity_id = l.commune_id
+LEFT JOIN altitude a ON source.commune_entity_id = a.commune_id
+LEFT JOIN island_communes ic ON source.commune_entity_id = ic.commune_id

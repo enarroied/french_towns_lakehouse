@@ -24,6 +24,27 @@ exceptions:
     added_on: 2026-12-31
     expires_on: 2027-06-30
 
+  - rule: column.banned_key_token
+    model: bridge_source_links
+    column: target_key
+    reason: >-
+      Technical provenance bridge serialises the target row's natural key as
+      target_key; it is not a surrogate key column.
+    added_by: issue-100
+    added_on: 2027-01-01
+    expires_on: 2027-06-30
+
+  - rule: scd_reference.dual_key
+    model: dim_monument
+    column: primary_commune_code
+    reason: >-
+      Legacy monument commune code with 123 historical/unmatched codes; it
+      references dim_communes.commune_entity_id without a version FK while the
+      existing SCD history is preserved. Rename/dual-key migration deferred.
+    added_by: issue-100
+    added_on: 2027-01-01
+    expires_on: 2027-06-30
+
 # Example entry:
 # - rule: assert_no_banned_measure_synonyms
 #   model: fact_legacy_sales

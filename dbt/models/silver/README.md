@@ -35,7 +35,7 @@ models/
 | Model type | Models | Storage / strategy |
 |------------|--------|--------------------|
 | SCD Type 2 dimensions (`iceberg_scd2`) | `dim_communes`, `dim_geography`, `dim_zip_codes`, `bridge_neighbour_communes` (SCD bridge), `dim_monument`, `dim_criminality_indicateur` | Polaris Iceberg `lakehouse.dim_*`; history merge |
-| Type 1 / reference dimensions (`iceberg_table`) | `dim_calendar`, `dim_commune_monument_stats`, `dim_equipment`, `dim_labels`, `dim_source` | Polaris Iceberg `lakehouse.dim_*`; full rebuild |
+| Type 1 / reference dimensions (`iceberg_table`) | `dim_calendar`, `dim_equipment`, `dim_labels`, `dim_source` | Polaris Iceberg `lakehouse.dim_*`; full rebuild |
 | Facts (`iceberg_table`) | `fact_population`, `fact_salaries`, `fact_equipment`, `fact_unemployment`, `fact_income`, `fact_criminality`, `fact_classification_history` | Polaris Iceberg `lakehouse.fact_*`; full rebuild |
 | Bridges (`iceberg_table`) | `bridge_communes_zip_codes`, `bridge_monument_communes`, `bridge_source_links`, `bridge_neighbour_communes_symmetric` | Polaris Iceberg `lakehouse.bridge_*`; full rebuild |
 
@@ -56,6 +56,8 @@ these are documented as naming exceptions.
 
 ## Models
 
+There are currently 23 dbt models: 21 Silver star-schema models plus two Gold marts (`mart_population_evolution`, `mart_commune_monument_stats`).
+
 | Type | Name | Description |
 |------|------|-------------|
 | Dimension (SCD2) | `dim_communes` | Administrative dimension of all French communes including COM territories |
@@ -67,7 +69,6 @@ these are documented as naming exceptions.
 | Dimension | `dim_source` | Data source provenance (27 tracked sources) |
 | Dimension | `dim_equipment` | Equipment type code-to-name mapping |
 | Dimension | `dim_calendar` | Calendar dimension |
-| Dimension | `dim_commune_monument_stats` | Commune-level monument counts (planned Gold mart in #100) |
 | Fact | `fact_population` | Historical population per commune |
 | Fact | `fact_salaries` | Mean annual salary by sex (2023) |
 | Fact | `fact_income` | Income, poverty, and inequality by commune/year |
@@ -80,7 +81,7 @@ these are documented as naming exceptions.
 | Bridge | `bridge_source_links` | Row-level source provenance for all models |
 
 Gold consumer marts are built separately under `dbt/models/gold/marts/`, for
-example `mart_population_evolution`.
+example `mart_population_evolution` and `mart_commune_monument_stats`.
 
 ## Source Tracking
 
@@ -108,7 +109,7 @@ FROM polaris.lakehouse.fact_population f
 JOIN polaris.lakehouse.bridge_source_links b
   ON b.target_table = 'fact_population'
   AND b.target_key = f.commune_entity_id || '|' || f.year
-JOIN polaris.lakehouse.dim_source s ON b.source_id = s.source_id
+JOIN polaris.lakehouse.dim_source s ON b.source_id = s.id
 WHERE f.commune_entity_id = '01001'
 ORDER BY f.year;
 ```
@@ -118,7 +119,7 @@ ORDER BY f.year;
 ```sql
 SELECT s.source_name, s.organization, COUNT(*) AS rows_tracked
 FROM polaris.lakehouse.bridge_source_links b
-JOIN polaris.lakehouse.dim_source s ON b.source_id = s.source_id
+JOIN polaris.lakehouse.dim_source s ON b.source_id = s.id
 GROUP BY s.source_name, s.organization
 ORDER BY rows_tracked DESC;
 ```
@@ -131,8 +132,8 @@ SELECT e.commune_entity_id, e.year, e.count,
 FROM polaris.lakehouse.fact_equipment e
 JOIN polaris.lakehouse.bridge_source_links b
   ON b.target_table = 'fact_equipment'
-  AND b.target_key = e.commune_entity_id || '|' || e.year || '|' || e.equipment_type_id
-JOIN polaris.lakehouse.dim_source s ON b.source_id = s.source_id
+  AND b.target_key = e.commune_entity_id || '|' || e.year || '|' || e.equipment_id
+JOIN polaris.lakehouse.dim_source s ON b.source_id = s.id
 WHERE e.commune_entity_id = '01001' AND e.year = 2022
 LIMIT 5;
 ```

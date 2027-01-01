@@ -10,22 +10,30 @@ WITH mapped AS (
         Code_postal::INTEGER AS zip_code_entity_id,
         Code_postal::CHAR(5) AS zip_code_char
     FROM {{ source('french_towns', 'zip_codes') }}
+),
+communes_current AS (
+    SELECT
+        commune_entity_id,
+        id AS commune_id
+    FROM {{ ref('dim_communes') }}
+    WHERE is_current
+),
+zip_codes_current AS (
+    SELECT
+        zip_code_entity_id,
+        id AS zip_code_id
+    FROM {{ ref('dim_zip_codes') }}
+    WHERE is_current
 )
-
 SELECT DISTINCT
+    md5(m.commune_entity_id || '|' || CAST(m.zip_code_entity_id AS VARCHAR)) AS id,
+    c.commune_id,
     m.commune_entity_id,
+    z.zip_code_id,
     m.zip_code_entity_id,
     m.zip_code_char
 FROM mapped m
-JOIN (
-    SELECT DISTINCT commune_entity_id
-    FROM {{ ref('dim_communes') }}
-    WHERE is_current
-) c
+JOIN communes_current c
     ON m.commune_entity_id = c.commune_entity_id
-JOIN (
-    SELECT DISTINCT zip_code_entity_id
-    FROM {{ ref('dim_zip_codes') }}
-    WHERE is_current
-) z
+JOIN zip_codes_current z
     ON m.zip_code_entity_id = z.zip_code_entity_id

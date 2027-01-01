@@ -42,7 +42,7 @@ GOLD_TABLES = [
     "fact_criminality",
     "dim_monument",
     "bridge_monument_communes",
-    "dim_commune_monument_stats",
+    "mart_commune_monument_stats",
     "fact_classification_history",
     "fact_income",
     "mart_population_evolution",

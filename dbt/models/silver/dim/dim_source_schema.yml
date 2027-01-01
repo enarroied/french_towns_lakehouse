@@ -2,10 +2,12 @@ version: 2
 
 models:
   - name: dim_source
-    description: "Data sources provenance dimension. Every row in every fact/dimension/bridge table links here via bridge_source_links."
+    description: "Data sources provenance dimension. Non-technical fact/dimension/bridge/mart tables link here via bridge_source_links."
+    meta:
+      grain: [id]
 
     columns:
-      - name: source_id
+      - name: id
         description: "Surrogate primary key"
         data_type: INTEGER
         tests:

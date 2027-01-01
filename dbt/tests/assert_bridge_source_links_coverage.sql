@@ -21,7 +21,7 @@ WITH expected(target_table, source_name) AS (
         ('dim_equipment', 'dim_equipment'),
         ('dim_monument', 'monuments_historiques'),
         ('dim_calendar', 'dim_calendar'),
-        ('dim_commune_monument_stats', 'monuments_historiques'),
+        ('mart_commune_monument_stats', 'monuments_historiques'),
         ('bridge_communes_zip_codes', 'zip_codes'),
         ('bridge_monument_communes', 'monuments_historiques'),
         ('bridge_neighbour_communes', 'french_communes'),
@@ -48,7 +48,7 @@ actual AS (
         COUNT(*) AS link_count
     FROM {{ ref('bridge_source_links') }} b
     JOIN {{ ref('dim_source') }} s
-        ON b.source_id = s.source_id
+        ON b.source_id = s.id
     GROUP BY 1, 2
 ),
 missing_expected AS (
@@ -82,8 +82,8 @@ orphan_sources AS (
         'source_id missing in dim_source' AS failure_reason
     FROM {{ ref('bridge_source_links') }} b
     LEFT JOIN {{ ref('dim_source') }} s
-        ON b.source_id = s.source_id
-    WHERE s.source_id IS NULL
+        ON b.source_id = s.id
+    WHERE s.id IS NULL
     GROUP BY 1
 )
 

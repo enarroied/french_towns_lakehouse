@@ -1,8 +1,8 @@
 version: 2
 
 models:
-  - name: dim_commune_monument_stats
-    description: "Commune-level aggregation of monument counts by category and protection level"
+  - name: mart_commune_monument_stats
+    description: "Consumer mart with commune-level monument counts by category and protection level (one row per current commune)."
     meta:
       grain: [commune_entity_id]
     tests:
@@ -12,8 +12,32 @@ models:
             severity: error
 
     columns:
+      - name: id
+        description: "Deterministic row key derived from commune_entity_id"
+        data_type: VARCHAR
+        tests:
+          - unique:
+              arguments:
+                severity: error
+          - not_null:
+              arguments:
+                severity: error
+
+      - name: commune_id
+        description: "SCD2 version FK to dim_communes.id (current commune version)"
+        data_type: VARCHAR
+        tests:
+          - not_null:
+              arguments:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('dim_communes')
+                field: id
+                severity: error
+
       - name: commune_entity_id
-        description: "INSEE commune code (stable entity FK → dim_communes.commune_entity_id)"
+        description: "INSEE commune code (stable entity FK -> dim_communes.commune_entity_id)"
         data_type: CHAR(5)
         tests:
           - not_null:

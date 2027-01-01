@@ -10,7 +10,7 @@ from prefect import flow
 from prefect import task
 
 
-MODEL_SELECTOR = "dim_monument bridge_monument_communes dim_commune_monument_stats fact_classification_history"
+MODEL_SELECTOR = "dim_monument bridge_monument_communes mart_commune_monument_stats fact_classification_history"
 
 INPUT_SOURCES = ["monuments_historiques"]
 

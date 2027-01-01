@@ -466,7 +466,7 @@ source_links:
     sources: [22]
   - model: bridge_monument_communes
     sources: [22]
-  - model: dim_commune_monument_stats
+  - model: mart_commune_monument_stats
     sources: [22]
   - model: fact_classification_history
     sources: [22]

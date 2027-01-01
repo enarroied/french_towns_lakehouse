@@ -93,7 +93,7 @@ BELLE_ILE_COMMUNES: set[str] = {"56009", "56114", "56152", "56241"}
 GOLD_TABLES = [
     "dim_communes",
     "dim_geography",
-    "dim_commune_monument_stats",
+    "mart_commune_monument_stats",
     "mart_population_evolution",
 ]
 
@@ -117,7 +117,7 @@ COMMUNE_QUERY = """
     FROM gold.dim_communes c
     LEFT JOIN gold.dim_geography g
         ON c.commune_entity_id = g.geography_entity_id AND g.is_current
-    LEFT JOIN gold.dim_commune_monument_stats s
+    LEFT JOIN gold.mart_commune_monument_stats s
         ON c.commune_entity_id = s.commune_entity_id
     LEFT JOIN gold.mart_population_evolution p
         ON c.commune_entity_id = p.commune_entity_id AND p.year = 2023

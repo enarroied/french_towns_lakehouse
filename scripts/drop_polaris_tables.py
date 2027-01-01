@@ -37,7 +37,7 @@ TABLES = [
     "fact_income",
     "dim_monument",
     "bridge_monument_communes",
-    "dim_commune_monument_stats",
+    "mart_commune_monument_stats",
     "fact_classification_history",
     "mart_population_evolution",
 ]
