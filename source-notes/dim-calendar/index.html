@@ -370,8 +370,8 @@ ul.task-list li input[type="checkbox"] {
 <li><code>french_presidents.csv</code>, <code>french_prime_ministers.csv</code>, and <code>french_legislatures.csv</code> — generated from the manually curated <code>timelines.yaml</code> for the Fifth Republic.</li>
 </ul></li>
 <li><strong>Bronze staging</strong> — the Prefect flow <code>staging_dim_calendar</code> uploads the CSVs to MinIO’s <code>staging-current</code> bucket using the same MD5 check, audit logging, and archive-before-replace behaviour as the downloaded sources.</li>
-<li><strong>Silver model</strong> — <code>dbt/models/validated/dim/dim_calendar.sql</code> generates the full date spine with DuckDB’s <code>GENERATE_SERIES</code>, derives day/month/week attributes and French/English labels, and left-joins the staged enrichment sources.</li>
-<li><strong>Gold</strong> — <code>flows_gold</code> loads the validated Parquet into the Iceberg <code>lakehouse</code> catalog.</li>
+<li><strong>Silver model</strong> — <code>dbt/models/silver/dim/dim_calendar.sql</code> generates the full date spine with DuckDB’s <code>GENERATE_SERIES</code>, derives day/month/week attributes and French/English labels, and left-joins the staged enrichment sources.</li>
+<li><strong>Serving</strong> — dbt materializes <code>dim_calendar</code> directly as an Iceberg table in the Polaris <code>lakehouse</code> catalog (Type 1 full rebuild, no SCD history).</li>
 </ol>
 </section>
 <section id="yearly-facts-and-the-january-1st-compromise" class="level2">

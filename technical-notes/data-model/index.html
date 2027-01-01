@@ -6,8 +6,8 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-12-30">
-<meta name="description" content="Dimensions, facts, bridges, keys, tests, and the SCD2 direction for the Silver layer.">
+<meta name="dcterms.date" content="2027-01-01">
+<meta name="description" content="Dimensions, facts, bridges, deterministic SCD2 keys, tests, and Gold marts.">
 
 <title>Data Model: Silver Star Schema – French Towns Lakehouse</title>
 <style>
@@ -308,7 +308,7 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#facts" id="toc-facts" class="nav-link" data-scroll-target="#facts">Facts</a></li>
   <li><a href="#bridges" id="toc-bridges" class="nav-link" data-scroll-target="#bridges">Bridges</a></li>
   <li><a href="#keys-history-and-tests" id="toc-keys-history-and-tests" class="nav-link" data-scroll-target="#keys-history-and-tests">Keys, history, and tests</a></li>
-  <li><a href="#gold-data-marts-planned" id="toc-gold-data-marts-planned" class="nav-link" data-scroll-target="#gold-data-marts-planned">Gold data marts (planned)</a></li>
+  <li><a href="#gold-data-marts" id="toc-gold-data-marts" class="nav-link" data-scroll-target="#gold-data-marts">Gold data marts</a></li>
   <li><a href="#keeping-the-reference-current" id="toc-keeping-the-reference-current" class="nav-link" data-scroll-target="#keeping-the-reference-current">Keeping the reference current</a></li>
   </ul>
 </nav>
@@ -324,7 +324,7 @@ ul.task-list li input[type="checkbox"] {
 
 <div>
   <div class="description">
-    Dimensions, facts, bridges, keys, tests, and the SCD2 direction for the Silver layer.
+    Dimensions, facts, bridges, deterministic SCD2 keys, tests, and Gold marts.
   </div>
 </div>
 
@@ -335,7 +335,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 30, 2026</p>
+      <p class="date">January 1, 2027</p>
     </div>
   </div>
 
@@ -347,7 +347,7 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p>The validated data model follows a Kimball-style star schema in Silver. dbt models under <code>dbt/models/validated/</code> are organized into dimensions, facts, and bridges. They are materialized as conformed Parquet tables in the <code>validated</code> bucket and form the reusable core that Gold data marts build on.</p>
+<p>The Silver data model follows a Kimball-style star schema. dbt models under <code>dbt/models/silver/</code> are organized into dimensions, facts, and bridges. All Silver models are materialized directly as Apache Iceberg tables in Polaris <code>lakehouse</code>: SCD Type 2 dimensions via <code>iceberg_scd2</code>, and facts, bridges, and Type 1 dimensions via <code>iceberg_table</code> full rebuilds with an <code>inserted_at</code> audit column. They form the reusable core that Gold data marts build on.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -358,16 +358,16 @@ ul.task-list li input[type="checkbox"] {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>The <a href="../../docs/star-schema.html">generated star schema map</a> is rebuilt from dbt’s manifest and relationship tests with <code>dbterd</code> whenever the dbt docs are regenerated. For model definitions, column descriptions, tests, and lineage, see the <a href="https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview">dbt docs</a>. This page documents the Silver star schema; Gold data marts will get their own reference page as they are built out.</p>
+<p>The <a href="../../docs/star-schema.html">generated star schema map</a> is rebuilt from dbt’s manifest and relationship tests with <code>dbterd</code> whenever the dbt docs are regenerated. For model definitions, column descriptions, tests, and lineage, see the <a href="https://enarroied.github.io/french_towns_lakehouse/docs/#!/overview">dbt docs</a>. This page documents the Silver star schema; Gold data marts are documented in their model YAML and dbt docs.</p>
 </div>
 </div>
 <section id="dimensions" class="level2">
 <h2 class="anchored" data-anchor-id="dimensions">Dimensions</h2>
-<p>Dimensions (<code>dim_*</code>) describe the entities that give facts their context: communes, geography, calendar dates, sources, equipment types, criminality indicators, monuments, labels, ZIP codes, and neighbour relationships. They use stable natural business keys — for example, the five-character INSEE commune code — alongside descriptive attributes.</p>
+<p>Dimensions (<code>dim_*</code>) describe the entities that give facts their context: communes, geography, calendar dates, sources, equipment types, criminality indicators, monuments, labels, ZIP codes, and neighbour relationships. SCD Type 2 dimensions carry a deterministic version key <code>id</code>, a stable <code>&lt;entity&gt;_entity_id</code>, <code>valid_from</code>, <code>valid_to</code>, <code>is_current</code>, and <code>inserted_at</code>; Type 1 dimensions remain single-row reference tables.</p>
 </section>
 <section id="facts" class="level2">
 <h2 class="anchored" data-anchor-id="facts">Facts</h2>
-<p>Facts (<code>fact_*</code>) record measurements at a declared grain: population by commune and year, salaries by commune, unemployment, income, local equipment, criminality, and classification history. Their foreign keys point back to dimensions, typically the commune dimension, and composite uniqueness tests pin down the grain.</p>
+<p>Facts (<code>fact_*</code>) record measurements at a declared grain: population by commune and year, salaries by commune, unemployment, income, local equipment, criminality, and classification history. Facts referencing SCD dimensions carry both the point-in-time version FK (<code>&lt;dim&gt;_id</code>) and the stable entity FK (<code>&lt;dim&gt;_entity_id</code>); composite uniqueness tests pin down the grain.</p>
 </section>
 <section id="bridges" class="level2">
 <h2 class="anchored" data-anchor-id="bridges">Bridges</h2>
@@ -376,15 +376,14 @@ ul.task-list li input[type="checkbox"] {
 <section id="keys-history-and-tests" class="level2">
 <h2 class="anchored" data-anchor-id="keys-history-and-tests">Keys, history, and tests</h2>
 <ul>
-<li><strong>Natural keys</strong> identify business entities and appear across Silver models.</li>
-<li><strong>SCD Type 2</strong> historization is currently applied in Gold by <code>flows_gold/shared/scd2.py</code>, adding <code>surrogate_key</code>, <code>effective_date</code>, <code>expiry_date</code>, <code>is_current</code>, and <code>inserted_at</code> columns to dimension history, while Silver dimensions hold the conformed current attributes.</li>
-<li><strong>Target direction:</strong> shared SCD Type 2 history should live with the conformed Silver dimensions (or a shared history model), so every mart uses the same validity windows and point-in-time joins instead of re-implementing history per consumer. The current Gold-side SCD2 is a transitional state; the database layout is not changing in this branch.</li>
-<li><strong>dbt schema tests</strong> encode data contracts: uniqueness, not-null constraints, accepted values, composite key checks, and <code>relationships</code> tests. The relationship tests are also what power the generated star-schema map.</li>
+<li><strong>SCD Type 2 dimensions</strong> are owned by dbt Silver (<code>materialized='iceberg_scd2'</code>) and persisted in Polaris Iceberg. Version keys are deterministic (<code>id = md5(entity_id || '|' || valid_from)</code>), current rows use <code>valid_to = DATE '9999-12-31'</code>, and updates are date-granularity merges. Existing history was migrated with validated row/version checks; see <a href="../../../docs/scd2-migration.md"><code>docs/scd2-migration.md</code></a>. The spatial baseline was re-generated with modern DuckDB 2.0.1 axis order/CRS semantics in #149; see <a href="../../../docs/issue149-architecture-consolidation.md"><code>docs/issue149-architecture-consolidation.md</code></a>.</li>
+<li><strong>Facts</strong> reference SCD dimensions with dual FKs (version id + entity id). Historical commune codes absent from the current COG (<code>fact_income</code>, <code>fact_unemployment</code>) keep <code>commune_entity_id</code> with a NULL <code>commune_id</code> and documented naming exceptions.</li>
+<li><strong>dbt tests</strong> encode data contracts: uniqueness, not-null constraints, accepted values, composite key checks, <code>relationships</code>, and singular SCD invariant tests (one current row per entity, sentinel validity, unique <code>valid_from</code>, positive intervals, deterministic keys). The relationship tests also power the generated star-schema map.</li>
 </ul>
 </section>
-<section id="gold-data-marts-planned" class="level2">
-<h2 class="anchored" data-anchor-id="gold-data-marts-planned">Gold data marts (planned)</h2>
-<p>Gold is intended to compose business-oriented marts from the Silver star schema for specific consumers and use cases — for example commune profiles, demographic trends, equipment and services access, cultural heritage and labels, criminality, or income. Marts should select and join Silver dimensions, facts, and bridges rather than duplicating the star model or reaching back into Bronze. They will be documented separately once their grains, sources, and consumers are defined.</p>
+<section id="gold-data-marts" class="level2">
+<h2 class="anchored" data-anchor-id="gold-data-marts">Gold data marts</h2>
+<p><code>dbt/models/gold/marts/</code> composes consumer-shaped Iceberg marts (<code>mart_*</code>) from the Silver star schema in the same Polaris <code>lakehouse</code> namespace. The first mart, <code>mart_population_evolution</code> (Issue #117), provides one row per current commune and census year with population evolution and department/region ranks. It is built from <code>fact_population</code> and the current <code>dim_communes</code> SCD version, and consumed by reports, the visited-towns dashboard builder, and the visit-all-towns blog query. <code>dim_commune_monument_stats</code> is planned to move to a Gold mart (<code>mart_commune_monument_stats</code>) during #100 naming work. Future marts follow the same pattern: join Silver dimensions/facts/bridges rather than reaching into Bronze.</p>
 </section>
 <section id="keeping-the-reference-current" class="level2">
 <h2 class="anchored" data-anchor-id="keeping-the-reference-current">Keeping the reference current</h2>

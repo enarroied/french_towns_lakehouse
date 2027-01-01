@@ -1,5 +1,3 @@
-
-
 WITH communes_current AS (
     SELECT
         id AS commune_id,
@@ -34,7 +32,7 @@ base AS (
             THEN f.year_evolution_percent / 100.0
             ELSE NULL
         END AS population_evolution_rate
-    FROM "memory"."main"."fact_population" f
+    FROM "polaris"."lakehouse"."fact_population" f
     JOIN communes_current c
         ON f.commune_entity_id = c.commune_entity_id
 )
