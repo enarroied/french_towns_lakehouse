@@ -22,6 +22,23 @@ vars:
   input_dir: 's3://staging-current'
   calendar_start_date: '1800-01-01'
   calendar_end_date: '2100-12-31'
+  plm_communes: ['75056', '69123', '13055']
+  plm_communes_models:
+    - dim_communes
+    - dim_geography
+    - dim_monument
+    - fact_population
+    - fact_salaries
+    - fact_equipment
+    - fact_income
+    - fact_unemployment
+    - fact_criminality
+    - bridge_communes_zip_codes
+    - bridge_monument_communes
+    - bridge_neighbour_communes
+    - bridge_neighbour_communes_symmetric
+    - mart_population_evolution
+    - mart_commune_monument_stats
   scd_models:
     - name: dim_communes
       entity_key: commune_entity_id

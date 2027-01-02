@@ -83,6 +83,56 @@ There are currently 23 dbt models: 21 Silver star-schema models plus two Gold ma
 Gold consumer marts are built separately under `dbt/models/gold/marts/`, for
 example `mart_population_evolution` and `mart_commune_monument_stats`.
 
+## PLM commune coverage tests
+
+Two singular tests verify that Paris (`75056`), Lyon (`69123`), and Marseille
+(`13055`) survive code mapping in commune-scoped models:
+
+- `assert_plm_communes_present` (`ERROR` severity): checks current `dim_communes`
+  rows plus every in-scope `dim_*`, `fact_*`, `bridge_*`, and `mart_*` model with
+  a commune entity column. SCD models are checked on `is_current` rows only.
+- `assert_plm_communes_present_warn` (`WARN` severity): checks models explicitly
+  marked as warning-level.
+
+The sentinel codes live in `dbt_project.yml` under `vars.plm_communes`.
+In-scope required/warning models are listed in `vars.plm_communes_models` so
+dbt registers test dependencies; the pytest metadata guard fails if a new
+scoped model is missing from that list.
+
+### Coverage metadata
+
+By default, a commune-scoped model is expected to contain all three PLM codes.
+Override the expectation in its schema YAML when the dataset is partial,
+event-specific, overseas-only, or otherwise not guaranteed to include them:
+
+```yaml
+meta:
+  plm_communes: warning       # required | warning | not_required
+  plm_communes_reason: "Event-based dataset; some years may not mention PLM"
+```
+
+- `required` (default when omitted): missing PLM fails the test.
+- `warning`: missing PLM produces a dbt warning; requires `plm_communes_reason`.
+- `not_required`: no PLM assertion; requires `plm_communes_reason`.
+
+Commune entity columns are detected as `commune_entity_id` or
+`*_commune_entity_id` (e.g. `from_commune_entity_id`). For a non-standard
+commune reference, declare the column explicitly:
+
+```yaml
+meta:
+  plm_communes: warning
+  plm_communes_reason: "Monument-level dimension with partial commune coverage"
+  plm_communes_column: primary_commune_code
+```
+
+Current classifications: `dim_monument` is `warning` using
+`primary_commune_code`; all other in-scope models are `required`.
+`dim_zip_codes` is a postal-code-grain dimension with no commune FK (only an
+aggregate `commune_count`), so it is not in scope. `fact_classification_history`
+and `bridge_source_links` have no commune FK. `bridge_communes_zip_codes`
+remains in scope because it is commune-keyed.
+
 ## Source Tracking
 
 Every model links to `dim_source` via `bridge_source_links`, a row-level
