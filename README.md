@@ -926,6 +926,42 @@ ATTACH IF NOT EXISTS 'french_towns' AS polaris (
 SELECT name, department_name FROM gold.dim_communes LIMIT 5;
 ```
 
+### Troubleshooting
+
+**`401 Unauthorized` / `Failed to verify the token` during long-running queries**
+
+- **Cause:** Polaris OAuth access tokens expire after **1 hour** (`expires_in: 3600`).
+  Long-lived DBeaver/DuckDB sessions cache the token in the attached catalog and do
+  not request a new one, so queries eventually fail with
+  `SQL Error: HTTP Error: GetTableInformation endpoint returned response code Unauthorized_401`
+  and `Failed to verify the token`.
+- **Fix (DBeaver):** disconnect and reconnect the connection (or close and reopen
+  DBeaver) so its initialization SQL runs again and requests a fresh token.
+- **Fix (DuckDB CLI):** detach and re-attach the catalog to obtain a fresh token:
+
+  ```sql
+  DETACH polaris;
+  -- re-run the ATTACH statement from the DuckDB CLI setup above
+  ATTACH IF NOT EXISTS 'french_towns' AS polaris (
+      TYPE iceberg, URI 'http://localhost:8181/api/catalog',
+      SECRET 'polaris_secret'
+  );
+  ```
+
+  If credentials changed or the secret itself needs refreshing, recreate it with
+  `CREATE OR REPLACE SECRET ...` before attaching.
+- **Verify:** open a fresh connection and query `polaris.lakehouse.dim_communes`.
+  If that works, the credentials and catalog are valid and the old session simply
+  cached an expired token.
+
+**`lakehouse.duckdb` lock error when running `refresh_lakehouse_views.sh`**
+
+- **Cause:** `scripts/refresh_lakehouse_views.sh` needs exclusive write access to
+  `~/Documents/lakehouse.duckdb`, while DBeaver holds a file lock for its open
+  connection.
+- **Fix:** close DBeaver before running `bash scripts/refresh_lakehouse_views.sh`,
+  then reopen DBeaver and reconnect.
+
 ### Example Queries
 
 ```sql
