@@ -8,7 +8,10 @@ models:
       grain: [monument_entity_id, valid_from]
       plm_communes: warning
       plm_communes_reason: "Monument-level dimension: PLM presence depends on monument records, not universal commune coverage"
-      plm_communes_column: primary_commune_code
+      commune_entity_column: primary_commune_code
+      overseas_coverage: warning
+      overseas_departments: ['971', '972', '973', '974', '975', '976', '977', '978']
+      overseas_coverage_reason: "Monument-level dimension; Mérimée source covers DROM and Saint-Pierre-et-Miquelon/Saint-Barthélemy/Saint-Martin only"
     columns:
       - name: id
         description: "Deterministic version key derived from monument_entity_id and valid_from"

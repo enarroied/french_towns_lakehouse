@@ -95,9 +95,9 @@ Two singular tests verify that Paris (`75056`), Lyon (`69123`), and Marseille
   marked as warning-level.
 
 The sentinel codes live in `dbt_project.yml` under `vars.plm_communes`.
-In-scope required/warning models are listed in `vars.plm_communes_models` so
-dbt registers test dependencies; the pytest metadata guard fails if a new
-scoped model is missing from that list.
+In-scope models are listed in `vars.commune_scoped_models` so dbt registers
+test dependencies; the pytest metadata guard fails if a new scoped model is
+missing from that list.
 
 ### Coverage metadata
 
@@ -123,7 +123,7 @@ commune reference, declare the column explicitly:
 meta:
   plm_communes: warning
   plm_communes_reason: "Monument-level dimension with partial commune coverage"
-  plm_communes_column: primary_commune_code
+  commune_entity_column: primary_commune_code
 ```
 
 Current classifications: `dim_monument` is `warning` using
@@ -132,6 +132,25 @@ Current classifications: `dim_monument` is `warning` using
 aggregate `commune_count`), so it is not in scope. `fact_classification_history`
 and `bridge_source_links` have no commune FK. `bridge_communes_zip_codes`
 remains in scope because it is commune-keyed.
+
+## Overseas coverage tests
+
+`assert_outre_mer_coverage` (error) and `assert_outre_mer_coverage_warn`
+(`warning`) verify that commune-scoped models contain the overseas
+departments their source is expected to cover. Each model declares:
+
+```yaml
+meta:
+  overseas_coverage: required       # required | warning | not_required
+  overseas_departments: ['971', '972']
+  overseas_coverage_reason: "..."   # required for warning / not_required
+```
+
+The full source-by-source perimeter, rationale, exclusions, and DROM scope
+changes (including Mayotte 2011) are documented in
+[`docs/perimetre_sources.md`](../../../docs/perimetre_sources.md). Models
+without a commune FK (including `dim_zip_codes`) are out of scope; add new
+commune-scoped models to `vars.commune_scoped_models` in `dbt_project.yml`.
 
 ## Source Tracking
 

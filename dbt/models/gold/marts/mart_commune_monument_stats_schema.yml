@@ -5,6 +5,8 @@ models:
     description: "Consumer mart with commune-level monument counts by category and protection level (one row per current commune)."
     meta:
       grain: [commune_entity_id]
+      overseas_coverage: required
+      overseas_departments: ['971', '972', '973', '974', '975', '976', '977', '978', '981', '984', '986', '987', '988', '989']
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
