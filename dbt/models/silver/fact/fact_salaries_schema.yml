@@ -9,6 +9,8 @@ models:
     meta:
       grain: [commune_entity_id, year]
       required_dimensions: [commune, calendar]
+      overseas_coverage: required
+      overseas_departments: ['971', '972', '973', '974', '976']
 
     # Model-level tests
     tests:

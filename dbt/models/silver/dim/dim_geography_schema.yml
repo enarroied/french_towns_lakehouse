@@ -6,6 +6,8 @@ models:
     meta:
       scd_type: 2
       grain: [geography_entity_id, valid_from]
+      overseas_coverage: required
+      overseas_departments: ['971', '972', '973', '974', '975', '976', '977', '978', '984', '986', '987', '988', '989']
     columns:
       - name: id
         description: "Deterministic version key derived from geography_entity_id and valid_from"

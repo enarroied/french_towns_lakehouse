@@ -2,7 +2,7 @@
 -- current dim_communes and in every commune-scoped model that requires them.
 -- Models opt down via meta.plm_communes (warning|not_required) with a reason;
 -- metadata errors also fail this test.
-{% for model_name in var('plm_communes_models') %}
+{% for model_name in var('commune_scoped_models') %}
 -- depends_on: {{ ref(model_name) }}
 {% endfor %}
 WITH dim_check AS (

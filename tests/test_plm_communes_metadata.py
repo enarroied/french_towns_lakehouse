@@ -39,8 +39,8 @@ def test_plm_communes_metadata_is_valid():
                         f"{path}: {name} with plm_communes={level!r} "
                         "requires plm_communes_reason"
                     )
-        if "plm_communes_column" in meta:
-            column = meta["plm_communes_column"]
+        if "commune_entity_column" in meta:
+            column = meta["commune_entity_column"]
             columns = {
                 col.get("name")
                 for col in (model.get("columns") or [])
@@ -48,11 +48,11 @@ def test_plm_communes_metadata_is_valid():
             }
             if not isinstance(column, str) or column not in columns:
                 errors.append(
-                    f"{path}: {name} has invalid plm_communes_column={column!r}"
+                    f"{path}: {name} has invalid commune_entity_column={column!r}"
                 )
             if not name.startswith(SCOPED_PREFIXES):
                 errors.append(
-                    f"{path}: {name} uses plm_communes_column outside "
+                    f"{path}: {name} uses commune_entity_column outside "
                     "dim_/fact_/bridge_/mart_ scope"
                 )
     assert errors == []
@@ -64,7 +64,7 @@ def test_dim_monument_is_warning_level_with_reason_and_column():
 
     assert meta["plm_communes"] == "warning"
     assert str(meta["plm_communes_reason"]).strip()
-    assert meta["plm_communes_column"] == "primary_commune_code"
+    assert meta["commune_entity_column"] == "primary_commune_code"
 
 
 def test_plm_communes_var_is_configured():
@@ -75,28 +75,27 @@ def test_plm_communes_var_is_configured():
     assert project["vars"]["plm_communes"] == ["75056", "69123", "13055"]
 
 
-def test_plm_communes_models_lists_all_scoped_non_excluded_models():
+def test_commune_scoped_models_lists_all_scoped_non_excluded_models():
     project = yaml.safe_load(
         (ROOT / "dbt" / "dbt_project.yml").read_text(encoding="utf-8")
     )
-    listed = set(project["vars"]["plm_communes_models"])
+    listed = set(project["vars"]["commune_scoped_models"])
     all_models = {str(model["name"]): model for _, model in _iter_schema_models()}
 
     unknown = sorted(listed - set(all_models))
-    assert unknown == [], f"Unknown models in plm_communes_models: {unknown}"
+    assert unknown == [], f"Unknown models in commune_scoped_models: {unknown}"
 
     missing: list[str] = []
     for name, model in all_models.items():
         if not name.startswith(SCOPED_PREFIXES):
             continue
         meta = model.get("meta") or {}
-        level = meta.get("plm_communes", "required")
         columns = {
             str(col.get("name"))
             for col in (model.get("columns") or [])
             if isinstance(col, dict)
         }
-        override = meta.get("plm_communes_column")
+        override = meta.get("commune_entity_column")
         if override:
             has_commune_column = override in columns
         else:
@@ -104,10 +103,10 @@ def test_plm_communes_models_lists_all_scoped_non_excluded_models():
                 col == "commune_entity_id" or col.endswith("_commune_entity_id")
                 for col in columns
             )
-        if has_commune_column and level != "not_required" and name not in listed:
+        if has_commune_column and name not in listed:
             missing.append(name)
 
     assert missing == [], (
-        "Add scoped models to vars.plm_communes_models so dbt can register "
+        "Add scoped models to vars.commune_scoped_models so dbt can register "
         f"dependencies: {missing}"
     )

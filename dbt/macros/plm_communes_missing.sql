@@ -3,7 +3,7 @@
     Return one row per in-scope model/code pair where a PLM commune is missing.
     In-scope models are dim_/fact_/bridge_/mart_ models with a commune entity
     column (`commune_entity_id` or `*_commune_entity_id`), or models declaring
-    `meta.plm_communes_column` for a non-standard commune reference.
+    `meta.commune_entity_column` for a non-standard commune reference.
     Models without metadata default to `plm_communes: required`.
 -#}
     {% set plm_codes = var('plm_communes', ['75056', '69123', '13055']) %}
@@ -20,7 +20,7 @@
             or model_name.startswith('mart_')
         ) %}
         {% set meta = node.config.get('meta', {}) or {} %}
-        {% set column_override = meta.get('plm_communes_column') %}
+        {% set column_override = meta.get('commune_entity_column') %}
         {% set detected_columns = [] %}
         {% if column_override %}
             {% if column_override is string and column_override in node.columns %}
@@ -80,7 +80,7 @@ SELECT
             {% endif %}
 
             {% if include_metadata_errors and invalid_override %}
-                {% set message = "invalid plm_communes_column '" ~ column_override ~ "'" %}
+                {% set message = "invalid commune_entity_column '" ~ column_override ~ "'" %}
                 {% set violation %}
 SELECT
     '{{ model_name }}' AS model_name,

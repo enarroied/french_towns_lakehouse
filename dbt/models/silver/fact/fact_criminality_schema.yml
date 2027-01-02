@@ -6,6 +6,8 @@ models:
     meta:
       grain: [commune_entity_id, year, criminality_indicator_entity_id]
       required_dimensions: [commune, criminality_indicator, calendar]
+      overseas_coverage: required
+      overseas_departments: ['971', '972', '973', '974', '976']
 
     tests:
       - dbt_utils.unique_combination_of_columns:

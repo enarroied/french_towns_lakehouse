@@ -7,6 +7,8 @@ models:
       scd_type: 2
       bridge: true
       grain: [neighbour_entity_id, valid_from]
+      overseas_coverage: required
+      overseas_departments: ['971', '972', '973', '974', '976', '986', '987', '988']
 
     tests:
       - dbt_utils.unique_combination_of_columns:

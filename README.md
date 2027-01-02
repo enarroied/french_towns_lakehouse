@@ -771,7 +771,9 @@ under **Licence Ouverte 2.0**; scraped label data is public website content.
 | Overseas | `overseas_population` |
 
 Detailed per-source URLs, download examples, and provenance notes live in
-`data_sources/*/README.md`, `config.yaml`, and the `dim_source` table. The
+`data_sources/*/README.md`, `config.yaml`, and the `dim_source` table. Overseas
+coverage per source/model is documented in
+[`docs/perimetre_sources.md`](docs/perimetre_sources.md). The
 `deaths` source is temporarily disabled after an INSEE endpoint deprecation
 (tracked in #140). The generated [Sources catalogue](blog/sources/index.qmd)
 (`/sources/` on the blog) lists every source with producer, source type,
@@ -1064,6 +1066,7 @@ The report generator reads Gold `mart_population_evolution`, `dim_communes`, and
 - **DuckDB/Polaris upgrade & Iceberg repair:** [docs/duckdb-polaris-upgrade.md](docs/duckdb-polaris-upgrade.md)
 - **SCD2 migration & rollback (#141):** [docs/scd2-migration.md](docs/scd2-migration.md)
 - **Architecture consolidation & modern regeneration (#149):** [docs/issue149-architecture-consolidation.md](docs/issue149-architecture-consolidation.md)
+- **Overseas source coverage perimeter (#108):** [docs/perimetre_sources.md](docs/perimetre_sources.md)
 
 ---
 

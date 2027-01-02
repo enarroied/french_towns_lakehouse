@@ -23,7 +23,8 @@ vars:
   calendar_start_date: '1800-01-01'
   calendar_end_date: '2100-12-31'
   plm_communes: ['75056', '69123', '13055']
-  plm_communes_models:
+  overseas_departments: ['971', '972', '973', '974', '975', '976', '977', '978', '981', '984', '986', '987', '988', '989']
+  commune_scoped_models:
     - dim_communes
     - dim_geography
     - dim_monument
